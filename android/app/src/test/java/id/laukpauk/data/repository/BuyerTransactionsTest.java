@@ -17,13 +17,13 @@ import id.laukpauk.data.remote.ApiClient;
 public class BuyerTransactionsTest {
 
     private static final String ROW = "{\"id\":\"t1\",\"reference_number\":\"LP26330001ABCD\",\"status\":6,"
-            + "\"recipient_name\":\"Budi\",\"buyer_note\":\"Titip satpam\",\"unique_code\":123,\"shopping_cost\":50123,"
+            + "\"recipient_name\":\"Budi\",\"buyer_note\":\"Titip satpam\",\"shopping_cost\":50000,"
             + "\"voucher_type\":0,\"voucher_discount\":5000,\"reward_points_discount\":0,\"wallet_discount\":10000,"
             + "\"delivery_estimated_cost\":15000,\"delivery_street_address\":\"Jl. Merdeka 1\","
             + "\"delivery_street_address_note\":\"Pagar hijau\",\"delivery_datetime\":\"2026-11-26T07:00:00+07:00\","
-            + "\"payment_amount\":50123,\"payment_channel_name\":\"BCA Virtual Account\","
+            + "\"payment_amount\":50000,\"payment_channel_name\":\"BCA Virtual Account\","
             + "\"created_at\":\"2026-11-25T21:00:00.123456+07:00\",\"withdrawal_reason\":null,"
-            + "\"revised_payment_amount\":45123,\"refund_amount\":5000,\"items\":[{\"id\":\"i1\","
+            + "\"revised_payment_amount\":45000,\"refund_amount\":5000,\"items\":[{\"id\":\"i1\","
             + "\"product_name\":\"Bayam\",\"stock_unit\":\"ikat\",\"selling_price\":5000,\"quantity\":2,"
             + "\"subtotal\":10000,\"buyer_note\":\"Segar\",\"revised_quantity\":1,\"revised_subtotal\":5000,"
             + "\"revision_note\":\"Stok tinggal 1\",\"out_of_stock\":false}]}";
@@ -40,10 +40,10 @@ public class BuyerTransactionsTest {
         BuyerTransaction t = page.items.get(0);
         assertEquals("LP26330001ABCD", t.referenceNumber);
         assertEquals(BuyerTransaction.STATUS_SHIPPED, t.status);
-        assertEquals(50000, t.itemsTotal());
+        assertEquals(50000, t.shoppingCost);
         assertTrue(t.isDeliveryVoucher());
         assertFalse(t.isCancelled());
-        assertEquals(45123, t.revisedPaymentAmount);
+        assertEquals(45000, t.revisedPaymentAmount);
         BuyerTransactionItem item = t.items.get(0);
         assertEquals("Bayam", item.productName);
         assertEquals(1, item.revisedQuantity);
