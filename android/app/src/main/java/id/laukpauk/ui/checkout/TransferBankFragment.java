@@ -54,7 +54,7 @@ public class TransferBankFragment extends Fragment {
         Images.asset(binding.image, "bca.png");
         binding.tvBankAccount.setText(bankAccountNumber);
         binding.tvOwner.setText(getString(R.string.checkout_an, p.bankAccountOwner == null ? "" : p.bankAccountOwner));
-        binding.tvFundAmount.setText(Currency.formatRupiah(p.totalPayment + p.uniqueCode, 0));
+        binding.tvFundAmount.setText(Currency.formatRupiah(p.totalPayment, 0));
         binding.tvBankAccount.setOnClickListener(v -> {
             ClipboardManager clipboard = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard != null) {

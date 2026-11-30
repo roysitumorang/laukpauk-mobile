@@ -28,9 +28,7 @@ public class BuyerTransaction {
     @Nullable public String recipientMobilePhone;
     @Json(name = "buyer_note")
     @Nullable public String buyerNote;
-    @Json(name = "unique_code")
-    public long uniqueCode;
-    /** The items' total plus the unique code. */
+    /** The items' total. */
     @Json(name = "shopping_cost")
     public long shoppingCost;
     /** 0 = delivery cost, 1 = shopping cost; null without a voucher. */
@@ -75,11 +73,6 @@ public class BuyerTransaction {
     @Json(name = "refund_amount")
     public long refundAmount;
     @Nullable public List<BuyerTransactionItem> items;
-
-    /** The items' total without the unique code. */
-    public long itemsTotal() {
-        return Math.max(0, shoppingCost - uniqueCode);
-    }
 
     /** Cancelled or withdrawn. */
     public boolean isCancelled() {
