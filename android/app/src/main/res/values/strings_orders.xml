@@ -79,7 +79,6 @@
     <string name="orders_shopping_total">Total Belanja</string>
     <string name="orders_shopping_voucher_discount">Potongan Voucher Belanja</string>
     <string name="orders_discount">Diskon</string>
-    <string name="orders_unique_code">Kode Unik</string>
     <string name="orders_total_paid">Total Yang Harus Dibayar</string>
     <string name="orders_minus_format">(%1$s)</string>
     <string name="orders_bank_account_placeholder">-- Nomor Rekenig --</string>

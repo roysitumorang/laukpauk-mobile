@@ -151,7 +151,6 @@ public class TransactionDetailFragment extends Fragment {
         String[] acct = viewModel.getBankAccount().getValue();
         Map<String, Object> payment = Json.of(
                 "totalBayar", OrderUi.total(t),
-                "kodeUnik", t.uniqueCode,
                 "nomorRekening", acct != null ? acct[0] : getString(R.string.orders_bank_account_placeholder),
                 "pemilikNomorRekening", acct != null ? acct[1] : getString(R.string.orders_owner_placeholder),
                 "idTransaksi", transactionId,
@@ -189,7 +188,7 @@ public class TransactionDetailFragment extends Fragment {
                 OrderUi.format(t.deliveryDatetime, "HH:mm")));
 
         binding.breakdown.removeAllViews();
-        addRow(R.string.orders_shopping_total, Currency.formatRupiah(t.itemsTotal(), 0), false);
+        addRow(R.string.orders_shopping_total, Currency.formatRupiah(t.shoppingCost, 0), false);
         if (t.voucherDiscount > 0 && !t.isDeliveryVoucher()) {
             addRow(R.string.orders_shopping_voucher_discount, minus(this, t.voucherDiscount), false);
         }
@@ -202,9 +201,6 @@ public class TransactionDetailFragment extends Fragment {
         }
         if (t.walletDiscount > 0) {
             addRow(R.string.orders_wallet_deduction, minus(this, t.walletDiscount), false);
-        }
-        if (t.uniqueCode > 0) {
-            addRow(R.string.orders_unique_code, Currency.formatRupiah(t.uniqueCode, 0), false);
         }
         addRow(R.string.orders_total_paid, Currency.formatRupiah(t.paymentAmount, 0), true);
         if (t.revisedPaymentAmount != t.paymentAmount) {
