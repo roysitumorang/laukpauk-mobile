@@ -136,39 +136,39 @@ dependencies {
     implementation 'androidx.core:core:1.19.1'
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
     implementation 'androidx.viewpager2:viewpager2:1.1.0'
     implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
     implementation 'com.google.android.material:material:1.14.0'
 
     // Architecture: ViewModel + LiveData, Fragments, Navigation (single-Activity app)
-    implementation 'androidx.lifecycle:lifecycle-viewmodel:2.9.1'
-    implementation 'androidx.lifecycle:lifecycle-livedata:2.9.1'
-    implementation 'androidx.lifecycle:lifecycle-common-java8:2.9.1'
-    implementation 'androidx.fragment:fragment:1.8.8'
-    implementation 'androidx.navigation:navigation-fragment:2.9.0'
-    implementation 'androidx.navigation:navigation-ui:2.9.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel:2.11.1'
+    implementation 'androidx.lifecycle:lifecycle-livedata:2.11.1'
+    implementation 'androidx.lifecycle:lifecycle-common-java8:2.11.1'
+    implementation 'androidx.fragment:fragment:1.9.1'
+    implementation 'androidx.navigation:navigation-fragment:2.10.2'
+    implementation 'androidx.navigation:navigation-ui:2.10.2'
 
     // Networking / JSON / images
     implementation 'com.squareup.okhttp3:okhttp:5.5.1'
     implementation 'com.squareup.retrofit2:retrofit:3.0.0'
     implementation 'com.squareup.retrofit2:converter-moshi:3.0.0'
     implementation 'com.squareup.moshi:moshi:1.15.2'
-    implementation 'com.github.bumptech.glide:glide:5.0.9'
+    implementation 'com.github.bumptech.glide:glide:5.0.10'
 
     // Google Play services (replaces google_maps_flutter + geolocator)
     implementation 'com.google.android.gms:play-services-maps:20.1.0'
     implementation 'com.google.android.gms:play-services-location:21.4.0'
     // Phone Number Hint API (ui/common/PhoneNumberHint)
-    implementation 'com.google.android.gms:play-services-auth:21.4.0'
+    implementation 'com.google.android.gms:play-services-auth:22.0.0'
 
     // In-app updates (replaces the deprecated com.google.android.play:core used before)
     implementation 'com.google.android.play:app-update:2.1.0'
 
     // Push notifications: Firebase Cloud Messaging (replaces OneSignal)
     implementation platform('com.google.firebase:firebase-bom:35.2.0')
-    implementation 'com.google.firebase:firebase-messaging'
-    implementation 'com.google.firebase:firebase-installations'
+    implementation 'com.google.firebase:firebase-messaging:26.0.2'
+    implementation 'com.google.firebase:firebase-installations:20.0.0'
 
     // Xendit card tokenization + 3-D Secure. 3.7.0+ no longer needs the CardinalCommerce repository
     // (it returns HTTP 401 to anonymous requests, which broke the build of the 3.6.1 + cardinal setup).
