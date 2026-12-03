@@ -123,19 +123,22 @@ How the backend reaches a device:
 
 | Notification | Target | App side |
 | --- | --- | --- |
-| Broadcast "Info" (`notifikasi: "update"`) | FCM topic `FCM_BROADCAST_TOPIC` (default `info`) | every install subscribes at start |
-| Personal (`notifikasi: "khususuntukkamu"`) | the user's registered FCM tokens | token registered on sign-in, app start and token refresh; unregistered and deleted on sign-out |
+| Broadcast "Info" (`notifikasi: "update"`) | FCM topic `FCM_BROADCAST_TOPIC` (default `info`) | every install registers with FCM and subscribes at start |
+| Personal (`notifikasi: "khususuntukkamu"`) | the user's Firebase Installation IDs (FIDs) | FID sent on sign-in, app start and every `onRegistered`; deleted on the device on sign-out |
 
-**Backend endpoints the app calls (new — they replace OneSignal's external user id):**
+FCM registers devices by Firebase Installation ID (`firebase_messaging_installation_id_enabled` in the manifest,
+`FirebaseMessaging.register()` at start, `PushMessagingService.onRegistered`), so there is no FCM token.
+
+**Backend endpoint the app calls:**
 
 ```
-POST User/registerFcmToken    json: {"fcmToken": "...", "platform": "android"}   -> {"statusRegister": true}
-POST User/unregisterFcmToken  json: {"fcmToken": "..."}                          -> {"statusUnregister": true}
+POST buyer/notification_targets  json: {"fid": "..."}   -> {"data": {"id": "...", "user_id": "...", "fid": "...", ...}}
 ```
 
-`registerFcmToken` must be idempotent (the app re-sends the token on every start) and should move a token to the
-new user if it was registered to another one (shared device). The server should drop tokens that FCM reports as
-`UNREGISTERED`.
+The app sends the FID from `FirebaseInstallations.getId()` on sign-in and app start, and every FID that
+`onRegistered` reports. The backend keeps one target per FID and moves it to the buyer who sent it last (shared
+device). On sign-out the app deletes its FID (`FirebaseInstallations.delete()`), so notifications to the old FID no
+longer reach the device; the server should drop FIDs that FCM reports as `UNREGISTERED`.
 
 **Message format** (FCM HTTP v1). Send a `notification` (title/body/image, shown by the system while the app is in
 the background) plus `data` with the keys the OneSignal `additionalData` had, all strings:
@@ -143,7 +146,7 @@ the background) plus `data` with the keys the OneSignal `additionalData` had, al
 ```jsonc
 {
   "message": {
-    "token": "<fcm token>",            // or "topic": "info"
+    "fid": "<firebase installation id>",   // or "topic": "info"
     "notification": { "title": "Pesanan dikirim", "body": "Pesanan #123 sedang diantar", "image": "https://…" },
     "data": { "notifikasi": "khususuntukkamu", "routeName": "/orderan", "routeParams": "{\"idTransaksi\":\"123\"}" },
     "android": { "notification": { "channel_id": "laukpauk_default" } }

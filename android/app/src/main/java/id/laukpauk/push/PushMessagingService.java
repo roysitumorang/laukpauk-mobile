@@ -33,8 +33,8 @@ public class PushMessagingService extends FirebaseMessagingService {
     private static final String TAG = "PushMessagingService";
 
     @Override
-    public void onNewToken(@NonNull String token) {
-        AppContainer.from(this).pushRepository.onNewToken(token);
+    public void onRegistered(@NonNull String installationId) {
+        AppContainer.from(this).pushRepository.onRegistered(installationId);
     }
 
     @Override
