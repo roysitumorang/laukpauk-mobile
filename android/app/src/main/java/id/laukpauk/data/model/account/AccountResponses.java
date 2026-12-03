@@ -55,11 +55,6 @@ public final class AccountResponses {
         public boolean changePasswordStatus;
     }
 
-    public static class RemoveToken {
-        @Json(name = "removeToken")
-        public boolean removeToken;
-    }
-
     public static class ReferralConfiguration {
         /** null when the server answers false (referral not configured). */
         @Json(name = "referralConfiguration")
