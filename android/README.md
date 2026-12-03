@@ -124,7 +124,7 @@ How the backend reaches a device:
 | Notification | Target | App side |
 | --- | --- | --- |
 | Broadcast "Info" (`notifikasi: "update"`) | FCM topic `FCM_BROADCAST_TOPIC` (default `info`) | every install registers with FCM and subscribes at start |
-| Personal (`notifikasi: "khususuntukkamu"`) | the user's Firebase Installation IDs (FIDs) | FID sent on sign-in, app start and every `onRegistered`; deleted on the device on sign-out |
+| Personal (`notifikasi: "khususuntukkamu"`) | the user's Firebase Installation IDs (FIDs) | FID sent on sign-in, app start and every `onRegistered`; removed on sign-out |
 
 FCM registers devices by Firebase Installation ID (`firebase_messaging_installation_id_enabled` in the manifest,
 `FirebaseMessaging.register()` at start, `PushMessagingService.onRegistered`), so there is no FCM token.
@@ -132,13 +132,15 @@ FCM registers devices by Firebase Installation ID (`firebase_messaging_installat
 **Backend endpoint the app calls:**
 
 ```
-POST buyer/notification_targets  json: {"fid": "..."}   -> {"data": {"id": "...", "user_id": "...", "fid": "...", ...}}
+POST   buyer/notification_targets        json: {"fid": "..."}   -> {"data": {"id": "...", "user_id": "...", "fid": "...", ...}}
+DELETE buyer/notification_targets/{fid}                        -> 204
 ```
 
 The app sends the FID from `FirebaseInstallations.getId()` on sign-in and app start, and every FID that
 `onRegistered` reports. The backend keeps one target per FID and moves it to the buyer who sent it last (shared
-device). On sign-out the app deletes its FID (`FirebaseInstallations.delete()`), so notifications to the old FID no
-longer reach the device; the server should drop FIDs that FCM reports as `UNREGISTERED`.
+device). On sign-out the app removes its FID with `DELETE buyer/notification_targets/{fid}`; if that fails it
+deletes the FID on the device (`FirebaseInstallations.delete()`) so notifications to it no longer arrive. The server
+should drop FIDs that FCM reports as `UNREGISTERED`.
 
 **Message format** (FCM HTTP v1). Send a `notification` (title/body/image, shown by the system while the app is in
 the background) plus `data` with the keys the OneSignal `additionalData` had, all strings:
