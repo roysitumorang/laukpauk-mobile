@@ -5,6 +5,7 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 
 import com.google.firebase.FirebaseApp;
+import com.google.firebase.installations.FirebaseInstallations;
 import com.google.firebase.messaging.FirebaseMessaging;
 
 import id.laukpauk.BuildConfig;
@@ -12,20 +13,19 @@ import id.laukpauk.data.Resource;
 import id.laukpauk.data.remote.PushApi;
 
 /**
- * Push notification registration with Firebase Cloud Messaging (replaces OneSignal):
+ * Push notification registration with Firebase Cloud Messaging, by Firebase Installation ID (FID):
  * <ul>
- *   <li>every install subscribes to the broadcast topic {@code BuildConfig.FCM_BROADCAST_TOPIC} ("Info"
- *       notifications for everyone);</li>
- *   <li>a signed-in user's device registers its FCM token with the backend, which sends personal
- *       notifications to the user's tokens; sign-out unregisters it and deletes the token on the device.</li>
+ *   <li>every install registers with FCM and subscribes to the broadcast topic
+ *       {@code BuildConfig.FCM_BROADCAST_TOPIC} ("Info" notifications for everyone);</li>
+ *   <li>a signed-in buyer's device sends its FID to the backend ({@code POST buyer/notification_targets}),
+ *       which sends personal notifications to the buyer's FIDs; sign-out deletes the FID on the device, so this
+ *       device stops receiving the buyer's personal notifications, and registers again with a new one.</li>
  * </ul>
  * Everything is a no-op when Firebase is not configured (see {@code FIREBASE_*} in laukpauk.properties).
  */
 public class PushRepository extends BaseRepository {
 
     private static final String TAG = "PushRepository";
-    /** Prefs key of the token last registered with the backend for the signed-in user. */
-    private static final String KEY_REGISTERED_TOKEN = "fcmRegisteredToken";
 
     private final PushApi api;
 
@@ -40,82 +40,71 @@ public class PushRepository extends BaseRepository {
     }
 
     /**
-     * App start: subscribe to the broadcast topic and (re-)register a signed-in user's token. Registering is
-     * idempotent on the backend, so doing it on every start heals a lost registration.
+     * App start: register with FCM, subscribe to the broadcast topic and send a signed-in buyer's FID. Saving the
+     * FID is idempotent on the backend, so doing it on every start heals a lost registration.
      */
     public void start() {
         if (!isEnabled()) {
             return;
         }
-        String topic = BuildConfig.FCM_BROADCAST_TOPIC;
-        if (topic != null && !topic.isEmpty()) {
-            FirebaseMessaging.getInstance().subscribeToTopic(topic)
-                    .addOnFailureListener(e -> Log.w(TAG, "subscribe " + topic, e));
-        }
+        registerWithFcm();
         if (!authToken().isEmpty()) {
-            registerCurrentToken();
+            saveCurrentFid();
         }
     }
 
     /** After a successful sign-in / OTP confirmation. */
     public void onSignedIn() {
         if (isEnabled()) {
-            registerCurrentToken();
+            saveCurrentFid();
         }
     }
 
-    /** FirebaseMessagingService.onNewToken: the old token is invalid, register the new one when signed in. */
-    public void onNewToken(String token) {
-        prefs.remove(KEY_REGISTERED_TOKEN);
+    /** FirebaseMessagingService.onRegistered: FCM registered this app instance by its (possibly new) FID. */
+    public void onRegistered(String fid) {
         if (!authToken().isEmpty()) {
-            register(token);
+            save(fid);
         }
     }
 
     /**
-     * Before the session is cleared on sign-out: unregisters the token on the backend (needs the auth token,
-     * so call it first) and deletes it on the device, so this device stops receiving the user's personal
-     * notifications even if the backend call fails. {@code done} always runs (main thread).
+     * On sign-out: deletes the FID on the device, so the backend's notifications to it stop reaching this device,
+     * then registers again with a new FID for the broadcast topic. {@code done} always runs (main thread).
      */
     public void onSigningOut(Runnable done) {
-        final String token = prefs.getString(KEY_REGISTERED_TOKEN);
-        prefs.remove(KEY_REGISTERED_TOKEN);
-        if (!isEnabled()) {
-            done.run();
+        if (isEnabled()) {
+            FirebaseInstallations.getInstance().delete()
+                    .addOnFailureListener(e -> Log.w(TAG, "delete installation", e))
+                    .addOnCompleteListener(task -> registerWithFcm());
+        }
+        done.run();
+    }
+
+    private void registerWithFcm() {
+        FirebaseMessaging messaging = FirebaseMessaging.getInstance();
+        messaging.register()
+                .addOnFailureListener(e -> Log.w(TAG, "register", e));
+        String topic = BuildConfig.FCM_BROADCAST_TOPIC;
+        if (topic != null && !topic.isEmpty()) {
+            messaging.subscribeToTopic(topic)
+                    .addOnFailureListener(e -> Log.w(TAG, "subscribe " + topic, e));
+        }
+    }
+
+    private void saveCurrentFid() {
+        FirebaseInstallations.getInstance().getId()
+                .addOnSuccessListener(this::save)
+                .addOnFailureListener(e -> Log.w(TAG, "getId", e));
+    }
+
+    private void save(@Nullable final String fid) {
+        if (fid == null || fid.isEmpty() || authToken().isEmpty()) {
             return;
         }
-        FirebaseMessaging.getInstance().deleteToken()
-                .addOnFailureListener(e -> Log.w(TAG, "deleteToken", e));
-        if (token == null || authToken().isEmpty()) {
-            done.run();
-            return;
-        }
-        enqueue(api.unregisterFcmToken(body("fcmToken", token)), body -> body != null && body.statusUnregister,
+        enqueue(api.saveNotificationTarget(body("fid", fid)), body -> body != null && body.data != null,
                 (Resource<Boolean> r) -> {
                     if (!r.isSuccess()) {
-                        Log.w(TAG, "unregisterFcmToken failed: " + r.message);
-                    }
-                    done.run();
-                });
-    }
-
-    private void registerCurrentToken() {
-        FirebaseMessaging.getInstance().getToken()
-                .addOnSuccessListener(this::register)
-                .addOnFailureListener(e -> Log.w(TAG, "getToken", e));
-    }
-
-    private void register(@Nullable final String token) {
-        if (token == null || token.isEmpty()) {
-            return;
-        }
-        enqueue(api.registerFcmToken(body("fcmToken", token, "platform", "android")),
-                body -> body != null && body.statusRegister,
-                (Resource<Boolean> r) -> {
-                    if (r.isSuccess() && Boolean.TRUE.equals(r.data)) {
-                        prefs.setString(KEY_REGISTERED_TOKEN, token);
-                    } else {
-                        Log.w(TAG, "registerFcmToken failed: " + r.message);
+                        Log.w(TAG, "saveNotificationTarget failed: " + r.message);
                     }
                 });
     }
