@@ -166,8 +166,9 @@ dependencies {
     implementation 'com.google.android.play:app-update:2.1.0'
 
     // Push notifications: Firebase Cloud Messaging (replaces OneSignal)
-    implementation platform('com.google.firebase:firebase-bom:34.4.0')
+    implementation platform('com.google.firebase:firebase-bom:35.2.0')
     implementation 'com.google.firebase:firebase-messaging'
+    implementation 'com.google.firebase:firebase-installations'
 
     // Xendit card tokenization + 3-D Secure. 3.7.0+ no longer needs the CardinalCommerce repository
     // (it returns HTTP 401 to anonymous requests, which broke the build of the 3.6.1 + cardinal setup).

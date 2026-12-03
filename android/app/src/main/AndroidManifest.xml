@@ -85,6 +85,10 @@
             android:name="com.google.firebase.provider.FirebaseInitProvider"
             android:authorities="${applicationId}.firebaseinitprovider"
             tools:node="remove" />
+        <!-- FCM registers this app instance by its Firebase Installation ID (PushMessagingService.onRegistered). -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
         <!-- Used by the system for notification messages that arrive while the app is in the background. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
