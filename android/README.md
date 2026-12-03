@@ -138,7 +138,7 @@ DELETE buyer/notification_targets/{fid}                        -> 204
 
 The app sends the FID from `FirebaseInstallations.getId()` on sign-in and app start, and every FID that
 `onRegistered` reports. The backend keeps one target per FID and moves it to the buyer who sent it last (shared
-device). On sign-out the app removes its FID with `DELETE buyer/notification_targets/{fid}`; if that fails it
+device). On sign-out the app removes its FID with `DELETE buyer/notification_targets/{fid}`, then deletes the JWT with `DELETE buyer/users/sign_out`; if that fails it
 deletes the FID on the device (`FirebaseInstallations.delete()`) so notifications to it no longer arrive. The server
 should drop FIDs that FCM reports as `UNREGISTERED`.
 
