@@ -1,6 +1,7 @@
 package id.laukpauk.data.repository;
 
 import android.content.SharedPreferences;
+import android.util.Log;
 
 import androidx.lifecycle.LiveData;
 
@@ -19,6 +20,7 @@ public class AccountRepository extends BaseRepository {
 
     private static final String CHANGE_ID_KEY = Prefs.KEY_PREFIX + "idPenggantianNomor";
 
+    private static final String TAG = "AccountRepository";
     private final AccountApi api;
     private final CartRepository cart;
     private final NotificationRepository notification;
@@ -36,19 +38,23 @@ public class AccountRepository extends BaseRepository {
     // ------------------------------------------------------------------ logout
 
     /**
-     * Sign-out: the device's push target is removed first (that call needs the still-valid JWT), then the stored
-     * session is cleared, the transaction session is removed and the badges reset. The JWT is stateless, so there
-     * is nothing to revoke on the backend. Callback gets true when logged out.
+     * Sign-out: the device's push target is removed first, then the JWT is deleted on the backend
+     * ({@code DELETE buyer/users/sign_out}); both calls need the still-valid JWT. Then the stored session is
+     * cleared, the transaction session is removed and the badges reset, even when a call failed. Callback gets
+     * true when logged out.
      */
     public void logout(ResultCallback<Boolean> callback) {
-        push.onSigningOut(() -> {
+        push.onSigningOut(() -> enqueue(api.signOut(), body -> true, (Resource<Boolean> signedOut) -> {
+            if (!signedOut.isSuccess()) {
+                Log.w(TAG, "signOut failed: " + signedOut.message);
+            }
             session.clearSignIn();
             cart.clearTransactionSession(done -> {
                 cart.refreshCartCount();
                 notification.refreshUnreadCount();
                 callback.onResult(Resource.success(true));
             });
-        });
+        }));
     }
 
     // ------------------------------------------------------------------ phone number change
