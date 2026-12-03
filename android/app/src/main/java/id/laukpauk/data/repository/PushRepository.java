@@ -18,8 +18,10 @@ import id.laukpauk.data.remote.PushApi;
  *   <li>every install registers with FCM and subscribes to the broadcast topic
  *       {@code BuildConfig.FCM_BROADCAST_TOPIC} ("Info" notifications for everyone);</li>
  *   <li>a signed-in buyer's device sends its FID to the backend ({@code POST buyer/notification_targets}),
- *       which sends personal notifications to the buyer's FIDs; sign-out deletes the FID on the device, so this
- *       device stops receiving the buyer's personal notifications, and registers again with a new one.</li>
+ *       which sends personal notifications to the buyer's FIDs; sign-out removes it again
+ *       ({@code DELETE buyer/notification_targets/{fid}}), so this device stops receiving the buyer's personal
+ *       notifications. When that call fails, the FID is deleted on the device instead and the app registers again
+ *       with a new one.</li>
  * </ul>
  * Everything is a no-op when Firebase is not configured (see {@code FIREBASE_*} in laukpauk.properties).
  */
@@ -68,16 +70,36 @@ public class PushRepository extends BaseRepository {
     }
 
     /**
-     * On sign-out: deletes the FID on the device, so the backend's notifications to it stop reaching this device,
-     * then registers again with a new FID for the broadcast topic. {@code done} always runs (main thread).
+     * Before the session is cleared on sign-out: removes this device's FID from the buyer's notification targets
+     * (needs the auth token, so call it first). When that fails, deletes the FID on the device, so the backend's
+     * notifications to it no longer reach this device, and registers again with a new FID for the broadcast topic.
+     * {@code done} always runs (main thread).
      */
     public void onSigningOut(Runnable done) {
-        if (isEnabled()) {
-            FirebaseInstallations.getInstance().delete()
-                    .addOnFailureListener(e -> Log.w(TAG, "delete installation", e))
-                    .addOnCompleteListener(task -> registerWithFcm());
+        if (!isEnabled() || authToken().isEmpty()) {
+            done.run();
+            return;
         }
-        done.run();
+        FirebaseInstallations.getInstance().getId()
+                .addOnSuccessListener(fid -> enqueue(api.deleteNotificationTarget(fid), body -> true,
+                        (Resource<Boolean> r) -> {
+                            if (!r.isSuccess()) {
+                                Log.w(TAG, "deleteNotificationTarget failed: " + r.message);
+                                deleteInstallation();
+                            }
+                            done.run();
+                        }))
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "getId", e);
+                    deleteInstallation();
+                    done.run();
+                });
+    }
+
+    private void deleteInstallation() {
+        FirebaseInstallations.getInstance().delete()
+                .addOnFailureListener(e -> Log.w(TAG, "delete installation", e))
+                .addOnCompleteListener(task -> registerWithFcm());
     }
 
     private void registerWithFcm() {
