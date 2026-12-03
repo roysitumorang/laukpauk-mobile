@@ -1,14 +1,17 @@
 package id.laukpauk.data.model.push;
 
+import androidx.annotation.Nullable;
+
 /** Responses of {@link id.laukpauk.data.remote.PushApi}. */
 public final class PushResponses {
     private PushResponses() {}
 
-    public static class Register {
-        public boolean statusRegister;
+    public static final class NotificationTargetEnvelope {
+        @Nullable public NotificationTarget data;
     }
 
-    public static class Unregister {
-        public boolean statusUnregister;
+    public static final class NotificationTarget {
+        @Nullable public String id;
+        @Nullable public String fid;
     }
 }
