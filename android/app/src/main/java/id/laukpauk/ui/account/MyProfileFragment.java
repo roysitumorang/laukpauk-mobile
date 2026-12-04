@@ -16,6 +16,7 @@ import java.util.Locale;
 
 import id.laukpauk.R;
 import id.laukpauk.data.model.account.UserDetail;
+import id.laukpauk.data.repository.UserRepository;
 import id.laukpauk.databinding.FragmentMyProfileBinding;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
@@ -137,20 +138,24 @@ public class MyProfileFragment extends Fragment {
         Runnable pw = this::updatePasswordButton;
         watch(binding.newPassword, pw);
         watch(binding.repeatPassword, pw);
-        binding.passwordSave.setOnClickListener(v -> viewModel.changePassword(text(binding.oldPassword),
-                text(binding.newPassword), text(binding.repeatPassword), result -> {
-                    if (!isAdded() || !result.isSuccess()) {
-                        return;
+        binding.passwordSave.setOnClickListener(v -> {
+            binding.passwordSave.setEnabled(false);
+            viewModel.changePassword(text(binding.oldPassword), text(binding.newPassword), result -> {
+                if (!isAdded()) {
+                    return;
+                }
+                binding.passwordSave.setEnabled(true);
+                final boolean ok = result.isSuccess() && Boolean.TRUE.equals(result.data);
+                int message = ok ? R.string.account_password_success
+                        : UserRepository.WRONG_CURRENT_PASSWORD.equals(result.message) ? R.string.account_password_wrong
+                        : R.string.account_password_failed;
+                Messages.info(this, getString(R.string.account_password_title), getString(message), () -> {
+                    if (ok && isAdded()) {
+                        AccountNav.toDashboard(this);
                     }
-                    final boolean ok = Boolean.TRUE.equals(result.data);
-                    Messages.info(this, getString(R.string.account_password_title),
-                            getString(ok ? R.string.account_password_success : R.string.account_password_failed),
-                            () -> {
-                                if (ok && isAdded()) {
-                                    AccountNav.toDashboard(this);
-                                }
-                            });
-                }));
+                });
+            });
+        });
     }
 
     private void updatePasswordButton() {
