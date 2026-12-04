@@ -97,18 +97,6 @@ public class UserRepository extends BaseRepository {
         });
     }
 
-    /** The message of {@code PUT buyer/users/password} for a wrong current password. */
-    public static final String WRONG_CURRENT_PASSWORD = "current_password: invalid";
-
-    /**
-     * PUT buyer/users/password with both passwords base64-encoded like sign-in's; true when changed. A failure
-     * carries the backend's message, {@link #WRONG_CURRENT_PASSWORD} for a wrong current password.
-     */
-    public void changePassword(String currentPassword, String newPassword, ResultCallback<Boolean> callback) {
-        enqueue(api.changePassword(body("current_password", AuthRepository.base64(currentPassword),
-                "new_password", AuthRepository.base64(newPassword))), body -> true, callback);
-    }
-
     private static String encode(java.io.File file) {
         try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
