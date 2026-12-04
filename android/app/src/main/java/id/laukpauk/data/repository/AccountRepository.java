@@ -57,6 +57,36 @@ public class AccountRepository extends BaseRepository {
         }));
     }
 
+    // ------------------------------------------------------------------ password change
+
+    /** The message of {@code PUT buyer/users/password} for a wrong current password. */
+    public static final String WRONG_CURRENT_PASSWORD = "current_password: invalid";
+    /** The message of {@code PUT buyer/users/password} for a new password equal to the current one. */
+    public static final String REUSED_PASSWORD = "new_password: current password reuse prohibited";
+
+    /**
+     * {@code PUT buyer/users/password} with both passwords base64-encoded like sign-in's. The backend deletes every
+     * JWT of the buyer on success, so the device's push target is removed first, while the JWT still works, and
+     * saved again when the change fails. On success the stored session is cleared like on sign-out and the callback
+     * gets true; a failure carries the backend's message ({@link #WRONG_CURRENT_PASSWORD}, {@link #REUSED_PASSWORD}).
+     */
+    public void changePassword(String currentPassword, String newPassword, ResultCallback<Boolean> callback) {
+        push.onSigningOut(() -> enqueue(api.changePassword(body("current_password", AuthRepository.base64(currentPassword),
+                "new_password", AuthRepository.base64(newPassword))), body -> true, (Resource<Boolean> changed) -> {
+            if (!changed.isSuccess()) {
+                push.onSignedIn();
+                callback.onResult(changed);
+                return;
+            }
+            session.clearSignIn();
+            cart.clearTransactionSession(done -> {
+                cart.refreshCartCount();
+                notification.refreshUnreadCount();
+                callback.onResult(Resource.success(true));
+            });
+        }));
+    }
+
     // ------------------------------------------------------------------ phone number change
 
     private SharedPreferences sp() {

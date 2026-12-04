@@ -50,11 +50,6 @@ public final class AccountResponses {
         public int phoneNumberChangeCountForToday;
     }
 
-    public static class ChangePassword {
-        @Json(name = "statusGantiPassword")
-        public boolean changePasswordStatus;
-    }
-
     public static class ReferralConfiguration {
         /** null when the server answers false (referral not configured). */
         @Json(name = "referralConfiguration")

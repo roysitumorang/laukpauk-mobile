@@ -85,6 +85,8 @@
     <string name="account_password_confirmation">Konfirmasi Password Baru</string>
     <string name="account_repeat_password_hint">Ulangi Password Baru</string>
     <string name="account_password_save">Simpan Password Baru</string>
-    <string name="account_password_success">Berhasil memperbaharui password anda !</string>
+    <string name="account_password_success">Berhasil memperbaharui password anda ! Silakan masuk lagi dengan password baru.</string>
     <string name="account_password_failed">Pembaharuan password gagal diproses !</string>
+    <string name="account_password_wrong">Password lama anda salah !</string>
+    <string name="account_password_reused">Password baru harus berbeda dari password lama !</string>
 </resources>

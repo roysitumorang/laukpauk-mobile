@@ -97,13 +97,6 @@ public class UserRepository extends BaseRepository {
         });
     }
 
-    /** POST User/gantiPassword; true when changed. */
-    public void changePassword(String oldPassword, String newPassword, String confirm, ResultCallback<Boolean> callback) {
-        enqueue(api.changePassword(body("passwordLama", oldPassword, "passwordBaru", newPassword, "konfirmasiPasswordBaru",
-                confirm)),
-                (AccountResponses.ChangePassword body) -> body != null && body.changePasswordStatus, callback);
-    }
-
     private static String encode(java.io.File file) {
         try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();

@@ -28,7 +28,4 @@ public interface UserApi {
 
     @POST("User/updateFotoProfil")
     Call<AccountResponses.UpdatePhoto> updateProfilePhoto(@Body Map<String, Object> body);
-
-    @POST("User/gantiPassword")
-    Call<AccountResponses.ChangePassword> changePassword(@Body Map<String, Object> body);
 }
