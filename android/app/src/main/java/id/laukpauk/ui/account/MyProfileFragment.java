@@ -16,7 +16,7 @@ import java.util.Locale;
 
 import id.laukpauk.R;
 import id.laukpauk.data.model.account.UserDetail;
-import id.laukpauk.data.repository.UserRepository;
+import id.laukpauk.data.repository.AccountRepository;
 import id.laukpauk.databinding.FragmentMyProfileBinding;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
@@ -147,11 +147,12 @@ public class MyProfileFragment extends Fragment {
                 binding.passwordSave.setEnabled(true);
                 final boolean ok = result.isSuccess() && Boolean.TRUE.equals(result.data);
                 int message = ok ? R.string.account_password_success
-                        : UserRepository.WRONG_CURRENT_PASSWORD.equals(result.message) ? R.string.account_password_wrong
+                        : AccountRepository.WRONG_CURRENT_PASSWORD.equals(result.message) ? R.string.account_password_wrong
+                        : AccountRepository.REUSED_PASSWORD.equals(result.message) ? R.string.account_password_reused
                         : R.string.account_password_failed;
                 Messages.info(this, getString(R.string.account_password_title), getString(message), () -> {
                     if (ok && isAdded()) {
-                        AccountNav.toDashboard(this);
+                        AccountNav.toLogin(this);
                     }
                 });
             });

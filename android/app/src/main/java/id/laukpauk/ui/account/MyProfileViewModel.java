@@ -121,7 +121,7 @@ public class MyProfileViewModel extends ViewModel {
 
     public void changePassword(String currentPassword, String newPassword,
                               BaseRepository.ResultCallback<Boolean> callback) {
-        users.changePassword(currentPassword, newPassword, callback);
+        account.changePassword(currentPassword, newPassword, callback);
     }
 
     // ------------------------------------------------------------------ phone number
