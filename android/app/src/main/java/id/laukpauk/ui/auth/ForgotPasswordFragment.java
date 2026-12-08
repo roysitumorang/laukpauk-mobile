@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 
 import id.laukpauk.R;
@@ -20,6 +21,10 @@ import id.laukpauk.ui.common.Messages;
 
 import id.laukpauk.databinding.FragmentForgotPasswordBinding;
 
+/**
+ * Asks for a password reset code ({@code POST buyer/users/password_reset}) for the typed phone number, then opens
+ * {@link ResetPasswordFragment} to enter it with the new password.
+ */
 public class ForgotPasswordFragment extends Fragment {
 
     private FragmentForgotPasswordBinding binding;
@@ -45,27 +50,31 @@ public class ForgotPasswordFragment extends Fragment {
         binding.loginLink.setOnClickListener(v -> AuthFlow.replaceWith(this, R.id.loginFragment));
         viewModel.getBusy().observe(getViewLifecycleOwner(),
                 busy -> AuthFlow.setBusy(binding.resetButton, binding.resetSpinner, busy));
+        String login = getArguments() == null ? "" : getArguments().getString("login", "");
+        if (savedInstanceState == null && !login.isEmpty()) {
+            binding.phoneNumber.setText(login);
+        }
         binding.resetButton.setOnClickListener(v -> {
             if (viewModel.isBusy()) {
                 return;
             }
-            viewModel.forgotPassword(binding.phoneNumber.getText().toString(), r -> {
+            String typed = binding.phoneNumber.getText().toString().trim();
+            if (typed.isEmpty()) {
+                binding.phoneNumber.requestFocus();
+                return;
+            }
+            viewModel.requestPasswordReset(typed, r -> {
                 if (binding == null) {
                     return;
                 }
-                if (!r.isSuccess() || r.data == null) {
+                if (!r.isSuccess()) {
                     Messages.snack(this, getString(R.string.auth_failed_connection));
                     return;
                 }
-                if (r.data.statusRecoveryPassword) {
-                    AuthFlow.alert(this, R.string.auth_recovery_heading, getString(R.string.auth_recovery_success),
-                            R.string.auth_login, () -> AuthFlow.replaceWith(this, R.id.loginFragment),
-                            R.string.auth_ok, null);
-                } else {
-                    String m = r.data.returnData == null || r.data.returnData.message == null
-                            ? "" : r.data.returnData.message;
-                    AuthFlow.alert(this, R.string.auth_recovery_heading, m, R.string.auth_ok, null, 0, null);
-                }
+                Bundle args = new Bundle();
+                args.putString("login", typed);
+                NavHostFragment.findNavController(this).navigate(R.id.resetPasswordFragment, args,
+                        new NavOptions.Builder().setPopUpTo(R.id.forgotPasswordFragment, true).build());
             });
         });
     }
