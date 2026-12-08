@@ -73,12 +73,24 @@ public class LoginFragment extends Fragment {
         });
     }
 
-    /** The wrong-credentials text; a locked account says so instead (the backend's message). */
+    /** The backend's sign-in refusal for a locked account. */
+    private static final String MESSAGE_LOCKED = "your account has been locked due to too many failed attempts";
+    /** The backend's sign-in refusal one wrong password before the account locks. */
+    private static final String MESSAGE_LAST_ATTEMPT = "you have one more attempt before your account is locked";
+
+    /**
+     * The wrong-credentials text; a locked account, or one wrong password away from locking, says so instead
+     * (matched on the backend's message).
+     */
     private String loginFailedText(String message) {
-        if (message != null && message.toLowerCase(java.util.Locale.ROOT).contains("lock")) {
+        if (MESSAGE_LOCKED.equals(message)) {
             return getString(R.string.auth_login_locked);
         }
-        return getString(R.string.auth_login_failed) + "\n\n" + getString(R.string.auth_login_failed_suggestion);
+        String failed = getString(R.string.auth_login_failed) + "\n\n";
+        if (MESSAGE_LAST_ATTEMPT.equals(message)) {
+            return failed + getString(R.string.auth_login_last_attempt);
+        }
+        return failed + getString(R.string.auth_login_failed_suggestion);
     }
 
     @Override
