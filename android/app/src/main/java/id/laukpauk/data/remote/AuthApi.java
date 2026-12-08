@@ -30,7 +30,7 @@ public interface AuthApi {
     Call<Map<String, Object>> signUp(@Body Map<String, Object> body);
 
     /**
-     * Confirms the signed-in buyer's mobile phone with the code sent by SMS at sign-up (JWT required). Body:
+     * Confirms the signed-in buyer's mobile phone with the code sent by WhatsApp at sign-up (JWT required). Body:
      * {@code {"token": <base64 of the code>}}. Answers 200 with the updated user in {@code data}, or 200 "mobile
      * phone already confirmed" without data; 422 "mobile phone confirmation failed" for a wrong code.
      */
@@ -39,7 +39,7 @@ public interface AuthApi {
 
     /**
      * Unlocks an account locked after too many failed sign-ins (no JWT). Body: {@code login} (as for sign-in) and
-     * {@code token} (base64 of the 6-digit code sent by SMS when it locked). Answers 200 "account unlocked
+     * {@code token} (base64 of the 6-digit code sent by WhatsApp when it locked). Answers 200 "account unlocked
      * successfully"; 422 "unlock failed" for a wrong, used or discarded code and an unknown login.
      */
     @POST("buyer/users/unlock")

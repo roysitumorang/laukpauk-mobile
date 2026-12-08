@@ -86,7 +86,7 @@ public class RegisterFragment extends Fragment {
                 return;
             }
             if (r.isSuccess() && r.data != null && r.data.authenticated) {
-                // signed in: confirm the phone with the code the backend sent by SMS
+                // signed in: confirm the phone with the code the backend sent by WhatsApp
                 if (r.data.phoneConfirmed) {
                     AuthFlow.finish(this);
                 } else {
