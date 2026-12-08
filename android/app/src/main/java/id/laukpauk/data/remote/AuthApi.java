@@ -37,6 +37,14 @@ public interface AuthApi {
     @POST("buyer/users/mobile_phone/confirm")
     Call<Map<String, Object>> confirmMobilePhone(@Body Map<String, Object> body);
 
+    /**
+     * Unlocks an account locked after too many failed sign-ins (no JWT). Body: {@code login} (as for sign-in) and
+     * {@code token} (base64 of the 6-digit code sent by SMS when it locked). Answers 200 "account unlocked
+     * successfully"; 422 "unlock failed" for a wrong, used or discarded code and an unknown login.
+     */
+    @POST("buyer/users/unlock")
+    Call<Map<String, Object>> unlock(@Body Map<String, Object> body);
+
     @POST("Auth/resendOTP")
     Call<AuthResponses.ResendOTP> resendOTP(@Body Map<String, Object> body);
 
