@@ -63,6 +63,10 @@ public class AuthViewModel extends ViewModel {
         repository.confirmOtp(otp, done(cb));
     }
 
+    public void unlock(String login, String code, ResultCallback<Boolean> cb) {
+        repository.unlock(login, code, done(cb));
+    }
+
     public void resendOTP(String number, ResultCallback<AuthResponses.ResendOTP> cb) {
         repository.resendOTP(number, done(cb));
     }
