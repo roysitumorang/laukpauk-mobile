@@ -24,6 +24,7 @@
     <string name="auth_login_heading">Autentikasi User</string>
     <string name="auth_login_failed">Kombinasi nomor telepon dan password tidak sesuai !</string>
     <string name="auth_login_locked">Akun anda terkunci karena terlalu banyak percobaan masuk yang gagal.</string>
+    <string name="auth_login_last_attempt">Satu kali lagi gagal, akun anda akan terkunci. Silahkan ke halaman lupa password bila anda lupa password anda !</string>
     <string name="auth_login_failed_suggestion">Silahkan ke halaman lupa password untuk memulihkan password anda !</string>
     <string name="auth_close">Tutup</string>
 
