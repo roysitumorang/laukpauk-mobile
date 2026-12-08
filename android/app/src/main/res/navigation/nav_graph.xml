@@ -26,6 +26,12 @@
     </fragment>
 
     <fragment
+        android:id="@+id/unlockFragment"
+        android:name="id.laukpauk.ui.auth.UnlockFragment">
+        <argument android:name="login" app:argType="string" android:defaultValue="" />
+    </fragment>
+
+    <fragment
         android:id="@+id/registerFragment"
         android:name="id.laukpauk.ui.auth.RegisterFragment">
     </fragment>
