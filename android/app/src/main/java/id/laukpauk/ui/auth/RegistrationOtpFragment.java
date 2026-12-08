@@ -21,7 +21,7 @@ import id.laukpauk.ui.common.Messages;
 import id.laukpauk.databinding.FragmentRegistrationOtpBinding;
 
 /**
- * Confirms the buyer's mobile phone with the 6-digit code the backend sends by SMS at sign-up
+ * Confirms the buyer's mobile phone with the 6-digit code the backend sends by WhatsApp at sign-up
  * ({@code POST buyer/users/mobile_phone/confirm}); shown after registering, and after a login while the phone is
  * not confirmed yet. "Lewati" keeps the buyer signed in.
  */

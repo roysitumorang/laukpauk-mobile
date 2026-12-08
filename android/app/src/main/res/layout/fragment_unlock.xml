@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Unlocks an account locked after too many failed sign-ins with the 6-digit code sent by SMS. -->
+<!-- Unlocks an account locked after too many failed sign-ins with the 6-digit code sent by WhatsApp. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@color/nearly_white" android:fillViewport="true">

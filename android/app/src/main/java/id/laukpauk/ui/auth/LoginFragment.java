@@ -71,7 +71,7 @@ public class LoginFragment extends Fragment {
                             () -> NavHostFragment.findNavController(this).navigate(R.id.forgotPasswordFragment),
                             R.string.auth_close, null);
                 } else if (!r.data.phoneConfirmed) {
-                    // the SMS code of sign-up still has to be entered (it can be skipped there)
+                    // the WhatsApp code of sign-up still has to be entered (it can be skipped there)
                     AuthFlow.replaceWith(this, R.id.registrationOtpFragment);
                 } else {
                     AuthFlow.finish(this);

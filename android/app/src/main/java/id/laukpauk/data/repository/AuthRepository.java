@@ -120,7 +120,7 @@ public class AuthRepository extends BaseRepository {
     }
 
     /**
-     * POST buyer/users/mobile_phone/confirm with the SMS code (sent base64-encoded like passwords). TRUE when the
+     * POST buyer/users/mobile_phone/confirm with the WhatsApp code (sent base64-encoded like passwords). TRUE when the
      * phone is confirmed now (the returned user is stored) or already was (200 "mobile phone already confirmed",
      * no user), FALSE for a wrong code (422 "mobile phone confirmation failed"), ERROR otherwise.
      */
@@ -144,7 +144,7 @@ public class AuthRepository extends BaseRepository {
     }
 
     /**
-     * POST buyer/users/unlock with the login (normalized like sign-in's) and the SMS code (base64-encoded). TRUE
+     * POST buyer/users/unlock with the login (normalized like sign-in's) and the WhatsApp code (base64-encoded). TRUE
      * when the account is unlocked, FALSE when the backend refuses the code (422 "unlock failed"), ERROR otherwise.
      */
     public void unlock(String login, String code, ResultCallback<Boolean> callback) {
