@@ -143,6 +143,21 @@ public class AuthRepository extends BaseRepository {
         });
     }
 
+    /**
+     * POST buyer/users/unlock with the login (normalized like sign-in's) and the SMS code (base64-encoded). TRUE
+     * when the account is unlocked, FALSE when the backend refuses the code (422 "unlock failed"), ERROR otherwise.
+     */
+    public void unlock(String login, String code, ResultCallback<Boolean> callback) {
+        enqueue(api.unlock(body("login", loginValue(login), "token", base64(code == null ? "" : code.trim()))),
+                body -> true, result -> {
+                    if (result.isError() && result.code == 422 && "unlock failed".equals(nz(result.message))) {
+                        callback.onResult(Resource.success(false));
+                    } else {
+                        callback.onResult(result);
+                    }
+                });
+    }
+
     /** Checkout's "verify your number" step: the same phone confirmation as {@link #confirmOtp}. */
     public void userVerification(String code, ResultCallback<Boolean> callback) {
         confirmOtp(code, callback);

@@ -58,6 +58,13 @@ public class LoginFragment extends Fragment {
                 }
                 if (!r.isSuccess() || r.data == null) {
                     Messages.snack(this, getString(R.string.auth_failed_connection));
+                } else if (!r.data.authenticated && MESSAGE_LOCKED.equals(r.data.message)) {
+                    Bundle args = new Bundle();
+                    args.putString("login", binding.phoneNumber.getText().toString());
+                    AuthFlow.alert(this, R.string.auth_login_heading, getString(R.string.auth_login_locked),
+                            R.string.auth_unlock_enter_code,
+                            () -> NavHostFragment.findNavController(this).navigate(R.id.unlockFragment, args),
+                            R.string.auth_close, null);
                 } else if (!r.data.authenticated) {
                     AuthFlow.alert(this, R.string.auth_login_heading, loginFailedText(r.data.message),
                             R.string.auth_forgot_password,
@@ -79,13 +86,10 @@ public class LoginFragment extends Fragment {
     private static final String MESSAGE_LAST_ATTEMPT = "you have one more attempt before your account is locked";
 
     /**
-     * The wrong-credentials text; a locked account, or one wrong password away from locking, says so instead
-     * (matched on the backend's message).
+     * The wrong-credentials text; one wrong password away from locking says so instead (matched on the backend's
+     * message). A locked account gets its own alert, which offers the unlock screen.
      */
     private String loginFailedText(String message) {
-        if (MESSAGE_LOCKED.equals(message)) {
-            return getString(R.string.auth_login_locked);
-        }
         String failed = getString(R.string.auth_login_failed) + "\n\n";
         if (MESSAGE_LAST_ATTEMPT.equals(message)) {
             return failed + getString(R.string.auth_login_last_attempt);

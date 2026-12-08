@@ -27,6 +27,19 @@
     <string name="auth_login_last_attempt">Satu kali lagi gagal, akun anda akan terkunci. Silahkan ke halaman lupa password bila anda lupa password anda !</string>
     <string name="auth_login_failed_suggestion">Silahkan ke halaman lupa password untuk memulihkan password anda !</string>
     <string name="auth_close">Tutup</string>
+    <string name="auth_unlock_enter_code">Masukkan Kode</string>
+    <string name="auth_unlock_title">Buka Kunci Akun</string>
+    <string name="auth_unlock_note">Masukkan 6 digit kode yang dikirim lewat SMS ke nomor HP anda.</string>
+    <string name="auth_unlock_action">Buka Kunci</string>
+    <string name="auth_unlock_incomplete">Isi ke-6 digit kode !</string>
+    <string name="auth_unlock_success">Akun anda sudah dibuka. Silahkan login kembali.</string>
+    <string name="auth_unlock_failed">Kode salah, sudah dipakai, atau kedaluwarsa. Periksa SMS terakhir dari kami.</string>
+    <string name="auth_unlock_digit_1">Digit 1 dari 6</string>
+    <string name="auth_unlock_digit_2">Digit 2 dari 6</string>
+    <string name="auth_unlock_digit_3">Digit 3 dari 6</string>
+    <string name="auth_unlock_digit_4">Digit 4 dari 6</string>
+    <string name="auth_unlock_digit_5">Digit 5 dari 6</string>
+    <string name="auth_unlock_digit_6">Digit 6 dari 6</string>
 
     <string name="auth_register_heading">Registrasi</string>
     <string name="auth_hint_username">Username</string>
