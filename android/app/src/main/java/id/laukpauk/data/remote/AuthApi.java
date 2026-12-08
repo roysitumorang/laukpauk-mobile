@@ -48,7 +48,21 @@ public interface AuthApi {
     @POST("Auth/resendOTP")
     Call<AuthResponses.ResendOTP> resendOTP(@Body Map<String, Object> body);
 
-    @POST("Auth/lupaPassword")
-    Call<AuthResponses.ForgotPassword> forgotPassword(@Body Map<String, Object> body);
+    /**
+     * Asks for a password reset code (no JWT). Body: {@code login} (as for sign-in). When the account exists the
+     * backend sends a 6-digit code over WhatsApp; it answers 200 either way, and sends nothing while the last code
+     * is too recent.
+     */
+    @POST("buyer/users/password_reset")
+    Call<Map<String, Object>> requestPasswordReset(@Body Map<String, Object> body);
+
+    /**
+     * Sets a new password with the reset code (no JWT). Body: {@code login}, {@code token} (base64 of the code) and
+     * {@code password} (base64 of the new password, at least 8 characters). Answers 200 "password reset
+     * successfully", which also unlocks the account and signs it out everywhere; 422 "password reset failed" for
+     * a wrong, used, expired or discarded code and an unknown login.
+     */
+    @POST("buyer/users/password_reset/confirm")
+    Call<Map<String, Object>> resetPassword(@Body Map<String, Object> body);
 
 }

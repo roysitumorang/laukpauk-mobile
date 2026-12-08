@@ -20,10 +20,4 @@ public final class AuthResponses {
         public String messageResendOTP;
     }
 
-    /** Auth/lupaPassword. */
-    public static class ForgotPassword {
-        public boolean statusRecoveryPassword;
-        public ReturnData returnData;
-    }
-
 }
