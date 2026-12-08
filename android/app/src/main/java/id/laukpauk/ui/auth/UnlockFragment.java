@@ -21,7 +21,7 @@ import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.Messages;
 
 /**
- * Unlocks an account locked after too many failed sign-ins with the 6-digit code the backend sent by SMS
+ * Unlocks an account locked after too many failed sign-ins with the 6-digit code the backend sent by WhatsApp
  * ({@code POST buyer/users/unlock}). Opened from the login screen's locked alert with the login typed there; on
  * success it goes back to the login screen.
  */
