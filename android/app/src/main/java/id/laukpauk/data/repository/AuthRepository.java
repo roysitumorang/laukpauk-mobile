@@ -167,8 +167,28 @@ public class AuthRepository extends BaseRepository {
         enqueue(api.resendOTP(body("nomorTelepon", telephoneNumber)), body -> body, callback);
     }
 
-    public void forgotPassword(String phoneNumber, ResultCallback<AuthResponses.ForgotPassword> callback) {
-        enqueue(api.forgotPassword(body("nomorHP", phoneNumber)), body -> body, callback);
+    /**
+     * POST buyer/users/password_reset with the login (normalized like sign-in's). TRUE once the backend took the ask
+     * (it answers the same whether or not the account exists), ERROR otherwise.
+     */
+    public void requestPasswordReset(String login, ResultCallback<Boolean> callback) {
+        enqueue(api.requestPasswordReset(body("login", loginValue(login))), body -> true, callback);
+    }
+
+    /**
+     * POST buyer/users/password_reset/confirm with the login, the WhatsApp code and the new password (both
+     * base64-encoded). TRUE when the password is reset, FALSE when the backend refuses the code (422 "password reset
+     * failed"), ERROR otherwise.
+     */
+    public void resetPassword(String login, String code, String password, ResultCallback<Boolean> callback) {
+        enqueue(api.resetPassword(body("login", loginValue(login), "token", base64(code == null ? "" : code.trim()),
+                "password", base64(password))), body -> true, result -> {
+                    if (result.isError() && result.code == 422 && "password reset failed".equals(nz(result.message))) {
+                        callback.onResult(Resource.success(false));
+                    } else {
+                        callback.onResult(result);
+                    }
+                });
     }
 
     /** The signed-in user's phone number (null when unknown). */

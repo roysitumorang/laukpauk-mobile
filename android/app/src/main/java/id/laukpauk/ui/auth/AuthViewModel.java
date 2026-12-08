@@ -71,7 +71,11 @@ public class AuthViewModel extends ViewModel {
         repository.resendOTP(number, done(cb));
     }
 
-    public void forgotPassword(String number, ResultCallback<AuthResponses.ForgotPassword> cb) {
-        repository.forgotPassword(number, done(cb));
+    public void requestPasswordReset(String login, ResultCallback<Boolean> cb) {
+        repository.requestPasswordReset(login, done(cb));
+    }
+
+    public void resetPassword(String login, String code, String password, ResultCallback<Boolean> cb) {
+        repository.resetPassword(login, code, password, done(cb));
     }
 }
