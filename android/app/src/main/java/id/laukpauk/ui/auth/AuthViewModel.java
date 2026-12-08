@@ -54,6 +54,10 @@ public class AuthViewModel extends ViewModel {
         repository.login(number, password, done(cb));
     }
 
+    public void login(String number, String password, String otp, ResultCallback<AuthRepository.LoginResult> cb) {
+        repository.login(number, password, otp, done(cb));
+    }
+
     public void register(String name, String username, String number, String pw, String referral,
                          ResultCallback<AuthRepository.RegisterResult> cb) {
         repository.register(name, username, number, pw, referral, done(cb));
