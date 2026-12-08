@@ -28,7 +28,7 @@ final class AuthFlow {
 
     private static final Set<Integer> AUTH_SCREENS = new HashSet<>(Arrays.asList(
             R.id.loginFragment, R.id.registerFragment, R.id.registrationOtpFragment, R.id.userVerificationOtpFragment,
-            R.id.oTPNotCompletedFragment, R.id.resendOtpFragment, R.id.forgotPasswordFragment, R.id.unlockFragment));
+            R.id.oTPNotCompletedFragment, R.id.resendOtpFragment, R.id.forgotPasswordFragment, R.id.resetPasswordFragment, R.id.unlockFragment));
 
     /** Legacy pushReplacement / pushAndRemoveUntil between auth screens. */
     static void replaceWith(Fragment f, int destination) {

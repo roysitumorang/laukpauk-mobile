@@ -66,9 +66,11 @@ public class LoginFragment extends Fragment {
                             () -> NavHostFragment.findNavController(this).navigate(R.id.unlockFragment, args),
                             R.string.auth_close, null);
                 } else if (!r.data.authenticated) {
+                    Bundle args = new Bundle();
+                    args.putString("login", binding.phoneNumber.getText().toString());
                     AuthFlow.alert(this, R.string.auth_login_heading, loginFailedText(r.data.message),
                             R.string.auth_forgot_password,
-                            () -> NavHostFragment.findNavController(this).navigate(R.id.forgotPasswordFragment),
+                            () -> NavHostFragment.findNavController(this).navigate(R.id.forgotPasswordFragment, args),
                             R.string.auth_close, null);
                 } else if (!r.data.phoneConfirmed) {
                     // the WhatsApp code of sign-up still has to be entered (it can be skipped there)

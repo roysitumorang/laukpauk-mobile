@@ -15,7 +15,6 @@
     <string name="auth_have_account">Sudah punya akun? Login </string>
     <string name="auth_here">disini</string>
     <string name="auth_forgot_password">Lupa Password</string>
-    <string name="auth_reset_password">Reset Password</string>
     <string name="auth_loading">Loading</string>
     <string name="auth_loading_message">Mohon sebentar, aplikasi sedang memuat konten ...</string>
     <string name="auth_info_referral">Dapatkan uang belanja GRATIS ketika anda menggunakan Kode Referral dari Teman/Keluarga/Sahabat.</string>
@@ -71,6 +70,18 @@
     <string name="auth_note">Note</string>
     <string name="auth_note_body">Verifikasi kode OTP hanya bisa dilakukan sekali dalam sehari</string>
 
-    <string name="auth_recovery_heading">Recovery Password</string>
-    <string name="auth_recovery_success">Password baru telah dikirimkan melalui SMS. Silahkan login ulang menggunakan password baru Anda</string>
+    <string name="auth_recovery_note">Masukkan nomor HP akun anda. Kami kirim 6 digit kode lewat WhatsApp untuk membuat password baru.</string>
+    <string name="auth_recovery_send">Kirim Kode</string>
+    <string name="auth_reset_title">Buat Password Baru</string>
+    <string name="auth_reset_note">Bila akun %1$s ada, 6 digit kode sudah dikirim lewat WhatsApp ke nomor HP-nya.</string>
+    <string name="auth_reset_hint_password">Password Baru (minimal 8 karakter)</string>
+    <string name="auth_reset_hint_confirm_password">Ulangi Password Baru</string>
+    <string name="auth_reset_action">Simpan Password</string>
+    <string name="auth_reset_password_short">Password baru minimal 8 karakter !</string>
+    <string name="auth_reset_password_mismatch">Ulangi password baru dengan password yang sama !</string>
+    <string name="auth_reset_success">Password anda sudah diganti. Silahkan login dengan password baru.</string>
+    <string name="auth_reset_failed">Kode salah, sudah dipakai, atau kedaluwarsa. Periksa pesan WhatsApp terakhir dari kami, atau kirim ulang kode.</string>
+    <string name="auth_reset_resend">Kirim ulang kode</string>
+    <string name="auth_reset_resend_wait">Kirim ulang kode dalam %1$d detik</string>
+    <string name="auth_reset_resent">Kode baru dikirim lewat WhatsApp.</string>
 </resources>
