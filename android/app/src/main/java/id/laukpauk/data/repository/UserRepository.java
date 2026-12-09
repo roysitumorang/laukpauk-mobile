@@ -13,6 +13,7 @@ import okhttp3.RequestBody;
 import okhttp3.MediaType;
 import id.laukpauk.data.model.account.AccountResponses;
 import id.laukpauk.data.model.account.BuyerWallet;
+import id.laukpauk.data.model.account.BuyerPayout;
 import id.laukpauk.data.model.account.BuyerPoint;
 import id.laukpauk.data.model.account.UserDetail;
 import id.laukpauk.data.remote.UserApi;
@@ -131,6 +132,25 @@ public class UserRepository extends BaseRepository {
             return;
         }
         enqueue(api.pointsPage(next), body -> body, n -> pointsPage(n, all, live));
+    }
+
+    /** {@code POST buyer/payouts}'s messages the app explains. */
+    public static final String PAYOUT_PENDING = "payout: a pending one exists";
+    public static final String PAYOUT_EXCEEDS_WALLET = "amount: exceeds the wallet";
+
+    /** "Tarik Dana" ({@code POST buyer/payouts}): the payout, or the backend's message. */
+    public void requestPayout(long amount, String bankName, String bankAccountNumber, String bankAccountHolder,
+                              String note, ResultCallback<BuyerPayout> callback) {
+        enqueue(api.requestPayout(body("amount", amount, "bank_name", bankName.trim(),
+                        "bank_account_number", bankAccountNumber.trim(), "bank_account_holder", bankAccountHolder.trim(),
+                        "note", note.trim())),
+                (BuyerPayout.One body) -> body == null ? null : body.data, callback);
+    }
+
+    /** The buyer's latest payout ({@code GET buyer/payouts?limit=1}); null when there is none. */
+    public void latestPayout(ResultCallback<BuyerPayout> callback) {
+        enqueue(api.payouts(1), (BuyerPayout.Envelope body) -> body == null || body.data == null
+                || body.data.rows == null || body.data.rows.isEmpty() ? null : body.data.rows.get(0), callback);
     }
 
     /** The message of {@code PUT buyer/users/me} for a username another account has. */

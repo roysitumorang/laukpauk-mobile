@@ -10,6 +10,7 @@ import retrofit2.http.PUT;
 import okhttp3.RequestBody;
 import java.util.List;
 import id.laukpauk.data.model.account.BuyerWallet;
+import id.laukpauk.data.model.account.BuyerPayout;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
@@ -35,6 +36,18 @@ public interface UserApi {
     /** A next page of the wallet history: {@code data.links.next} of the previous page, a full URL. */
     @GET
     Call<BuyerWallet.Envelope> walletsPage(@Url String next);
+
+    /**
+     * "Tarik Dana": moves {@code amount} of the wallet to the bank account in the body ({@code bank_name},
+     * {@code bank_account_number}, {@code bank_account_holder}, {@code note}); 201 with the payout. 422 for less than
+     * the minimum, more than the wallet, or while another one is pending.
+     */
+    @POST("buyer/payouts")
+    Call<BuyerPayout.One> requestPayout(@Body Map<String, Object> body);
+
+    /** The buyer's payouts, newest first. */
+    @GET("buyer/payouts")
+    Call<BuyerPayout.Envelope> payouts(@Query("limit") int limit);
 
     /**
      * The signed-in buyer's points history, newest first, {@code limit} per page; {@code point_type} (0 referral,
