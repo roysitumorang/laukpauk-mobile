@@ -15,7 +15,7 @@ import id.laukpauk.data.model.orders.TransactionResponses;
 import id.laukpauk.data.remote.TransactionApi;
 
 /**
- * The buyer's transactions: {@code GET buyer/transactions} (list, detail), and the legacy "pesanan diterima" and "belanja ulang".
+ * The buyer's transactions: {@code GET buyer/transactions} (list, detail), receiving one, and the legacy "belanja ulang".
  */
 public class TransactionRepository extends BaseRepository {
 
@@ -68,10 +68,13 @@ public class TransactionRepository extends BaseRepository {
                 (BuyerTransactionResponses.One body) -> body == null ? null : body.data);
     }
 
-    /** Marks an "otw" transaction as received; SUCCESS(true) when the server accepted it. */
-    public void orderReceived(String transactionId, ResultCallback<Boolean> callback) {
-        enqueue(api.orderReceived(transactionId), body -> body != null && body.orderReceived,
-                callback);
+    /**
+     * {@code PUT buyer/transactions/:id/receive}: confirms a shipped transaction arrived, with the complaint (trimmed;
+     * empty for a plain receipt). SUCCESS(true) when the server saved it.
+     */
+    public void orderReceived(String transactionId, String complaint, ResultCallback<Boolean> callback) {
+        enqueue(api.receive(transactionId, body("complaint", complaint == null ? "" : complaint.trim())),
+                (BuyerTransactionResponses.One body) -> body != null && body.data != null, callback);
     }
 
     /** Legacy TransaksiModel.reorder: re-adds a rejected transaction; the saved schedule is sent when one is chosen. */

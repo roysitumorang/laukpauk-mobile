@@ -82,16 +82,27 @@ final class OrderUi {
         }
     }
 
-    /** "Pesanan Diterima" confirmation (buttons "Belum Diterima" / "OK"). */
-    static void confirmReceived(Fragment f, Runnable onOk) {
+    /**
+     * "Pesanan Diterima" confirmation (buttons "Belum Diterima" / "OK") with an optional complaint: {@code onOk} gets
+     * the trimmed complaint, empty for a plain receipt.
+     */
+    static void confirmReceived(Fragment f, java.util.function.Consumer<String> onOk) {
         if (!f.isAdded()) {
             return;
         }
+        id.laukpauk.databinding.DialogOrdersReceiveBinding view =
+                id.laukpauk.databinding.DialogOrdersReceiveBinding.inflate(f.getLayoutInflater());
         new MaterialAlertDialogBuilder(f.requireContext())
                 .setTitle(R.string.orders_received_title)
-                .setMessage(R.string.orders_received_message)
+                .setView(view.getRoot())
                 .setNegativeButton(R.string.orders_not_received, null)
-                .setPositiveButton(R.string.orders_ok, (d, w) -> onOk.run())
+                .setPositiveButton(R.string.orders_ok, (d, w) -> onOk.accept(view.complaint.getText() == null
+                        ? "" : view.complaint.getText().toString().trim()))
                 .show();
+    }
+
+    /** "Pesanan Diterima" is offered while the order is shipped and the buyer hasn't confirmed it yet. */
+    static boolean canConfirmReceived(BuyerTransaction t) {
+        return t.status == BuyerTransaction.STATUS_SHIPPED && t.subStatus == BuyerTransaction.STATUS_SHIPPED;
     }
 }

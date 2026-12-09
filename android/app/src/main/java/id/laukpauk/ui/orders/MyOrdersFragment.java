@@ -94,8 +94,8 @@ public class MyOrdersFragment extends Fragment {
 
             @Override
             public void onReceived(BuyerTransaction t) {
-                OrderUi.confirmReceived(MyOrdersFragment.this, () ->
-                        viewModel.orderReceived(t.id, result -> {
+                OrderUi.confirmReceived(MyOrdersFragment.this, complaint ->
+                        viewModel.orderReceived(t.id, complaint, result -> {
                             if (!isAdded()) {
                                 return;
                             }
@@ -103,8 +103,9 @@ public class MyOrdersFragment extends Fragment {
                             if (ok) {
                                 viewModel.load();
                             }
-                            Messages.snack(MyOrdersFragment.this, getString(ok
-                                    ? R.string.orders_received_success : R.string.orders_received_failed));
+                            Messages.snack(MyOrdersFragment.this, getString(!ok ? R.string.orders_received_failed
+                                    : complaint.isEmpty() ? R.string.orders_received_success
+                                    : R.string.orders_complaint_sent));
                         }));
             }
 
