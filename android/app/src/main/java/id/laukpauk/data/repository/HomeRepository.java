@@ -91,7 +91,7 @@ public class HomeRepository extends BaseRepository {
         // wallet and points: one GET buyer/users/me
         enqueue(userApi.me(), (AccountResponses.Me body) -> {
             UserDetail user = UserRepository.me(body);
-            points[0] = user == null ? 0L : user.rewardPointsOrZero();
+            points[0] = user == null ? 0L : user.pointsOrZero();
             return wallet[0] = user == null ? 0L : user.walletOrZero();
         }, done);
         // voucher count: the vouchers usable for the cart grand total

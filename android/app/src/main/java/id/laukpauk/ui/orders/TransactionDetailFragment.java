@@ -196,8 +196,8 @@ public class TransactionDetailFragment extends Fragment {
         if (t.voucherDiscount > 0 && t.isDeliveryVoucher()) {
             addRow(R.string.orders_shipping_voucher_discount, minus(this, t.voucherDiscount), false);
         }
-        if (t.rewardPointsDiscount > 0) {
-            addRow(R.string.orders_points_discount, minus(this, t.rewardPointsDiscount), false);
+        if (t.pointsDiscount > 0) {
+            addRow(R.string.orders_points_discount, minus(this, t.pointsDiscount), false);
         }
         if (t.walletDiscount > 0) {
             addRow(R.string.orders_wallet_deduction, minus(this, t.walletDiscount), false);
