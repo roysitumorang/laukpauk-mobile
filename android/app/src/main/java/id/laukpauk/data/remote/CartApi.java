@@ -7,8 +7,6 @@ import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
 import retrofit2.http.POST;
-import retrofit2.http.Path;
-import retrofit2.http.Query;
 
 /** Cart endpoints (JSON; ApiClient adds the auth and version headers). */
 public interface CartApi {
@@ -23,7 +21,4 @@ public interface CartApi {
      */
     @POST("buyer/cart")
     Call<CartResponses.BuyerCartEnvelope> saveBuyerCart(@Body Map<String, Object> body);
-
-    @GET("Keranjang/bersihkanKeranjang")
-    Call<CartResponses.Clear> clearCart(@Query("cartCode") String cartCode);
 }

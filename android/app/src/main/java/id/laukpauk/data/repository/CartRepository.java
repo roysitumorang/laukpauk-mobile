@@ -221,19 +221,17 @@ public class CartRepository extends BaseRepository {
     }
 
     /**
-     * Legacy TransaksiModel.removeTransactionSession(): clears the cart code and used voucher, the saved and
-     * copied delivery selection, empties the cart on the server, sets the count to 0. SUCCESS(true) when done.
+     * Legacy TransaksiModel.removeTransactionSession(): clears the cart code, the used voucher and the saved and
+     * copied delivery selection, and refreshes the cart count. The buyer's cart is not touched here: creating a
+     * transaction empties it on the backend, and "Kosongkan keranjang" empties it with {@link #clearBuyerCart}.
+     * SUCCESS(true) when done.
      */
     public void clearTransactionSession(ResultCallback<Boolean> callback) {
         session.clearCartCode();
         session.clearUsedVoucher();
         delivery.clear();
         delivery.clearCopied();
-        // Like the legacy order of operations: the server call uses the (freshly generated) cart code.
-        enqueue(api.clearCart(session.getCartCode()), body -> body != null && body.clearCartStatus,
-                r -> {
-                    cartCount.setValue(0);
-                    callback.onResult(Resource.success(true));
-                });
+        refreshCartCount();
+        callback.onResult(Resource.success(true));
     }
 }
