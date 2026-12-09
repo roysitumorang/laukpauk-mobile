@@ -67,6 +67,22 @@ public final class DeliveryPlans {
         return list;
     }
 
+    /**
+     * Whether a saved schedule ({@code deliveryTime}, exactly as the plan sent it) can still be ordered: it is one
+     * of the plan's {@code delivery_times} and has not started yet.
+     */
+    public static boolean isOpen(@Nullable DeliveryPlan plan, @Nullable String deliveryTime, ZonedDateTime now) {
+        if (deliveryTime == null || deliveryTime.trim().isEmpty()) {
+            return false;
+        }
+        for (DeliverySchedule schedule : toSchedules(plan, now)) {
+            if (deliveryTime.trim().equals(schedule.code)) {
+                return schedule.isOpened;
+            }
+        }
+        return false;
+    }
+
     static String dayLabel(LocalDate day, LocalDate today) {
         if (day.isEqual(today)) {
             return "Hari ini";

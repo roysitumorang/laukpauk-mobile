@@ -56,6 +56,18 @@ public class DeliveryPlansTest {
     }
 
     @Test
+    public void savedScheduleIsOpenWhileItIsAnOptionNotStarted() throws Exception {
+        DeliveryPlan plan = parse("{\"data\":{\"id\":\"p1\",\"delivery_time_interval\":\"1h0m0s\","
+                + "\"delivery_times\":[\"2026-11-20T07:00:00+07:00\",\"2026-11-20T10:00:00+07:00\"]}}");
+        ZonedDateTime now = ZonedDateTime.of(2026, 11, 20, 7, 30, 0, 0, JAKARTA);
+        assertTrue(DeliveryPlans.isOpen(plan, "2026-11-20T10:00:00+07:00", now));
+        assertFalse(DeliveryPlans.isOpen(plan, "2026-11-20T07:00:00+07:00", now)); // started
+        assertFalse(DeliveryPlans.isOpen(plan, "2026-11-21T10:00:00+07:00", now)); // not an option any more
+        assertFalse(DeliveryPlans.isOpen(plan, null, now));
+        assertFalse(DeliveryPlans.isOpen(null, "2026-11-20T10:00:00+07:00", now)); // no plan covers now
+    }
+
+    @Test
     public void goDurations() {
         assertEquals(Duration.ofHours(1), DeliveryPlans.parseGoDuration("1h0m0s"));
         assertEquals(Duration.ofMinutes(90), DeliveryPlans.parseGoDuration("1h30m0s"));
