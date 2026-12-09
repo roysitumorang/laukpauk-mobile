@@ -20,7 +20,7 @@ public class UserMeTest {
     public void readsTheBuyerAndWallet() throws Exception {
         UserDetail u = UserRepository.me(parse("{\"status_code\":200,\"data\":{\"id\":\"u1\",\"role\":\"buyer\","
                 + "\"name\":\"Budi\",\"mobile_phone_confirmed_at\":\"2026-11-21T16:30:00+07:00\","
-                + "\"mobile_phone\":\"+6281234567890\",\"username\":\"budi\",\"email\":null,"
+                + "\"mobile_phone\":\"+6281234567890\",\"username\":\"budi\","
                 + "\"photo\":\"\",\"user_level\":\"basic\",\"referral_code\":\"BUDI01\","
                 + "\"address\":\"Jl. Merdeka 1\",\"referral_points\":0,\"reward_points\":10,"
                 + "\"wallet\":25000,\"created_at\":\"2026-11-19T10:00:00+07:00\"}}"));
