@@ -12,7 +12,6 @@ public class UserDetail {
     public String id;
     public String name;
     @Nullable public String username;
-    @Nullable public String address;
     /** E.164, e.g. +6281234567890. */
     @Json(name = "mobile_phone")
     public String phoneNumber;

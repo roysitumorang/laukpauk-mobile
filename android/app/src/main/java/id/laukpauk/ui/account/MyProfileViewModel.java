@@ -79,8 +79,12 @@ public class MyProfileViewModel extends ViewModel {
         if (file == null) {
             return;
         }
+        UserDetail user = profile.getValue() == null ? null : profile.getValue().data;
+        if (user == null) {
+            return;
+        }
         savingPhoto.setValue(true);
-        users.updateProfilePhoto(file, result -> {
+        users.updateProfilePhoto(file, user.name == null ? "" : user.name, user.username == null ? "" : user.username, result -> {
             savingPhoto.setValue(false);
             if (result.isSuccess() && Boolean.TRUE.equals(result.data)) {
                 photoNew.setValue(null);
@@ -90,14 +94,15 @@ public class MyProfileViewModel extends ViewModel {
         });
     }
 
-    public void saveProfile(String name, String address, String username) {
+    public void saveProfile(String name, String username, BaseRepository.ResultCallback<Boolean> callback) {
         savingProfile.setValue(true);
-        users.updateProfile(name, address, username, result -> {
+        users.updateProfile(name, username, result -> {
             savingProfile.setValue(false);
             if (result.isSuccess() && Boolean.TRUE.equals(result.data)) {
                 refillFields = true;
                 load();
             }
+            callback.onResult(result);
         });
     }
 

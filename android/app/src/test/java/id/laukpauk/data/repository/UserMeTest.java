@@ -26,7 +26,6 @@ public class UserMeTest {
                 + "\"wallet\":25000,\"created_at\":\"2026-11-19T10:00:00+07:00\"}}"));
         assertEquals("Budi", u.name);
         assertEquals("+6281234567890", u.phoneNumber);
-        assertEquals("Jl. Merdeka 1", u.address);
         assertEquals("BUDI01", u.referralCode);
         assertEquals(25000L, u.walletOrZero());
         assertEquals(10L, u.pointsOrZero());

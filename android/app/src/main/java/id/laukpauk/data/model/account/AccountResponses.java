@@ -18,13 +18,4 @@ public final class AccountResponses {
         public List<WalletRecords> walletRecords;
     }
 
-    public static class UpdateProfile {
-        @Json(name = "statusUpdateProfil")
-        public boolean updateProfileStatus;
-    }
-
-    public static class UpdatePhoto {
-        @Json(name = "saveFotoProfil")
-        public boolean saveProfilePhoto;
-    }
 }
