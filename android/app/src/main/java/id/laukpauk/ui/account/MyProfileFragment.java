@@ -25,13 +25,18 @@ import id.laukpauk.ui.common.AuthGate;
 import id.laukpauk.ui.common.ImagePicker;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.Messages;
+import id.laukpauk.ui.common.WhatsappCodePanel;
 
-/** ProfilSaya.dart: photo, profile data, phone number and password changes, and logout. */
+/**
+ * ProfilSaya.dart: photo, profile data, phone number and password changes, and logout. A new number is confirmed by
+ * sending a code from its WhatsApp ({@code POST buyer/users/mobile_phone/change}, then {@code change/confirm} polled).
+ */
 public class MyProfileFragment extends Fragment {
 
     private FragmentMyProfileBinding binding;
     private MyProfileViewModel viewModel;
     private ImagePicker imagePicker;
+    private WhatsappCodePanel numberCode;
     private boolean started;
 
     @Override
@@ -55,6 +60,8 @@ public class MyProfileFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppBars.setup(this, binding.appBar, getString(R.string.account_my_profile_title));
+        numberCode = new WhatsappCodePanel(this, binding.whatsappCode);
+        binding.whatsappCode.whatsappCodeNote.setText(R.string.account_number_code_note);
         binding.appBar.toolbar.inflateMenu(R.menu.menu_account_profile);
         binding.appBar.toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.actionLogout) {
@@ -116,23 +123,11 @@ public class MyProfileFragment extends Fragment {
         binding.profileSave.setOnClickListener(v -> viewModel.saveProfile(text(binding.fullName),
                 text(binding.address), text(binding.username)));
 
-        // phone number
-        watch(binding.newNumber, this::updateNumberButtons);
-        watch(binding.verificationCode, this::updateNumberButtons);
-        binding.numberSave.setOnClickListener(v -> viewModel.newNumberSave(text(binding.newNumber)));
-        binding.cancelNumber.setOnClickListener(v -> viewModel.cancelNumber());
-        binding.numberVerification.setOnClickListener(v -> viewModel.numberVerification(text(binding.verificationCode),
-                result -> {
-                    if (!isAdded()) {
-                        return;
-                    }
-                    if (result.isSuccess() && Boolean.TRUE.equals(result.data)) {
-                        AccountNav.toDashboard(this);
-                    } else {
-                        Messages.info(this, getString(R.string.account_verification_title),
-                                getString(R.string.account_verification_failed), null);
-                    }
-                }));
+        // phone number: the new number and the password ask for a code, sent from the new number's WhatsApp
+        watch(binding.newNumber, this::updateNumberButton);
+        watch(binding.numberPassword, this::updateNumberButton);
+        binding.numberSave.setOnClickListener(v -> changeNumber());
+        binding.cancelNumber.setOnClickListener(v -> showNumberForm());
 
         // password
         Runnable pw = this::updatePasswordButton;
@@ -166,9 +161,65 @@ public class MyProfileFragment extends Fragment {
         binding.passwordSave.setVisibility(complete ? View.VISIBLE : View.GONE);
     }
 
-    private void updateNumberButtons() {
-        binding.numberSave.setVisibility(text(binding.newNumber).length() >= 12 ? View.VISIBLE : View.GONE);
-        binding.numberVerification.setVisibility(text(binding.verificationCode).length() >= 6 ? View.VISIBLE : View.GONE);
+    private void updateNumberButton() {
+        binding.numberSave.setEnabled(!text(binding.newNumber).trim().isEmpty() && !text(binding.numberPassword).isEmpty());
+    }
+
+    private void showNumberForm() {
+        numberCode.hide();
+        binding.numberPending.setVisibility(View.GONE);
+        binding.newNumberBox.setVisibility(View.VISIBLE);
+        updateNumberButton();
+    }
+
+    private void changeNumber() {
+        String number = text(binding.newNumber).trim();
+        binding.numberSave.setEnabled(false);
+        viewModel.changeMobilePhone(number, text(binding.numberPassword), r -> {
+            if (binding == null) {
+                return;
+            }
+            if (!r.isSuccess() || r.data == null) {
+                updateNumberButton();
+                int message = r.isSuccess() ? R.string.account_number_failed
+                        : AccountRepository.WRONG_PASSWORD.equals(r.message) ? R.string.account_number_wrong_password
+                        : AccountRepository.INVALID_NUMBER.equals(r.message) ? R.string.account_number_invalid
+                        : AccountRepository.SAME_NUMBER.equals(r.message) ? R.string.account_number_same
+                        : AccountRepository.TAKEN_NUMBER.equals(r.message) ? R.string.account_number_taken
+                        : R.string.account_number_failed;
+                Messages.info(this, getString(R.string.account_number_title), getString(message), null);
+                return;
+            }
+            binding.numberPassword.setText("");
+            binding.newNumberBox.setVisibility(View.GONE);
+            binding.pendingNumber.setText(getString(R.string.account_number_pending, number));
+            binding.numberPending.setVisibility(View.VISIBLE);
+            numberCode.show(r.data, cb -> viewModel.confirmMobilePhoneChange(r.data.challenge, cb),
+                    new WhatsappCodePanel.Listener<Boolean>() {
+                        @Override
+                        public void onDone(Boolean value) {
+                            binding.newNumber.setText("");
+                            showNumberForm();
+                            Messages.info(MyProfileFragment.this, getString(R.string.account_number_title),
+                                    getString(R.string.account_number_success), null);
+                        }
+
+                        @Override
+                        public void onExpired() {
+                            showNumberForm();
+                            Messages.info(MyProfileFragment.this, getString(R.string.account_number_title),
+                                    getString(R.string.account_number_expired), null);
+                        }
+
+                        @Override
+                        public void onRefused(String message) {
+                            showNumberForm();
+                            Messages.info(MyProfileFragment.this, getString(R.string.account_number_title),
+                                    getString(AccountRepository.TAKEN_NUMBER.equals(message)
+                                            ? R.string.account_number_taken : R.string.account_number_failed), null);
+                        }
+                    });
+        });
     }
 
     private void observe() {
@@ -209,17 +260,6 @@ public class MyProfileFragment extends Fragment {
         });
         viewModel.getSavingProfile().observe(getViewLifecycleOwner(),
                 busy -> binding.profileSave.setEnabled(!Boolean.TRUE.equals(busy)));
-        viewModel.getChangeId().observe(getViewLifecycleOwner(), id -> {
-            boolean pending = id != null && id != 0;
-            binding.numberForm.setVisibility(pending ? View.GONE : View.VISIBLE);
-            binding.verificationNumber.setVisibility(pending ? View.VISIBLE : View.GONE);
-            updateNumberButtons();
-        });
-        viewModel.getChangeCount().observe(getViewLifecycleOwner(), quantity -> {
-            binding.numberCheckProgress.setVisibility(quantity == null ? View.VISIBLE : View.GONE);
-            binding.numberLimit.setVisibility(quantity != null && quantity >= 1 ? View.VISIBLE : View.GONE);
-            binding.newNumberBox.setVisibility(quantity != null && quantity < 1 ? View.VISIBLE : View.GONE);
-        });
     }
 
     @Nullable
@@ -264,6 +304,7 @@ public class MyProfileFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        numberCode.hide();
         binding = null;
     }
 }
