@@ -195,8 +195,9 @@ public class HomeRepository extends BaseRepository {
     }
 
     /**
-     * Lowest unit price of a product for its tile. The result is null when the product has no price list.
-     * Answers from a memory cache when possible; errors are reported as null price.
+     * Lowest unit price of a product for its tile ({@code lowest_selling_price} of {@code GET buyer/products/:id}).
+     * The result is null when the product has no price. Answers from a memory cache when possible; tiles from
+     * {@code GET buyer/products} are cached already.
      */
     public void getLowestPrice(String productId, ResultCallback<LowestPrice> callback) {
         LowestPrice cached = priceCache.get(productId);
@@ -204,8 +205,8 @@ public class HomeRepository extends BaseRepository {
             callback.onResult(Resource.success(cached == NO_PRICE ? null : cached));
             return;
         }
-        enqueue(api.getLowestPrice(productId), body -> {
-            LowestPrice price = body == null ? null : body.lowestPrice;
+        enqueue(productApi.buyerProduct(productId == null ? "" : productId), body -> {
+            LowestPrice price = body == null || body.data == null ? null : body.data.tilePrice();
             priceCache.put(productId, price == null ? NO_PRICE : price);
             return price;
         }, callback);

@@ -6,12 +6,8 @@
     <string name="product_unit_options">Pilihan Satuan</string>
     <string name="product_choose_unit_hint">Silahkan pilih satuan dan quantity yang anda mau : </string>
     <string name="product_category_unknown">Kategori Produk Tidak Diketahui</string>
-    <string name="product_note">Note!</string>
-    <string name="product_note_outside_ca">Produk ini berada diluar Coverage Area Anda. Anda akan dikenakan ongkir %1$s/KM.</string>
     <string name="product_out_of_stock">Stok tidak tersedia</string>
     <string name="product_without_price">Mohon maaf, produk ini tidak memiliki daftar harga</string>
-    <string name="product_exact_price">1 Item (Harga Pas)</string>
-    <string name="product_max_order">Max. Order %1$sx</string>
     <string name="product_cart_success">Berhasil ditambahkan ke dalam keranjang !</string>
     <string name="product_cart">Keranjang</string>
     <string name="product_cart_failed">Item gagal ditambahkan ke dalam keranjang! </string>

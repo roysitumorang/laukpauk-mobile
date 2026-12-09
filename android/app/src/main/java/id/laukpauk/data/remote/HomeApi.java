@@ -30,7 +30,4 @@ public interface HomeApi {
     /** A next page of product categories: {@code data.links.next} of the previous page, a full URL. */
     @GET
     Call<HomeResponses.CategoryList> getProductCategoriesPage(@Url String next);
-
-    @GET("Produk/getLowestPriceOfThisProduct/{idProduk}")
-    Call<HomeResponses.LowestPriceResponse> getLowestPrice(@Path("idProduk") String productId);
 }

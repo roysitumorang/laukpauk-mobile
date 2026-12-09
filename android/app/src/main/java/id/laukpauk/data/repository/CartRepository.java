@@ -12,15 +12,13 @@ import java.util.List;
 import java.util.Map;
 
 import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.cart.AddToCartResult;
 import id.laukpauk.data.model.cart.BuyerCart;
 import id.laukpauk.data.model.cart.BuyerCartItem;
 import id.laukpauk.data.model.cart.CartResponses;
-import id.laukpauk.data.model.delivery.DeliverySelection;
 import id.laukpauk.data.remote.CartApi;
 
 /**
- * The shopping cart (legacy CheckoutModel cart parts, ProdukModel.addToCart, HeaderModel.getCartQuantity,
+ * The shopping cart (legacy CheckoutModel cart parts, HeaderModel.getCartQuantity,
  * TransaksiModel.removeTransactionSession, AppState.jumlahCart).
  *
  * The first block of public methods is a CONTRACT used by other slices (header badge, product buy sheet,
@@ -220,38 +218,6 @@ public class CartRepository extends BaseRepository {
         }
         body.put("items", items);
         return body;
-    }
-
-    /**
-     * Adds a unit product to the cart (legacy ProdukModel.addToCart: Keranjang/saveCart with cartCode,
-     * productType=nonpaket, the delivery schedule when one is chosen, idUser when signed in) and refreshes the
-     * count on success. No delivery address or schedule is needed to add to the cart; checkout asks for it.
-     */
-    public void addToCart(String productId, String unitId, String quantity, @Nullable String idPromo,
-                          ResultCallback<AddToCartResult> callback) {
-        DeliverySelection d = delivery.current();
-        Map<String, String> cartData = new LinkedHashMap<>();
-        cartData.put("cartCode", session.getCartCode());
-        cartData.put("idProduk", productId);
-        cartData.put("jenisProduk", "nonpaket");
-        cartData.put("idSatuan", unitId);
-        cartData.put("quantity", quantity);
-        if (d.deliveryScheduleCode != null) {
-            cartData.put("jadwalDeliveryCode", d.deliveryScheduleCode);
-            cartData.put("dayDelivery", d.dayDelivery != null ? d.dayDelivery : "Hari Pengantaran");
-        }
-        if (idPromo != null) {
-            cartData.put("idPromo", idPromo);
-        }
-        if (!authToken().isEmpty()) {
-            cartData.put("idUser", session.getCurrentUserID());
-        }
-        enqueue(api.saveCart(cartData), body -> body, result -> {
-            if (result.isSuccess() && result.data != null && result.data.statusAddCart) {
-                refreshCartCount();
-            }
-            callback.onResult(result);
-        });
     }
 
     /**
