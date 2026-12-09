@@ -40,7 +40,6 @@ import id.laukpauk.ui.common.Messages;
 public class MyOrdersFragment extends Fragment {
 
     /** Statuses 0..8 of {@code buyer/transactions}. */
-    private static final int STATUSES = 9;
 
     /** The tabs; their statuses are {@link MyOrdersViewModel#TAB_STATUS}. */
     private static final int[] TAB_LABELS = {R.string.orders_tab_today, R.string.orders_tab_all, R.string.orders_tab_unpaid,
@@ -167,21 +166,28 @@ public class MyOrdersFragment extends Fragment {
 
     private void setupFilter() {
         // "Hari Ini": all statuses, or one of them
-        String[] labels = new String[STATUSES + 1];
+        int[] statuses = BuyerTransaction.STATUSES;
+        String[] labels = new String[statuses.length + 1];
         labels[0] = getString(R.string.orders_status_all);
-        for (int i = 0; i < STATUSES; i++) {
-            labels[i + 1] = OrderUi.statusLabel(requireContext(), i);
+        for (int i = 0; i < statuses.length; i++) {
+            labels[i + 1] = OrderUi.statusLabel(requireContext(), statuses[i]);
         }
         ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(requireContext(), R.layout.item_orders_spinner,
                 labels);
         spinnerAdapter.setDropDownViewResource(R.layout.item_orders_spinner_dropdown);
         binding.statusSpinner.setAdapter(spinnerAdapter);
         Integer chosen = viewModel.getTodayStatus();
-        binding.statusSpinner.setSelection(chosen == null ? 0 : chosen + 1, false);
+        int selection = 0;
+        for (int i = 0; chosen != null && i < statuses.length; i++) {
+            if (statuses[i] == chosen) {
+                selection = i + 1;
+            }
+        }
+        binding.statusSpinner.setSelection(selection, false);
         binding.statusSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View v, int position, long id) {
-                viewModel.setTodayStatus(position == 0 ? null : position - 1);
+                viewModel.setTodayStatus(position == 0 ? null : statuses[position - 1]);
             }
 
             @Override

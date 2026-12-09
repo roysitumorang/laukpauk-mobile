@@ -82,7 +82,7 @@ public class MyOrdersAdapter extends ListAdapter<BuyerTransaction, MyOrdersAdapt
                     OrderUi.format(t.deliveryDatetime, "EEEE").toUpperCase(),
                     OrderUi.format(t.deliveryDatetime, "HH:mm")));
             b.time.setText(OrderUi.format(t.createdAt, "d MMMM yyyy HH:mm"));
-            b.status.setText(c.getString(R.string.orders_order_status_format, OrderUi.statusLabel(c, t.status)));
+            b.status.setText(c.getString(R.string.orders_order_status_format, OrderUi.statusLabel(c, t.displayStatus())));
             b.total.setText(Currency.formatRupiah(OrderUi.total(t), 0));
             b.total.setTextColor(ContextCompat.getColor(c, cancelled ? R.color.text_muted : R.color.green));
 
