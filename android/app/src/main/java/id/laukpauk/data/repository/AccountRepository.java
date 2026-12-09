@@ -2,12 +2,10 @@ package id.laukpauk.data.repository;
 
 import android.util.Log;
 
-import androidx.lifecycle.LiveData;
 
 
 
 import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.account.AccountResponses;
 import id.laukpauk.data.remote.AccountApi;
 import id.laukpauk.util.Json;
 
@@ -120,14 +118,4 @@ public class AccountRepository extends BaseRepository {
         }, result -> callback.onResult(result.isError() && result.code == 422 && TAKEN_NUMBER.equals(result.message)
                 ? Resource.success(CodeWait.<Boolean>refused(TAKEN_NUMBER)) : AuthRepository.codeWaitError(result)));
     }
-
-    // ------------------------------------------------------------------ referral
-
-    /** The referral wallet value; data is null when referral settings are missing ("belum dibuat"). */
-    public LiveData<Resource<Long>> getReferralWallet() {
-        return load(api.getReferralConfiguration(),
-                (AccountResponses.ReferralConfiguration body) ->
-                        body == null || body.referralConfiguration == null ? null : body.referralConfiguration.referralWallet);
-    }
-
 }

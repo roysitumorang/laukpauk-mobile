@@ -10,7 +10,7 @@ import id.laukpauk.data.model.account.UserDetail;
 import id.laukpauk.data.repository.BaseRepository;
 import id.laukpauk.data.repository.SettingRepository;
 import id.laukpauk.data.repository.UserRepository;
-import id.laukpauk.util.Json;
+import id.laukpauk.data.model.setting.BuyerSetting;
 
 /** State of the "Akun" tab: the user, the wallet / voucher / point summary and the referral value. */
 public class UserAndDashboardViewModel extends ViewModel {
@@ -49,7 +49,7 @@ public class UserAndDashboardViewModel extends ViewModel {
         return points;
     }
 
-    /** The "referralWallet" setting (0 when missing); null while loading. */
+    /** Points a referral code earns its owner ({@code referrer_points_amount}; 0 when off or missing); null while loading. */
     public LiveData<Integer> getReferralWallet() {
         return referralWallet;
     }
@@ -70,13 +70,17 @@ public class UserAndDashboardViewModel extends ViewModel {
         voucher.addSource(voucherSource, voucher::setValue);
         pointsSource = users.getPoint();
         points.addSource(pointsSource, points::setValue);
-        settings.getSettingValue("referralWallet", result -> referralWallet.setValue(
-                result.isSuccess() && result.data != null ? Json.parseInt(Json.asStr(result.data, ""), 0) : 0));
+        settings.getBuyerSetting(result -> {
+            BuyerSetting s = result.isSuccess() ? result.data : null;
+            referralWallet.setValue(s != null && s.referralPointsEnabled
+                    ? (int) Math.min(Integer.MAX_VALUE, Math.max(0, s.referrerPointsAmount)) : 0);
+        });
     }
 
-    /** The privacy policy URL ("" when missing). */
+    /** The privacy policy URL ({@code privacy_policy_url}; "" when missing). */
     public void privacyPolicyUrl(BaseRepository.ResultCallback<String> callback) {
-        settings.getSettingValue("kebijakanPrivasiURL", result -> callback.onResult(Resource.success(
-                result.isSuccess() && result.data != null ? Json.asStr(result.data, "") : "")));
+        settings.getBuyerSetting(result -> callback.onResult(Resource.success(
+                result.isSuccess() && result.data != null && result.data.privacyPolicyUrl != null
+                        ? result.data.privacyPolicyUrl.trim() : "")));
     }
 }

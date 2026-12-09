@@ -328,7 +328,6 @@ public class CheckoutViewModel extends ViewModel {
         s.voucherDiscount = voucherValue;
         s.pointOutValue = pointOutValue;
         s.point = init.point;
-        s.minimumPointRedeem = init.minimumPointRedeem;
         s.overallTotal = (shoppingTotal + totalShippingFee)
                 - (voucherValue + walletDiscount + pointOutValue + promoCodeDiscount);
         s.shippingFeeExplanation = init.shippingFeeExplanation;

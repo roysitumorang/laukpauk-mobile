@@ -29,7 +29,6 @@
     <string name="checkout_change">Ganti</string>
     <string name="checkout_use_voucher">Gunakan Voucher</string>
     <string name="checkout_use_points">Gunakan Poin</string>
-    <string name="checkout_minimum_points">Minimal penukaran poin %1$s</string>
     <string name="checkout_points_used">Terpakai Hanya %1$s</string>
     <string name="checkout_promo_code">Kode Promo</string>
     <string name="checkout_promo_discount">Potongan Kode Promo</string>

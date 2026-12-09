@@ -6,17 +6,20 @@ import androidx.lifecycle.ViewModel;
 
 import id.laukpauk.data.repository.SettingRepository;
 
-/** HubungiKami: whether the server has the WhatsApp contact configuration (null = still loading). */
+/**
+ * HubungiKami: the store's WhatsApp number ({@code whatsapp_phone_number} of {@code GET buyer/setting}, digits only);
+ * null while loading, "" when there is none.
+ */
 public class ContactUsViewModel extends ViewModel {
 
-    private final MutableLiveData<Boolean> available = new MutableLiveData<>();
+    private final MutableLiveData<String> whatsapp = new MutableLiveData<>();
 
     public ContactUsViewModel(SettingRepository settings) {
-        settings.getContactUsWhatsappConfiguration(result ->
-                available.setValue(result.isSuccess() && result.data != null));
+        settings.getBuyerSetting(result ->
+                whatsapp.setValue(result.isSuccess() && result.data != null ? result.data.whatsappDigits() : ""));
     }
 
-    public LiveData<Boolean> getAvailable() {
-        return available;
+    public LiveData<String> getWhatsapp() {
+        return whatsapp;
     }
 }

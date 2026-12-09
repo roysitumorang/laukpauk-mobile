@@ -43,8 +43,6 @@ public class CheckoutInit {
     @Json(name = "totalDompetSaya")
     public long myWalletTotal;
     public long point;
-    @Json(name = "minimalPointTukarPoint")
-    public long minimumPointRedeem;
     public String cartCode = "";
     @Json(name = "penjelasanOngkir")
     public String shippingFeeExplanation = "";
