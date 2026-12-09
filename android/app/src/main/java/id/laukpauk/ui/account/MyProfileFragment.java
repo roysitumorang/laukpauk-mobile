@@ -17,6 +17,7 @@ import java.util.Locale;
 import id.laukpauk.R;
 import id.laukpauk.data.model.account.UserDetail;
 import id.laukpauk.data.repository.AccountRepository;
+import id.laukpauk.data.repository.UserRepository;
 import id.laukpauk.databinding.FragmentMyProfileBinding;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
@@ -119,9 +120,20 @@ public class MyProfileFragment extends Fragment {
 
     private void bindActions() {
         binding.changePhoto.setOnClickListener(v -> imagePicker.show());
-        binding.photoSave.setOnClickListener(v -> viewModel.savePhoto(result -> { }));
-        binding.profileSave.setOnClickListener(v -> viewModel.saveProfile(text(binding.fullName),
-                text(binding.address), text(binding.username)));
+        binding.photoSave.setOnClickListener(v -> viewModel.savePhoto(result -> {
+            if (isAdded() && !result.isSuccess()) {
+                Messages.info(this, getString(R.string.account_profile_title), getString(R.string.account_photo_failed), null);
+            }
+        }));
+        binding.profileSave.setOnClickListener(v -> viewModel.saveProfile(text(binding.fullName), text(binding.username),
+                result -> {
+                    if (!isAdded() || result.isSuccess()) {
+                        return;
+                    }
+                    Messages.info(this, getString(R.string.account_profile_title),
+                            getString(UserRepository.TAKEN_USERNAME.equals(result.message)
+                                    ? R.string.account_username_taken : R.string.account_profile_failed), null);
+                }));
 
         // phone number: the new number and the password ask for a code, sent from the new number's WhatsApp
         watch(binding.newNumber, this::updateNumberButton);
@@ -296,7 +308,6 @@ public class MyProfileFragment extends Fragment {
         binding.currentNumber.setText(getString(R.string.account_current_number, user.phoneNumber == null ? "" : user.phoneNumber));
         if (viewModel.consumeRefillFields()) {
             binding.fullName.setText(user.name);
-            binding.address.setText(user.address);
             binding.username.setText(user.username);
         }
     }
