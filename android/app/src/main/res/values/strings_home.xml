@@ -37,6 +37,7 @@
     <string name="home_all_categories_title">Semua Kategori Produk</string>
     <string name="home_search_category_hint">Cari Kategori Produk di sini ..</string>
     <string name="home_category_empty">Kategori Produk Tidak Ada</string>
+    <string name="home_category_failed">Produk kategori ini gagal dimuat. Silahkan ulangi lagi!</string>
     <string name="home_list_title">Daftar Produk</string>
     <string name="home_list_subtitle_category">Berikut ini adalah produk di dalam kategori \"%1$s\"</string>
     <string name="home_list_subtitle_content">Berikut ini adalah produk - produk %1$s</string>

@@ -13,7 +13,6 @@ import java.util.Objects;
 import id.laukpauk.data.model.home.ProductCategory;
 import id.laukpauk.databinding.ItemHomeCategoryBinding;
 import id.laukpauk.ui.common.Images;
-import id.laukpauk.util.ServerPath;
 
 /** Category tiles of "Semua Kategori Produk" (legacy SemuaKategoriProdukItem). */
 public class CategoryAdapter extends ListAdapter<ProductCategory, CategoryAdapter.Holder> {
@@ -33,7 +32,7 @@ public class CategoryAdapter extends ListAdapter<ProductCategory, CategoryAdapte
 
             @Override
             public boolean areContentsTheSame(@NonNull ProductCategory a, @NonNull ProductCategory b) {
-                return Objects.equals(a.name, b.name) && Objects.equals(a.image, b.image);
+                return Objects.equals(a.name, b.name) && Objects.equals(a.photo, b.photo);
             }
         });
         this.onClick = onClick;
@@ -48,7 +47,7 @@ public class CategoryAdapter extends ListAdapter<ProductCategory, CategoryAdapte
     @Override
     public void onBindViewHolder(@NonNull Holder h, int position) {
         ProductCategory k = getItem(position);
-        Images.url(h.binding.image, Images.server(ServerPath.uploadImageProductCategory, "compress/" + k.image));
+        Images.url(h.binding.image, Images.productCategory(k.photo));
         h.binding.name.setText(k.name);
         h.binding.root.setOnClickListener(v -> onClick.onClick(k));
     }

@@ -29,12 +29,18 @@ public final class HomeResponses {
         public LowestPrice lowestPrice;
     }
 
+    /** {@code GET buyer/product_categories}: the backend envelope's {@code data}, a page of categories. */
     public static class CategoryList {
-        @Json(name = "kategoriProduk")
-        public List<ProductCategory> productCategory;
+        public CategoryPage data;
     }
 
-    public static class ProductInCategory {
-        public List<HomeProduct> productInThisCategory;
+    public static class CategoryPage {
+        public CategoryLinks links;
+        public List<ProductCategory> rows;
+    }
+
+    /** {@code next} is the full URL of the next page; empty on the last one. */
+    public static class CategoryLinks {
+        public String next;
     }
 }
