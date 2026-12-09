@@ -195,11 +195,6 @@ public class DeliveryRepository extends BaseRepository {
             }
         }
         reload();
-        if (isSet && completed) {
-            enqueue(api.clearCart(session.getCartCode()), body -> true,
-                    r -> callback.onResult(Resource.success(current().isSet)));
-            return;
-        }
         callback.onResult(Resource.success(current().isSet));
     }
 
