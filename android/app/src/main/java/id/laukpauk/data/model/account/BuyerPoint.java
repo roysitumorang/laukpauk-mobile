@@ -14,6 +14,8 @@ public class BuyerPoint {
     public static final int TYPE_SHOPPING = 1;
     /** Points spent on a transaction (a negative amount). */
     public static final int TYPE_SPENT = 2;
+    /** Points given back when the transaction they were spent on is cancelled. */
+    public static final int TYPE_REFUND = 3;
 
     public String id;
     @Json(name = "point_type")
