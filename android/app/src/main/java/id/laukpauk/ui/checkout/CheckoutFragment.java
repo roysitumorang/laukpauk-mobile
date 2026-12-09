@@ -213,7 +213,8 @@ public class CheckoutFragment extends Fragment {
     private void onRedirect(int step) {
         switch (step) {
             case CheckoutRepository.STEP_NOT_VERIFIED:
-                nav().navigate(R.id.userVerificationOtpFragment);
+                // the mobile phone is confirmed with a code the buyer sends from its WhatsApp
+                nav().navigate(R.id.registrationOtpFragment);
                 break;
             case CheckoutRepository.STEP_OTP_NOT_COMPLETED:
                 nav().navigate(R.id.oTPNotCompletedFragment);

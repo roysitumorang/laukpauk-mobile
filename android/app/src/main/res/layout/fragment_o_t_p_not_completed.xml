@@ -18,9 +18,6 @@
         <com.google.android.material.button.MaterialButton android:id="@+id/verificationButton" style="@style/Widget.Auth.Button"
             android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:text="@string/auth_otp_verification" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/resendButton" style="@style/Widget.Auth.Button"
-            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="5.6dp" android:layout_weight="1"
-            android:backgroundTint="@color/text_info" android:text="@string/auth_resend" />
     </LinearLayout>
     <Space android:layout_width="match_parent" android:layout_height="9.4dp" />
     <com.google.android.material.button.MaterialButton android:id="@+id/homeButton" style="@style/Widget.Auth.Button.Outline"
