@@ -24,6 +24,10 @@
     <string name="orders_received_message">Lakukan konfirmasi jika pesanan sudah diterima ya mak ...</string>
     <string name="orders_not_received">Belum Diterima</string>
     <string name="orders_received_failed">Gagal menandai pesanan sebagai SUDAH DITERIMA. Silahkan coba lagi!</string>
+    <string name="orders_complaint">Komplain Anda</string>
+    <string name="orders_complaint_hint">Ada masalah? Tulis komplain (opsional)</string>
+    <string name="orders_complaint_helper">Penjual akan menelepon Anda. Kirim foto lewat WhatsApp penjual.</string>
+    <string name="orders_complaint_sent">Komplain terkirim. Penjual akan menghubungi Anda.</string>
     <string name="orders_received_success">Berhasil menanda pesanan sebagai SUDAH DITERIMA !</string>
     <string name="orders_wa_confirmation_format">Hai LaukPauk, saya ingin konfirmasi bahwa transaksi saya %1$s sudah dibayar melalui %2$s. Mohon untuk segera diproses. Terimakasih :)</string>
     <string name="orders_url_invalid">URL Tidak Valid !</string>

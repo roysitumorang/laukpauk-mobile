@@ -67,9 +67,9 @@ public class TransactionDetailViewModel extends ViewModel {
         detail.addSource(detailSource, detail::setValue);
     }
 
-    /** Count of delivered items of a rejected transaction (refund / re-order is offered when 0). */
-    public void orderReceived(BaseRepository.ResultCallback<Boolean> callback) {
-        repository.orderReceived(transactionId, callback);
+    /** "Pesanan Diterima": confirms the order arrived, with a complaint or none (empty). */
+    public void orderReceived(String complaint, BaseRepository.ResultCallback<Boolean> callback) {
+        repository.orderReceived(transactionId, complaint, callback);
     }
 
     public void reorder(BaseRepository.ResultCallback<TransactionResponses.Reorder> callback) {

@@ -218,8 +218,8 @@ public class MyOrdersViewModel extends ViewModel {
         }
     }
 
-    public void orderReceived(String transactionId, BaseRepository.ResultCallback<Boolean> callback) {
-        repository.orderReceived(transactionId, callback);
+    public void orderReceived(String transactionId, String complaint, BaseRepository.ResultCallback<Boolean> callback) {
+        repository.orderReceived(transactionId, complaint, callback);
     }
 
     /** The store's WhatsApp number as wa.me wants it ({@code whatsapp_phone_number}); null when there is none. */
