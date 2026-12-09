@@ -27,15 +27,18 @@ public class AuthRepository extends BaseRepository {
         public final String message;
         /** The buyer's mobile phone is confirmed ({@code user.mobile_phone_confirmed_at} set). */
         public final boolean phoneConfirmed;
+        /** The password is right but the code sent over WhatsApp is needed too (202 "otp required"). */
+        public final boolean otpRequired;
 
         LoginResult(boolean authenticated, String message) {
-            this(authenticated, message, false);
+            this(authenticated, message, false, false);
         }
 
-        LoginResult(boolean authenticated, String message, boolean phoneConfirmed) {
+        LoginResult(boolean authenticated, String message, boolean phoneConfirmed, boolean otpRequired) {
             this.authenticated = authenticated;
             this.message = message == null ? "" : message;
             this.phoneConfirmed = phoneConfirmed;
+            this.otpRequired = otpRequired;
         }
     }
 
@@ -75,17 +78,32 @@ public class AuthRepository extends BaseRepository {
      * The password is always sent base64-encoded (standard alphabet, of its UTF-8 bytes), never as typed.
      */
     public void login(String login, String password, ResultCallback<LoginResult> callback) {
-        enqueue(api.signIn(body("login", loginValue(login), "password", base64(password))), body -> {
+        login(login, password, null, callback);
+    }
+
+    /**
+     * Sign-in with the code sent over WhatsApp, base64-encoded like the password, when the setting
+     * otp_required_for_login asks for one; null leaves it out. A right password without a code answers
+     * {@link LoginResult#otpRequired} (202 "otp required"), and the backend sends a code unless a recent one is
+     * pending. A wrong code answers 400 "login otp failed".
+     */
+    public void login(String login, String password, String otp, ResultCallback<LoginResult> callback) {
+        Map<String, Object> request = body("login", loginValue(login), "password", base64(password));
+        if (otp != null && !otp.trim().isEmpty()) {
+            request.put("otp", base64(otp.trim()));
+        }
+        enqueue(api.signIn(request), body -> {
             // The backend wraps the payload in "data"; a bare payload is accepted too.
             Map<String, Object> payload = Json.isObject(Json.get(body, "data")) ? Json.object(body, "data") : body;
             String idToken = Json.str(payload, "id_token", "");
             Map<String, Object> user = Json.objectOrNull(payload, "user");
             if (idToken.isEmpty() || user == null) {
-                return new LoginResult(false, "");
+                boolean otpRequired = MESSAGE_OTP_REQUIRED.equals(Json.str(body, "message", ""));
+                return new LoginResult(false, "", false, otpRequired);
             }
             session.saveSignIn(idToken, Json.strOrNull(payload, "expired_at"), user);
             onSignedIn(session.getCurrentUserID());
-            return new LoginResult(true, "", Json.get(user, "mobile_phone_confirmed_at") != null);
+            return new LoginResult(true, "", Json.get(user, "mobile_phone_confirmed_at") != null, false);
         }, result -> {
             boolean rejected = result.isError() && result.code >= 400 && result.code < 500;
             callback.onResult(rejected ? Resource.success(new LoginResult(false, nz(result.message))) : result);
@@ -235,6 +253,9 @@ public class AuthRepository extends BaseRepository {
     static String base64(String text) {
         return ByteString.encodeUtf8(text == null ? "" : text).base64();
     }
+
+    /** The backend's answer (202) to a right password when a WhatsApp code is needed too. */
+    static final String MESSAGE_OTP_REQUIRED = "otp required";
 
     private static String nz(String s) {
         return s == null ? "" : s;

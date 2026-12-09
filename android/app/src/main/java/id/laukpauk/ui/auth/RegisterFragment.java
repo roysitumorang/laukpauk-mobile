@@ -79,7 +79,10 @@ public class RegisterFragment extends Fragment {
         });
     }
 
-    /** Signs the new buyer in; if that fails the Login screen opens to try again by hand. */
+    /**
+     * Signs the new buyer in; if that fails, or the backend wants a WhatsApp code too (otp_required_for_login),
+     * the Login screen opens to sign in there.
+     */
     private void signInAfterRegister(String phoneNumber, String password) {
         viewModel.login(phoneNumber, password, r -> {
             if (binding == null) {
