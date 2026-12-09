@@ -23,7 +23,6 @@ import id.laukpauk.data.repository.ProductRepository;
 import id.laukpauk.data.repository.PromoRepository;
 import id.laukpauk.data.repository.PushRepository;
 import id.laukpauk.data.repository.RecipeRepository;
-import id.laukpauk.data.repository.RepeatOrderRepository;
 import id.laukpauk.data.repository.SearchRepository;
 import id.laukpauk.data.repository.SettingRepository;
 import id.laukpauk.data.repository.StartupRepository;
@@ -61,7 +60,6 @@ public final class AppContainer {
     public final PromoRepository promoRepository;
     public final PushRepository pushRepository;
     public final RecipeRepository recipeRepository;
-    public final RepeatOrderRepository repeatOrderRepository;
     public final SearchRepository searchRepository;
     public final SettingRepository settingRepository;
     public final StartupRepository startupRepository;
@@ -91,7 +89,6 @@ public final class AppContainer {
         this.productRepository = new ProductRepository(repositoryDeps);
         this.promoRepository = new PromoRepository(repositoryDeps, this.deliveryRepository);
         this.recipeRepository = new RecipeRepository(repositoryDeps, this.cartRepository);
-        this.repeatOrderRepository = new RepeatOrderRepository(repositoryDeps, this.deliveryRepository);
         this.searchRepository = new SearchRepository(repositoryDeps);
         this.startupRepository = new StartupRepository(repositoryDeps);
         this.transactionRepository = new TransactionRepository(repositoryDeps, this.deliveryRepository);
