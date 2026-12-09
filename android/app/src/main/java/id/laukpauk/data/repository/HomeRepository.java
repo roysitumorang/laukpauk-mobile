@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import id.laukpauk.data.Paged;
 import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.account.AccountResponses;
 import id.laukpauk.data.model.account.UserDetail;
@@ -131,13 +132,66 @@ public class HomeRepository extends BaseRepository {
         enqueue(api.getContentItem(contentId, limit), body -> nonNull(body == null ? null : body.contentItem), callback);
     }
 
+    /** Rows per page when a screen needs every category or every product of a category. */
+    private static final int ALL_LIMIT = 100;
+
+    /** Every active product category: the pages of {@code GET buyer/product_categories}, followed to the last. */
     public LiveData<Resource<List<ProductCategory>>> getProductCategory() {
-        return load(api.getProductCategory(), body -> nonNull(body == null ? null : body.productCategory));
+        MutableLiveData<Resource<List<ProductCategory>>> live = new MutableLiveData<>(Resource.loading());
+        List<ProductCategory> all = new ArrayList<>();
+        enqueue(api.getProductCategories(ALL_LIMIT), body -> body,
+                r -> categoryPage(r, all, live));
+        return live;
     }
 
+    private void categoryPage(Resource<HomeResponses.CategoryList> r, List<ProductCategory> all,
+                              MutableLiveData<Resource<List<ProductCategory>>> live) {
+        if (!r.isSuccess()) {
+            live.setValue(Resource.error(r.message, r.code));
+            return;
+        }
+        HomeResponses.CategoryPage page = r.data == null ? null : r.data.data;
+        if (page != null && page.rows != null) {
+            for (ProductCategory k : page.rows) {
+                if (k != null) {
+                    all.add(k);
+                }
+            }
+        }
+        String next = page == null || page.links == null ? null : page.links.next;
+        if (next == null || next.trim().isEmpty() || page.rows == null || page.rows.isEmpty()) {
+            live.setValue(Resource.success(all));
+            return;
+        }
+        enqueue(api.getProductCategoriesPage(next), body -> body, n -> categoryPage(n, all, live));
+    }
+
+    /**
+     * Every product of a category: the pages of {@code GET buyer/products?product_category_id=}, followed to the
+     * last. Their {@code lowest_selling_price} goes into the price cache, so the tiles need no price request.
+     */
     public void getProductInThisCategory(String productCategoryId, ResultCallback<List<HomeProduct>> callback) {
-        enqueue(api.getProductInThisCategory(productCategoryId),
-                body -> nonNull(body == null ? null : body.productInThisCategory), callback);
+        enqueue(productApi.buyerProductsInCategory(ALL_LIMIT, productCategoryId), ProductRepository::page,
+                r -> categoryProducts(r, new ArrayList<>(), callback));
+    }
+
+    private void categoryProducts(Resource<Paged<BuyerProduct>> r, List<HomeProduct> all,
+                                  ResultCallback<List<HomeProduct>> callback) {
+        if (!r.isSuccess() || r.data == null) {
+            callback.onResult(r.isSuccess() ? Resource.success(all) : Resource.error(r.message, r.code));
+            return;
+        }
+        for (BuyerProduct p : r.data.items) {
+            LowestPrice price = p.tilePrice();
+            priceCache.put(p.id, price == null ? NO_PRICE : price);
+            all.add(p.toHomeProduct());
+        }
+        if (r.data.next == null || r.data.items.isEmpty()) {
+            callback.onResult(Resource.success(all));
+            return;
+        }
+        enqueue(productApi.buyerProductsPage(r.data.next), ProductRepository::page,
+                n -> categoryProducts(n, all, callback));
     }
 
     /**
