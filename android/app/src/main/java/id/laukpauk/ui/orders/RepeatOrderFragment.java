@@ -11,12 +11,13 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
 
 import id.laukpauk.R;
 import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.delivery.DeliverySelection;
-import id.laukpauk.data.model.orders.RepeatOrderResponses;
+import id.laukpauk.data.model.orders.BuyerTransaction;
+import id.laukpauk.data.model.orders.BuyerTransactionItem;
 import id.laukpauk.databinding.FragmentRepeatOrderBinding;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
@@ -42,8 +43,7 @@ public class RepeatOrderFragment extends Fragment {
         AppContainer c = AppContainer.from(requireContext());
         String transactionId = requireArguments().getString("idTransaksi", "");
         viewModel = new ViewModelProvider(this, ViewModelFactory.of(() -> new RepeatOrderViewModel(
-                c.transactionRepository, c.repeatOrderRepository, c.deliveryRepository, c.cartRepository,
-                transactionId))).get(RepeatOrderViewModel.class);
+                c.transactionRepository, c.cartRepository, transactionId))).get(RepeatOrderViewModel.class);
 
         binding.header.bind(this);
         adapter = new RepeatOrderAdapter();
@@ -54,32 +54,20 @@ public class RepeatOrderFragment extends Fragment {
             if (!isAdded()) {
                 return;
             }
-            boolean ok = result.isSuccess() && result.data != null && result.data.statusAddCart;
-            String text = getString(ok ? R.string.orders_ro_success : R.string.orders_ro_failed);
-            if (result.data != null && result.data.message != null) {
-                text = text + " " + result.data.message;
-            }
-            if (ok) {
-                Messages.cartSnack(this, text);
+            RepeatOrderViewModel.Added added = result.isSuccess() ? result.data : null;
+            if (added == null) {
+                Messages.snack(this, getString(R.string.orders_ro_failed));
+            } else if (!added.anyAdded) {
+                Messages.snack(this, getString(R.string.orders_ro_none_available));
+            } else if (added.skippedNames.isEmpty()) {
+                Messages.cartSnack(this, getString(R.string.orders_ro_success));
             } else {
-                Messages.snack(this, text);
+                Messages.cartSnack(this, getString(R.string.orders_ro_success) + " "
+                        + getString(R.string.orders_ro_skipped_format, android.text.TextUtils.join(", ", added.skippedNames)));
             }
         }));
 
-        viewModel.getDetail().observe(getViewLifecycleOwner(), res -> {
-            if (res == null || res.isLoading()) {
-                return;
-            }
-            binding.progress.setVisibility(View.GONE);
-            binding.body.setVisibility(View.VISIBLE);
-            String number = "#";
-            if (res.isSuccess() && res.data != null) {
-                number = "#" + OrderUi.nz(res.data.referenceNumber);
-            }
-            binding.transactionNumber.setText(getString(R.string.orders_transaction_number_format, number));
-        });
-        viewModel.getSelection().observe(getViewLifecycleOwner(), this::onSelection);
-        viewModel.getItems().observe(getViewLifecycleOwner(), this::onItems);
+        viewModel.getDetail().observe(getViewLifecycleOwner(), this::onDetail);
         viewModel.getProcessing().observe(getViewLifecycleOwner(), busy -> {
             boolean b = Boolean.TRUE.equals(busy);
             binding.fabProgress.setVisibility(b ? View.VISIBLE : View.GONE);
@@ -87,27 +75,37 @@ public class RepeatOrderFragment extends Fragment {
         });
     }
 
-    /** The lines load with or without a delivery selection; a chosen one only refines their availability. */
-    private void onSelection(@Nullable DeliverySelection s) {
-        viewModel.loadItemsIfNeeded(s);
-    }
-
-    private void onItems(Resource<RepeatOrderResponses.Items> res) {
+    /** The number, and the items that can be bought again (those with a variant); none shows the empty note. */
+    private void onDetail(@Nullable Resource<BuyerTransaction> res) {
         if (res == null) {
             return;
         }
         boolean loading = res.isLoading();
-        binding.itemsProgress.setVisibility(loading && !binding.refresh.isRefreshing() ? View.VISIBLE : View.GONE);
+        binding.itemsProgress.setVisibility(loading && !binding.refresh.isRefreshing()
+                && binding.body.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
         if (loading) {
             binding.fab.setVisibility(View.GONE);
             return;
         }
         binding.refresh.setRefreshing(false);
-        RepeatOrderResponses.Items items = res.isSuccess() ? res.data : null;
-        boolean empty = items == null || items.transactionItem == null || items.transactionItem.isEmpty();
+        binding.progress.setVisibility(View.GONE);
+        binding.body.setVisibility(View.VISIBLE);
+        BuyerTransaction t = res.isSuccess() ? res.data : null;
+        String number = t == null ? "#" : "#" + OrderUi.nz(t.referenceNumber);
+        binding.transactionNumber.setText(getString(R.string.orders_transaction_number_format, number));
+        List<BuyerTransactionItem> items = new ArrayList<>();
+        if (t != null && t.items != null) {
+            for (BuyerTransactionItem item : t.items) {
+                if (item != null && item.productVariantId != null && item.quantity > 0) {
+                    items.add(item);
+                }
+            }
+        }
+        boolean empty = items.isEmpty();
         binding.emptyGroup.setVisibility(empty ? View.VISIBLE : View.GONE);
-        binding.fab.setVisibility(!empty && items.isAvailable ? View.VISIBLE : View.GONE);
-        adapter.submitList(empty ? null : Collections.singletonList(items), () -> adapter.notifyDataSetChanged());
+        binding.fab.setVisibility(empty ? View.GONE : View.VISIBLE);
+        adapter.submitList(empty ? null : java.util.Collections.singletonList(items),
+                () -> adapter.notifyDataSetChanged());
     }
 
     @Override

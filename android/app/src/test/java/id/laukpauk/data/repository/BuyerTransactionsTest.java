@@ -23,7 +23,7 @@ public class BuyerTransactionsTest {
             + "\"delivery_street_address_note\":\"Pagar hijau\",\"delivery_datetime\":\"2026-11-26T07:00:00+07:00\","
             + "\"payment_amount\":50000,\"payment_channel_name\":\"BCA Virtual Account\","
             + "\"created_at\":\"2026-11-25T21:00:00.123456+07:00\",\"withdrawal_reason\":null,"
-            + "\"revised_payment_amount\":45000,\"refund_amount\":5000,\"items\":[{\"id\":\"i1\","
+            + "\"revised_payment_amount\":45000,\"refund_amount\":5000,\"items\":[{\"id\":\"i1\",\"product_variant_id\":\"v1\","
             + "\"product_name\":\"Bayam\",\"stock_unit\":\"ikat\",\"selling_price\":5000,\"quantity\":2,"
             + "\"subtotal\":10000,\"buyer_note\":\"Segar\",\"revised_quantity\":1,\"revised_subtotal\":5000,"
             + "\"revision_note\":\"Stok tinggal 1\",\"out_of_stock\":false}]}";
@@ -66,5 +66,6 @@ public class BuyerTransactionsTest {
                 .fromJson("{\"status_code\":200,\"data\":" + ROW + "}");
         assertEquals("t1", body.data.id);
         assertEquals(1, body.data.items.size());
+        assertEquals("v1", body.data.items.get(0).productVariantId);
     }
 }
