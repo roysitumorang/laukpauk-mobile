@@ -35,10 +35,6 @@ public interface TransactionApi {
     @GET("buyer/transactions/{id}")
     Call<BuyerTransactionResponses.One> buyerTransaction(@Path("id") String id);
 
-    @GET("Transaksi/getTransaksi/{id}")
-    Call<TransactionResponses.Detail> getTransaction(@Path("id") String id,
-                                                 @Query("entitasTransaksi") String transactionEntities);
-
     /** POST without a body. */
     @POST("Transaksi/pesananDiterima/{id}")
     Call<TransactionResponses.OrderReceived> orderReceived(@Path("id") String id);

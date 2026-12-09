@@ -74,7 +74,7 @@ public class RepeatOrderFragment extends Fragment {
             binding.body.setVisibility(View.VISIBLE);
             String number = "#";
             if (res.isSuccess() && res.data != null) {
-                number = "#" + OrderUi.nz(res.data.transactionNumber);
+                number = "#" + OrderUi.nz(res.data.referenceNumber);
             }
             binding.transactionNumber.setText(getString(R.string.orders_transaction_number_format, number));
         });
