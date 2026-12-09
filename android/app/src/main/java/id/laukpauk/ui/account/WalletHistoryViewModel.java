@@ -5,19 +5,27 @@ import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.account.WalletRecords;
+import id.laukpauk.data.model.account.BuyerWallet;
 import id.laukpauk.data.repository.UserRepository;
 
-/** HistoriDompet: selected tab (0 = semua, 1 = referral, 2 = potongan transaksi) and its history. */
+/** HistoriDompet: the wallet history ({@code GET buyer/wallets}) in tabs Semua / Potongan Transaksi / Pengembalian. */
 public class WalletHistoryViewModel extends ViewModel {
+
+    /** The tabs' {@code wallet_transfer_type}s, in order: all, spent on transactions, refunds. */
+    @SuppressWarnings("unchecked")
+    static final List<Integer>[] TAB_TYPES = new List[]{null, Collections.singletonList(BuyerWallet.TYPE_PAYMENT),
+            Arrays.asList(BuyerWallet.TYPE_CANCELLATION_REFUND, BuyerWallet.TYPE_REVISION_REFUND,
+                    BuyerWallet.TYPE_PAYOUT_REJECTED)};
 
     private final UserRepository repository;
     private final MutableLiveData<Integer> type = new MutableLiveData<>(0);
-    private final MediatorLiveData<Resource<List<WalletRecords>>> history = new MediatorLiveData<>();
-    private LiveData<Resource<List<WalletRecords>>> source;
+    private final MediatorLiveData<Resource<List<BuyerWallet>>> history = new MediatorLiveData<>();
+    private LiveData<Resource<List<BuyerWallet>>> source;
     private boolean loaded;
 
     public WalletHistoryViewModel(UserRepository repository, int initialType) {
@@ -29,7 +37,7 @@ public class WalletHistoryViewModel extends ViewModel {
         return type;
     }
 
-    public LiveData<Resource<List<WalletRecords>>> getHistory() {
+    public LiveData<Resource<List<BuyerWallet>>> getHistory() {
         return history;
     }
 
@@ -51,8 +59,7 @@ public class WalletHistoryViewModel extends ViewModel {
             history.removeSource(source);
         }
         Integer j = type.getValue();
-        String param = j != null && j == 1 ? UserRepository.WALLET_TRANSACTION_DEDUCTION : UserRepository.WALLET_ALL;
-        source = repository.getWalletRecords(param);
+        source = repository.getWallets(TAB_TYPES[j == null || j < 0 || j >= TAB_TYPES.length ? 0 : j]);
         history.addSource(source, history::setValue);
     }
 }
