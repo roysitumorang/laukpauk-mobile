@@ -7,6 +7,9 @@ import com.squareup.moshi.Json;
 /** One line of a buyer transaction ({@code items[]} of {@code buyer/transactions}). */
 public class BuyerTransactionItem {
     @Nullable public String id;
+    /** The variant bought; Repeat Order adds it to the cart again. */
+    @Json(name = "product_variant_id")
+    @Nullable public String productVariantId;
     @Json(name = "product_name")
     @Nullable public String productName;
     @Json(name = "product_photo")

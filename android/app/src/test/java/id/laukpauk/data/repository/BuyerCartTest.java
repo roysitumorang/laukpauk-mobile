@@ -128,11 +128,40 @@ public class BuyerCartTest {
         java.util.Map<String, Long> q = new java.util.LinkedHashMap<>();
         q.put("v1", 2L);
         q.put("v2", 3L);
-        List<Map<String, Object>> items = items(CartRepository.cartBody(cart, q));
+        List<Map<String, Object>> items = items(CartRepository.cartBody(cart, q, null));
         assertEquals(2, items.size());
         assertEquals("v1", items.get(0).get("product_variant_id"));
         assertEquals(3L, ((Number) items.get(0).get("quantity")).longValue());
         assertEquals("v2", items.get(1).get("product_variant_id"));
         assertEquals(3L, ((Number) items.get(1).get("quantity")).longValue());
+    }
+
+    @Test
+    public void skippedVariantsAreRead() throws Exception {
+        BuyerCart cart = parse("{\"data\":{\"id\":\"c1\",\"quantity\":1,\"items\":["
+                + "{\"product_variant_id\":\"v1\",\"quantity\":1}],\"skipped_product_variant_ids\":[\"v2\",\"v3\"]}}");
+        assertEquals(java.util.Arrays.asList("v2", "v3"), cart.skippedProductVariantIds);
+        assertEquals(null, parse("{\"data\":{\"id\":\"c1\",\"quantity\":0,\"items\":[]}}").skippedProductVariantIds);
+    }
+
+    @Test
+    public void addedVariantsTakeTheirNotesUnlessTheCartHasOne() throws Exception {
+        BuyerCart cart = parse("{\"data\":{\"id\":\"c1\",\"quantity\":2,\"items\":["
+                + "{\"product_variant_id\":\"v1\",\"quantity\":1,\"note\":\"mine\"},"
+                + "{\"product_variant_id\":\"v2\",\"quantity\":1,\"note\":\"\"}]}}");
+        java.util.Map<String, Long> q = new java.util.LinkedHashMap<>();
+        q.put("v1", 1L);
+        q.put("v2", 1L);
+        q.put("v3", 2L);
+        java.util.Map<String, String> notes = new java.util.HashMap<>();
+        notes.put("v1", "old");
+        notes.put("v2", "potong kecil");
+        notes.put("v3", "yang segar");
+        List<Map<String, Object>> items = items(CartRepository.cartBody(cart, q, notes));
+        assertEquals(3, items.size());
+        assertEquals("mine", items.get(0).get("note"));
+        assertEquals("potong kecil", items.get(1).get("note"));
+        assertEquals("v3", items.get(2).get("product_variant_id"));
+        assertEquals("yang segar", items.get(2).get("note"));
     }
 }

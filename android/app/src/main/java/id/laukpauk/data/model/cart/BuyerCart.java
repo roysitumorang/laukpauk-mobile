@@ -15,6 +15,9 @@ public class BuyerCart {
     /** Total quantity of all items. */
     public long quantity;
     @Nullable public List<BuyerCartItem> items;
+    /** The variants a save with {@code skip_unavailable} left out (gone or out of stock); null otherwise. */
+    @Json(name = "skipped_product_variant_ids")
+    @Nullable public List<String> skippedProductVariantIds;
 
     /** The cart's value: the sum of the items' {@link BuyerCartItem#lineTotal()}. */
     public long total() {
