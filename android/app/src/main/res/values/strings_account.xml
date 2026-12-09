@@ -8,7 +8,6 @@
     <string name="account_data_not_found">Data Akun Anda tidak Ditemukan</string>
     <string name="account_fetching_data">Mengambil data ...</string>
     <string name="account_no_voucher_yet">Belum Ada Voucher</string>
-    <string name="account_address_unset">Alamat belum ditentukan</string>
     <string name="account_wallet_balance">Dompet</string>
     <string name="account_wallet_voucher">Voucher</string>
     <string name="account_wallet_points">Poin</string>
@@ -61,9 +60,11 @@
     <string name="account_profile_title">Profil</string>
     <string name="account_profile_desc">Anda dapat mengubah data profil anda dengan mengisi form di bawah ini</string>
     <string name="account_full_name">Nama Lengkap</string>
-    <string name="account_full_address">Alamat Lengkap</string>
     <string name="account_username">Username</string>
     <string name="account_username_hint">Nama Pengguna (Username)</string>
+    <string name="account_profile_failed">Profil gagal disimpan. Silahkan ulangi lagi!</string>
+    <string name="account_username_taken">Username itu sudah dipakai akun lain.</string>
+    <string name="account_photo_failed">Foto gagal disimpan. Silahkan ulangi lagi!</string>
     <string name="account_profile_save">Simpan Perubahan Data Anda</string>
     <string name="account_number_title">Nomor HP</string>
     <string name="account_number_desc">Untuk mengganti nomor HP, isi nomor baru dan password anda, lalu kirim kode yang muncul dari WhatsApp nomor baru itu.</string>

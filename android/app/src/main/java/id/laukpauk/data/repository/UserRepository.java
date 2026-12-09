@@ -8,6 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import id.laukpauk.data.Resource;
+import id.laukpauk.util.Json;
+import okhttp3.RequestBody;
+import okhttp3.MediaType;
 import id.laukpauk.data.model.account.AccountResponses;
 import id.laukpauk.data.model.account.WalletRecords;
 import id.laukpauk.data.model.account.BuyerPoint;
@@ -107,32 +110,28 @@ public class UserRepository extends BaseRepository {
         enqueue(api.pointsPage(next), body -> body, n -> pointsPage(n, all, live));
     }
 
-    /** POST User/updateProfil; true when the server saved the changes. */
-    public void updateProfile(String fullName, String address, String username, ResultCallback<Boolean> callback) {
-        enqueue(api.updateProfile(body("namaLengkap", fullName, "alamat", address, "username", username)),
-                (AccountResponses.UpdateProfile body) -> body != null && body.updateProfileStatus, callback);
+    /** The message of {@code PUT buyer/users/me} for a username another account has. */
+    public static final String TAKEN_USERNAME = "username: already exists";
+
+    /** {@code PUT buyer/users/me} with the name and username; the photo stays. True when saved. */
+    public void updateProfile(String name, String username, ResultCallback<Boolean> callback) {
+        enqueue(api.updateMe(body("name", name.trim(), "username", username.trim())),
+                (AccountResponses.Me body) -> me(body) != null, callback);
     }
 
-    /** POST User/updateFotoProfil with the image as base64 (encoded on the disk thread). */
-    public void updateProfilePhoto(java.io.File image, ResultCallback<Boolean> callback) {
-        executors.diskIO().execute(() -> {
-            String base64 = encode(image);
-            executors.mainThread().execute(() -> enqueue(api.updateProfilePhoto(body("fotoProfil", base64)),
-                    (AccountResponses.UpdatePhoto body) -> body != null && body.saveProfilePhoto, callback));
-        });
-    }
-
-    private static String encode(java.io.File file) {
-        try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
-            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                out.write(buf, 0, n);
-            }
-            return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
-        } catch (java.io.IOException e) {
-            return "";
-        }
+    /**
+     * A new profile photo: uploaded first ({@code POST buyer/photos/users}), then saved with the buyer's name and
+     * username ({@code PUT buyer/users/me}). True when saved.
+     */
+    public void updateProfilePhoto(java.io.File image, String name, String username, ResultCallback<Boolean> callback) {
+        enqueue(api.uploadPhoto(RequestBody.create(image, MediaType.get("application/octet-stream"))),
+                body -> Json.str(Json.objectOrNull(body, "data"), "filename", ""), r -> {
+                    if (!r.isSuccess() || r.data == null || r.data.isEmpty()) {
+                        callback.onResult(r.isSuccess() ? Resource.error("photo: not saved", 0) : Resource.error(r.message, r.code));
+                        return;
+                    }
+                    enqueue(api.updateMe(body("name", name.trim(), "username", username.trim(), "photo", r.data)),
+                            (AccountResponses.Me body) -> me(body) != null, callback);
+                });
     }
 }
