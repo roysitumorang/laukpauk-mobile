@@ -9,19 +9,27 @@ import java.util.List;
 /** A buyer's transaction of {@code buyer/transactions} (create, list rows and detail). */
 public class BuyerTransaction {
     public static final int STATUS_PENDING = 0;
-    public static final int STATUS_CANCELLED = 1;
-    public static final int STATUS_PAID = 2;
-    public static final int STATUS_WITHDRAWAL_PENDING = 3;
-    public static final int STATUS_WITHDRAWN = 4;
-    public static final int STATUS_PROCESSED = 5;
-    public static final int STATUS_SHIPPED = 6;
-    public static final int STATUS_COMPLAINED = 7;
-    public static final int STATUS_COMPLETED = 8;
+    public static final int STATUS_PAID = 1;
+    /** Sub-status only: the buyer asked to cancel a paid order (the status stays paid). */
+    public static final int STATUS_CANCELLATION_REQUESTED = 2;
+    public static final int STATUS_PROCESSED = 3;
+    public static final int STATUS_SHIPPED = 4;
+    /** Sub-status only: the buyer confirmed a shipped order arrived (the status stays shipped). */
+    public static final int STATUS_RECEIVED = 5;
+    /** Sub-status only: the buyer complained about a shipped order (the status stays shipped). */
+    public static final int STATUS_COMPLAINED = 6;
+    public static final int STATUS_COMPLETED = 7;
+    public static final int STATUS_CANCELLED = 8;
+    /** The values {@code status} takes (the others are only ever a {@code sub_status}). */
+    public static final int[] STATUSES = {STATUS_PENDING, STATUS_PAID, STATUS_PROCESSED, STATUS_SHIPPED,
+            STATUS_COMPLETED, STATUS_CANCELLED};
 
     @Nullable public String id;
     @Json(name = "reference_number")
     @Nullable public String referenceNumber;
     public int status;
+    @Json(name = "sub_status")
+    public int subStatus;
     @Json(name = "recipient_name")
     @Nullable public String recipientName;
     @Json(name = "recipient_mobile_phone")
@@ -65,8 +73,8 @@ public class BuyerTransaction {
     @Nullable public String paymentVirtualAccountExpiredAt;
     @Json(name = "created_at")
     @Nullable public String createdAt;
-    @Json(name = "withdrawal_reason")
-    @Nullable public String withdrawalReason;
+    @Json(name = "cancellation_reason")
+    @Nullable public String cancellationReason;
     /** The amount after the seller's revisions (out-of-stock lines, changed quantities). */
     @Json(name = "revised_payment_amount")
     public long revisedPaymentAmount;
@@ -74,9 +82,14 @@ public class BuyerTransaction {
     public long refundAmount;
     @Nullable public List<BuyerTransactionItem> items;
 
-    /** Cancelled or withdrawn. */
     public boolean isCancelled() {
-        return status == STATUS_CANCELLED || status == STATUS_WITHDRAWN;
+        return status == STATUS_CANCELLED;
+    }
+
+    /** The status to show: the sub-status when it says more (a cancellation request, a receipt, a complaint). */
+    public int displayStatus() {
+        return subStatus == STATUS_CANCELLATION_REQUESTED || subStatus == STATUS_RECEIVED
+                || subStatus == STATUS_COMPLAINED ? subStatus : status;
     }
 
     /** The voucher reduced the delivery cost (else the shopping cost). */

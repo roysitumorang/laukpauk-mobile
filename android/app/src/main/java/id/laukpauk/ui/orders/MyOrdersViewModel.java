@@ -73,7 +73,7 @@ public class MyOrdersViewModel extends ViewModel {
         return todayStatus;
     }
 
-    /** The "Hari Ini" dropdown: a status 0..8, or null for all. */
+    /** The "Hari Ini" dropdown: one of {@link BuyerTransaction#STATUSES}, or null for all. */
     public void setTodayStatus(@Nullable Integer value) {
         if (value == null ? todayStatus != null : !value.equals(todayStatus)) {
             todayStatus = value;
