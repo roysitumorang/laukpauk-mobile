@@ -99,12 +99,6 @@
     </fragment>
 
     <fragment
-        android:id="@+id/packDetailFragment"
-        android:name="id.laukpauk.ui.product.PackDetailFragment">
-        <argument android:name="idPaket" app:argType="string" />
-    </fragment>
-
-    <fragment
         android:id="@+id/promoFragment"
         android:name="id.laukpauk.ui.promo.PromoFragment">
     </fragment>

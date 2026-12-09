@@ -38,7 +38,7 @@ public class MainActivity extends AppCompatActivity {
     private static final Set<Integer> BOTTOM_NAV_DESTINATIONS = new HashSet<>(Arrays.asList(
             R.id.homePageFragment, R.id.myOrdersFragment, R.id.recipeFragment, R.id.promoFragment,
             R.id.userAndDashboardFragment, R.id.productListFragment, R.id.allProductsFragment,
-            R.id.productDetailFragment, R.id.packDetailFragment, R.id.detailPromoItemFragment,
+            R.id.productDetailFragment, R.id.detailPromoItemFragment,
             R.id.recipeDetailFragment, R.id.repeatOrderFragment, R.id.notificationFragment,
             R.id.globalNotificationDetailFragment));
 
