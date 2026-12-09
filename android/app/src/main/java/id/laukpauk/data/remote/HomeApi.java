@@ -7,6 +7,7 @@ import retrofit2.Call;
 import retrofit2.http.GET;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
+import retrofit2.http.Url;
 
 /** Home page / product list / konten / category endpoints (JSON; ApiClient adds the auth and version headers). */
 public interface HomeApi {
@@ -22,11 +23,13 @@ public interface HomeApi {
     Call<HomeResponses.ContentItems> getContentItem(@Path("idKonten") String contentId,
                                                   @Nullable @Query("limit") Integer limit);
 
-    @GET("KategoriProduk/getKategoriProduk")
-    Call<HomeResponses.CategoryList> getProductCategory();
+    /** The active product categories, {@code limit} per page; {@code data.links.next} is the next page. */
+    @GET("buyer/product_categories")
+    Call<HomeResponses.CategoryList> getProductCategories(@Query("limit") int limit);
 
-    @GET("Produk/getProductsInThisCategory/{idKategoriProduk}")
-    Call<HomeResponses.ProductInCategory> getProductInThisCategory(@Path("idKategoriProduk") String productCategoryId);
+    /** A next page of product categories: {@code data.links.next} of the previous page, a full URL. */
+    @GET
+    Call<HomeResponses.CategoryList> getProductCategoriesPage(@Url String next);
 
     @GET("Produk/getLowestPriceOfThisProduct/{idProduk}")
     Call<HomeResponses.LowestPriceResponse> getLowestPrice(@Path("idProduk") String productId);

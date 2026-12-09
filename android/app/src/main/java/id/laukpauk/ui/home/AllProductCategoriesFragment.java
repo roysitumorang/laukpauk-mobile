@@ -86,8 +86,9 @@ public class AllProductCategoriesFragment extends Fragment {
             if (!isAdded()) {
                 return;
             }
-            if (result.data == null) {
-                Messages.snack(this, getString(R.string.home_category_empty));
+            if (result.data == null || result.data.isEmpty()) {
+                Messages.snack(this, getString(result.isSuccess() ? R.string.home_category_empty
+                        : R.string.home_category_failed));
                 return;
             }
             String name = category.name == null ? "" : category.name.toUpperCase(Locale.getDefault());
