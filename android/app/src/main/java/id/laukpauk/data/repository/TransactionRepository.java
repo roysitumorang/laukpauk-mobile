@@ -11,13 +11,11 @@ import id.laukpauk.data.model.orders.BuyerTransactionResponses;
 import id.laukpauk.data.model.orders.BuyerTransaction;
 import id.laukpauk.data.Paged;
 import id.laukpauk.data.model.delivery.DeliverySelection;
-import id.laukpauk.data.model.orders.Transaction;
 import id.laukpauk.data.model.orders.TransactionResponses;
 import id.laukpauk.data.remote.TransactionApi;
 
 /**
- * The buyer's transactions: {@code GET buyer/transactions} (list, detail), and the legacy detail (belanja lagi),
- * "pesanan diterima" and "belanja ulang".
+ * The buyer's transactions: {@code GET buyer/transactions} (list, detail), and the legacy "pesanan diterima" and "belanja ulang".
  */
 public class TransactionRepository extends BaseRepository {
 
@@ -68,17 +66,6 @@ public class TransactionRepository extends BaseRepository {
     public LiveData<Resource<BuyerTransaction>> getBuyerTransaction(String transactionId) {
         return load(api.buyerTransaction(transactionId),
                 (BuyerTransactionResponses.One body) -> body == null ? null : body.data);
-    }
-
-    /** Transaction detail; SUCCESS with null data when it does not exist. */
-    public LiveData<Resource<Transaction>> getDetail(String transactionId) {
-        return getDetail(transactionId, null);
-    }
-
-    /** {@code entitas} limits the returned columns (e.g. "transactionNumber, tanggalDelivery"). */
-    public LiveData<Resource<Transaction>> getDetail(String transactionId, @Nullable String entities) {
-        return load(api.getTransaction(transactionId, entities),
-                body -> body == null ? null : body.transaction);
     }
 
     /** Marks an "otw" transaction as received; SUCCESS(true) when the server accepted it. */

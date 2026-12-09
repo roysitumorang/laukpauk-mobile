@@ -7,12 +7,6 @@ import com.squareup.moshi.Json;
 public final class TransactionResponses {
     private TransactionResponses() {}
 
-    public static class Detail {
-        /** null when the server answers false. */
-        @Json(name = "transaksi")
-        public Transaction transaction;
-    }
-
     public static class OrderReceived {
         @Json(name = "pesananDiterima")
         public boolean orderReceived;

@@ -10,7 +10,7 @@ import androidx.lifecycle.ViewModel;
 import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.delivery.DeliverySelection;
 import id.laukpauk.data.model.orders.RepeatOrderResponses;
-import id.laukpauk.data.model.orders.Transaction;
+import id.laukpauk.data.model.orders.BuyerTransaction;
 import id.laukpauk.data.repository.BaseRepository;
 import id.laukpauk.data.repository.CartRepository;
 import id.laukpauk.data.repository.DeliveryRepository;
@@ -26,8 +26,8 @@ public class RepeatOrderViewModel extends ViewModel {
     private final CartRepository cart;
     private final String transactionId;
 
-    private final MediatorLiveData<Resource<Transaction>> detail = new MediatorLiveData<>();
-    private LiveData<Resource<Transaction>> detailSource;
+    private final MediatorLiveData<Resource<BuyerTransaction>> detail = new MediatorLiveData<>();
+    private LiveData<Resource<BuyerTransaction>> detailSource;
     private final MediatorLiveData<Resource<RepeatOrderResponses.Items>> items = new MediatorLiveData<>();
     private LiveData<Resource<RepeatOrderResponses.Items>> itemsSource;
     private final MutableLiveData<Boolean> processing = new MutableLiveData<>(false);
@@ -43,7 +43,7 @@ public class RepeatOrderViewModel extends ViewModel {
         loadDetail();
     }
 
-    public LiveData<Resource<Transaction>> getDetail() {
+    public LiveData<Resource<BuyerTransaction>> getDetail() {
         return detail;
     }
 
@@ -63,7 +63,7 @@ public class RepeatOrderViewModel extends ViewModel {
         if (detailSource != null) {
             detail.removeSource(detailSource);
         }
-        detailSource = transaction.getDetail(transactionId, "nomorTransaksi, tanggalDelivery");
+        detailSource = transaction.getBuyerTransaction(transactionId);
         detail.addSource(detailSource, detail::setValue);
     }
 
