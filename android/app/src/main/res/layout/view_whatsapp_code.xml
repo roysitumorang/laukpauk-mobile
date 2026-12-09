@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A code for the user to send from the account's WhatsApp, a button that opens WhatsApp with it, and how long it
+     is valid; shown by WhatsappCodePanel. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/whatsappCodeRoot" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:gravity="center_horizontal" android:orientation="vertical" android:visibility="gone">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center"
+        android:text="@string/whatsapp_code_note" android:textColor="@color/dark_text" android:textSize="14sp" />
+    <TextView android:id="@+id/whatsappCodeDigits" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" android:fontFeatureSettings="tnum"
+        android:letterSpacing="0.15" android:textColor="@color/dark_text" android:textSize="34sp" android:textStyle="bold" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/whatsappCodeSend" style="@style/Widget.Auth.Button"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp"
+        android:text="@string/whatsapp_code_send" />
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <ProgressBar android:layout_width="16dp" android:layout_height="16dp" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/whatsappCodeStatus" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="8dp" android:textColor="@color/text_muted" android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

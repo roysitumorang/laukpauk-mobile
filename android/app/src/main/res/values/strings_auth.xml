@@ -5,9 +5,6 @@
     <string name="auth_hint_name">Nama Lengkap</string>
     <string name="auth_hint_confirm_password">Konfirmasi Password</string>
     <string name="auth_hint_referral_code">Kode Referal (Opsional)</string>
-    <string name="auth_hint_otp_code">Kode OTP</string>
-    <string name="auth_hint_verification_code">Kode Verifikasi</string>
-    <string name="auth_hint_telephone_number">Nomor Telepon</string>
     <string name="auth_show_password">Tampilkan password</string>
     <string name="auth_login">Login</string>
     <string name="auth_registration">Registrasi</string>
@@ -27,23 +24,9 @@
     <string name="auth_login_failed_suggestion">Silahkan ke halaman lupa password untuk memulihkan password anda !</string>
     <string name="auth_close">Tutup</string>
     <string name="auth_login_otp_title">Kode Masuk</string>
-    <string name="auth_login_otp_note">Masukkan 6 digit kode yang dikirim lewat WhatsApp ke nomor HP akun %1$s.</string>
-    <string name="auth_login_otp_failed">Kode salah, sudah dipakai, atau kedaluwarsa. Periksa pesan WhatsApp terakhir dari kami, atau kirim ulang kode.</string>
-    <string name="auth_login_otp_last_attempt">Kode salah. Satu kali lagi gagal, akun anda akan terkunci.</string>
     <string name="auth_login_otp_change">Ganti nomor HP atau password</string>
-    <string name="auth_unlock_enter_code">Masukkan Kode</string>
     <string name="auth_unlock_title">Buka Kunci Akun</string>
-    <string name="auth_unlock_note">Masukkan 6 digit kode yang dikirim lewat WhatsApp ke nomor HP anda.</string>
-    <string name="auth_unlock_action">Buka Kunci</string>
-    <string name="auth_unlock_incomplete">Isi ke-6 digit kode !</string>
     <string name="auth_unlock_success">Akun anda sudah dibuka. Silahkan login kembali.</string>
-    <string name="auth_unlock_failed">Kode salah, sudah dipakai, atau kedaluwarsa. Periksa pesan WhatsApp terakhir dari kami.</string>
-    <string name="auth_unlock_digit_1">Digit 1 dari 6</string>
-    <string name="auth_unlock_digit_2">Digit 2 dari 6</string>
-    <string name="auth_unlock_digit_3">Digit 3 dari 6</string>
-    <string name="auth_unlock_digit_4">Digit 4 dari 6</string>
-    <string name="auth_unlock_digit_5">Digit 5 dari 6</string>
-    <string name="auth_unlock_digit_6">Digit 6 dari 6</string>
 
     <string name="auth_register_heading">Registrasi</string>
     <string name="auth_hint_username">Username</string>
@@ -51,42 +34,33 @@
     <string name="auth_register_success">Registrasi berhasil ! Silahkan masuk dengan nomor HP dan password anda.</string>
     <string name="auth_register_failed">Gagal Registrasi ! %1$s</string>
     <string name="auth_ok">OK</string>
-    <string name="auth_confirm_otp_action">Konfirmasi OTP</string>
 
-    <string name="auth_otp_note">Silahkan masukkan kode OTP yang dikirim lewat WhatsApp ke nomor yang anda daftarkan</string>
-    <string name="auth_confirm_otp">Konfirmasi OTP</string>
+    <string name="auth_otp_note">Konfirmasi nomor HP anda dengan mengirim kode dari WhatsApp nomor tersebut.</string>
     <string name="auth_skip">Lewati</string>
     <string name="auth_otp_success">Nomor HP berhasil dikonfirmasi !</string>
-    <string name="auth_otp_failed">Konfirmasi OTP gagal, silahkan ulangi kembali !</string>
     <string name="auth_sign_in">Masuk</string>
 
-    <string name="auth_verification">Verifikasi</string>
-    <string name="auth_verification_heading">Verifikasi User</string>
-    <string name="auth_verification_failed">Verifikasi User gagal, silahkan ulangi kembali !</string>
-    <string name="auth_verification_message">Silahkan masukkan kode OTP Verifikasi User yang dikirim lewat WhatsApp ke nomor yang anda daftarkan.</string>
 
     <string name="auth_otp_not_verified">OTP Belum Terverifikasi</string>
-    <string name="auth_otp_reenter">Silahkan masukkan ulang kode otp yang dikirimkan lewat WhatsApp ke HP anda</string>
+    <string name="auth_otp_reenter">Konfirmasi nomor HP anda dengan mengirim kode dari WhatsApp nomor tersebut.</string>
     <string name="auth_otp_verification">Verifikasi OTP</string>
-    <string name="auth_resend">Kirim Ulang </string>
     <string name="auth_home">Home </string>
 
-    <string name="auth_send_otp">Kirim OTP</string>
-    <string name="auth_note">Note</string>
-    <string name="auth_note_body">Verifikasi kode OTP hanya bisa dilakukan sekali dalam sehari</string>
 
-    <string name="auth_recovery_note">Masukkan nomor HP akun anda. Kami kirim 6 digit kode lewat WhatsApp untuk membuat password baru.</string>
-    <string name="auth_recovery_send">Kirim Kode</string>
-    <string name="auth_reset_title">Buat Password Baru</string>
-    <string name="auth_reset_note">Bila akun %1$s ada, 6 digit kode sudah dikirim lewat WhatsApp ke nomor HP-nya.</string>
+    <string name="auth_unlock_note">Buka kunci dengan mengirim kode dari WhatsApp nomor HP akun anda.</string>
+    <string name="auth_unlock_open">Buka Kunci</string>
+    <string name="auth_recovery_note">Buat password baru, lalu kirim kode dari WhatsApp nomor HP akun anda.</string>
     <string name="auth_reset_hint_password">Password Baru (minimal 8 karakter)</string>
     <string name="auth_reset_hint_confirm_password">Ulangi Password Baru</string>
-    <string name="auth_reset_action">Simpan Password</string>
     <string name="auth_reset_password_short">Password baru minimal 8 karakter !</string>
     <string name="auth_reset_password_mismatch">Ulangi password baru dengan password yang sama !</string>
     <string name="auth_reset_success">Password anda sudah diganti. Silahkan login dengan password baru.</string>
-    <string name="auth_reset_failed">Kode salah, sudah dipakai, atau kedaluwarsa. Periksa pesan WhatsApp terakhir dari kami, atau kirim ulang kode.</string>
-    <string name="auth_reset_resend">Kirim ulang kode</string>
-    <string name="auth_reset_resend_wait">Kirim ulang kode dalam %1$d detik</string>
-    <string name="auth_reset_resent">Kode baru dikirim lewat WhatsApp.</string>
+    <string name="whatsapp_code_note">Kirim kode ini dari WhatsApp nomor HP akun anda:</string>
+    <string name="whatsapp_code_send">Kirim lewat WhatsApp</string>
+    <string name="whatsapp_code_waiting">Menunggu pesan WhatsApp anda. Kode berlaku sampai %1$s.</string>
+    <string name="whatsapp_code_no_app">WhatsApp tidak ditemukan di HP ini.</string>
+    <string name="whatsapp_code_expired">Kode sudah kedaluwarsa sebelum pesan WhatsApp anda kami terima. Pastikan dikirim dari nomor HP akun, lalu minta kode baru.</string>
+    <string name="whatsapp_code_request">Minta Kode</string>
+    <string name="whatsapp_code_request_new">Minta Kode Baru</string>
+    <string name="auth_confirm_phone_title">Konfirmasi Nomor HP</string>
 </resources>

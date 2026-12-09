@@ -16,20 +16,21 @@ import id.laukpauk.R;
 import id.laukpauk.databinding.FragmentUnlockBinding;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
-import id.laukpauk.ui.common.CodeBoxes;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.Messages;
+import id.laukpauk.ui.common.WhatsappCodePanel;
 
 /**
- * Unlocks an account locked after too many failed sign-ins with the 6-digit code the backend sent by WhatsApp
- * ({@code POST buyer/users/unlock}). Opened from the login screen's locked alert with the login typed there; on
- * success it goes back to the login screen.
+ * Unlocks an account locked after too many failed sign-ins: "Minta Kode" asks {@code POST buyer/users/unlock/request}
+ * for a code, which the user sends from the account's WhatsApp; the screen polls {@code POST buyer/users/unlock} until
+ * it came, then goes back to the login screen. Opened from the login screen's locked alert with the number typed
+ * there.
  */
 public class UnlockFragment extends Fragment {
 
     private FragmentUnlockBinding binding;
     private AuthViewModel viewModel;
-    private CodeBoxes code;
+    private WhatsappCodePanel code;
 
     @Nullable
     @Override
@@ -47,41 +48,62 @@ public class UnlockFragment extends Fragment {
         Images.asset(binding.logo, "laukpauk.png");
         viewModel.getBusy().observe(getViewLifecycleOwner(),
                 busy -> AuthFlow.setBusy(binding.unlockButton, binding.unlockSpinner, busy));
-        code = CodeBoxes.bind(binding.code1, binding.code2, binding.code3, binding.code4, binding.code5, binding.code6);
+        code = new WhatsappCodePanel(this, binding.whatsappCode);
         String login = getArguments() == null ? "" : getArguments().getString("login", "");
         if (savedInstanceState == null) {
             binding.login.setText(login);
         }
-        (login.isEmpty() ? binding.login : binding.code1).requestFocus();
+        binding.login.requestFocus();
         binding.unlockButton.setOnClickListener(v -> {
-            if (viewModel.isBusy()) {
+            String typed = binding.login.getText().toString().trim();
+            if (viewModel.isBusy() || typed.isEmpty()) {
                 return;
             }
-            if (!code.isComplete()) {
-                Messages.snack(this, getString(R.string.auth_unlock_incomplete));
-                return;
-            }
-            viewModel.unlock(binding.login.getText().toString(), code.code(), r -> {
+            viewModel.requestUnlock(typed, r -> {
                 if (binding == null) {
                     return;
                 }
-                if (!r.isSuccess()) {
+                if (!r.isSuccess() || r.data == null) {
                     Messages.snack(this, getString(R.string.auth_failed_connection));
-                } else if (Boolean.TRUE.equals(r.data)) {
-                    Toast.makeText(requireContext(), R.string.auth_unlock_success, Toast.LENGTH_LONG).show();
-                    NavHostFragment.findNavController(this).popBackStack();
-                } else {
-                    code.clear();
-                    AuthFlow.alert(this, R.string.auth_unlock_title, getString(R.string.auth_unlock_failed),
-                            R.string.auth_ok, null, 0, null);
+                    return;
                 }
+                showRequest(false);
+                code.show(r.data, cb -> viewModel.unlock(typed, r.data.challenge, cb),
+                        new WhatsappCodePanel.Listener<Boolean>() {
+                            @Override
+                            public void onDone(Boolean value) {
+                                Toast.makeText(requireContext(), R.string.auth_unlock_success, Toast.LENGTH_LONG).show();
+                                NavHostFragment.findNavController(UnlockFragment.this).popBackStack();
+                            }
+
+                            @Override
+                            public void onExpired() {
+                                showRequest(true);
+                                AuthFlow.alert(UnlockFragment.this, R.string.auth_unlock_title,
+                                        getString(R.string.whatsapp_code_expired), R.string.auth_ok, null, 0, null);
+                            }
+
+                            @Override
+                            public void onRefused(String message) {
+                                showRequest(true);
+                                Messages.snack(UnlockFragment.this, message);
+                            }
+                        });
             });
         });
+    }
+
+    /** Shows the number and "Minta Kode" (true) or hides them while the code is shown (false). */
+    private void showRequest(boolean shown) {
+        int visibility = shown ? View.VISIBLE : View.GONE;
+        binding.loginPill.setVisibility(visibility);
+        binding.requestGroup.setVisibility(visibility);
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        code.hide();
         binding = null;
     }
 }

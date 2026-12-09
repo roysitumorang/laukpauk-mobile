@@ -4,7 +4,8 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
-import id.laukpauk.data.model.auth.AuthResponses;
+import id.laukpauk.data.repository.CodeWait;
+import id.laukpauk.data.repository.WhatsappCode;
 import id.laukpauk.data.repository.AuthRepository;
 import id.laukpauk.data.repository.BaseRepository.ResultCallback;
 
@@ -54,32 +55,38 @@ public class AuthViewModel extends ViewModel {
         repository.login(number, password, done(cb));
     }
 
-    public void login(String number, String password, String otp, ResultCallback<AuthRepository.LoginResult> cb) {
-        repository.login(number, password, otp, done(cb));
-    }
-
     public void register(String name, String username, String number, String pw, String referral,
                          ResultCallback<AuthRepository.RegisterResult> cb) {
         repository.register(name, username, number, pw, referral, done(cb));
     }
 
-    public void confirmOtp(String otp, ResultCallback<Boolean> cb) {
-        repository.confirmOtp(otp, done(cb));
+    // Asking for a code shows the busy state; polls don't, they run in the background while the code is shown.
+
+    public void requestMobilePhoneConfirmation(ResultCallback<WhatsappCode> cb) {
+        repository.requestMobilePhoneConfirmation(done(cb));
     }
 
-    public void unlock(String login, String code, ResultCallback<Boolean> cb) {
-        repository.unlock(login, code, done(cb));
+    public void requestUnlock(String login, ResultCallback<WhatsappCode> cb) {
+        repository.requestUnlock(login, done(cb));
     }
 
-    public void resendOTP(String number, ResultCallback<AuthResponses.ResendOTP> cb) {
-        repository.resendOTP(number, done(cb));
-    }
-
-    public void requestPasswordReset(String login, ResultCallback<Boolean> cb) {
+    public void requestPasswordReset(String login, ResultCallback<WhatsappCode> cb) {
         repository.requestPasswordReset(login, done(cb));
     }
 
-    public void resetPassword(String login, String code, String password, ResultCallback<Boolean> cb) {
-        repository.resetPassword(login, code, password, done(cb));
+    public void signInWhatsapp(String login, String challenge, ResultCallback<CodeWait<AuthRepository.LoginResult>> cb) {
+        repository.signInWhatsapp(login, challenge, cb);
+    }
+
+    public void confirmMobilePhone(String challenge, ResultCallback<CodeWait<Boolean>> cb) {
+        repository.confirmMobilePhone(challenge, cb);
+    }
+
+    public void unlock(String login, String challenge, ResultCallback<CodeWait<Boolean>> cb) {
+        repository.unlock(login, challenge, cb);
+    }
+
+    public void resetPassword(String login, String challenge, String password, ResultCallback<CodeWait<Boolean>> cb) {
+        repository.resetPassword(login, challenge, password, cb);
     }
 }
