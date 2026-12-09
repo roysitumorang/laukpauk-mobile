@@ -35,13 +35,14 @@ import id.laukpauk.ui.common.Messages;
 import id.laukpauk.ui.common.NavResults;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
-import id.laukpauk.util.ServerPath;
 
 /** Product detail from {@code GET buyer/products/:id}: photo, name, category, the "Pilihan Satuan" select box, "Beli" and the description. Arg: idProduk. */
 public class ProductDetailFragment extends Fragment {
 
     private FragmentProductDetailBinding binding;
     private ProductDetailViewModel viewModel;
+    /** "Produk Lainnya" tiles, filled from the detail's {@code other_products}. */
+    private OthersAdapter othersAdapter;
     /** The variant chosen in "Pilihan Satuan" (kept across reloads). */
     @Nullable private String selectedVariantId;
 
@@ -67,7 +68,7 @@ public class ProductDetailFragment extends Fragment {
         binding.refresh.setColorSchemeResources(R.color.green);
         binding.refresh.setOnRefreshListener(viewModel::load);
 
-        OthersAdapter othersAdapter = new OthersAdapter(ServerPath.uploadImageProduct, false, 10f, 7,
+        othersAdapter = new OthersAdapter(false, 10f, 7,
                 item -> {
                     Bundle args = new Bundle();
                     args.putString("idProduk", item.id);
@@ -86,14 +87,6 @@ public class ProductDetailFragment extends Fragment {
                 addToCart(pending);
             }
         });
-        viewModel.getOthers().observe(getViewLifecycleOwner(), res -> {
-            binding.othersProgress.setVisibility(res.isLoading() ? View.VISIBLE : View.GONE);
-            if (!res.isLoading()) {
-                boolean empty = !res.isSuccess() || res.data == null || res.data.isEmpty();
-                othersAdapter.submitList(empty ? null : res.data);
-                binding.othersEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
-            }
-        });
     }
 
     private void render(Resource<BuyerProduct> res) {
@@ -107,6 +100,7 @@ public class ProductDetailFragment extends Fragment {
         }
         binding.progress.setVisibility(View.GONE);
         binding.refresh.setRefreshing(false);
+        binding.othersProgress.setVisibility(View.GONE);
         BuyerProduct p = res.isSuccess() ? res.data : null;
         binding.notFound.setVisibility(p == null ? View.VISIBLE : View.GONE);
         binding.content.setVisibility(p == null ? View.GONE : View.VISIBLE);
@@ -127,6 +121,10 @@ public class ProductDetailFragment extends Fragment {
         binding.description.setTypeface(null, has ? Typeface.NORMAL : Typeface.ITALIC);
 
         renderVariants(p.variants);
+        // "Produk Lainnya": other_products of the detail
+        boolean noOthers = p.otherProducts == null || p.otherProducts.isEmpty();
+        othersAdapter.submitList(noOthers ? null : new ArrayList<>(p.otherProducts));
+        binding.othersEmpty.setVisibility(noOthers ? View.VISIBLE : View.GONE);
 
         binding.outOfStock.setVisibility(p.readyStock ? View.GONE : View.VISIBLE);
         binding.buy.setVisibility(p.readyStock ? View.VISIBLE : View.GONE);
