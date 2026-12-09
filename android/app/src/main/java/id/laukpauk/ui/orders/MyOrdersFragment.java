@@ -32,7 +32,6 @@ import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.AuthGate;
 import id.laukpauk.ui.common.Messages;
-import id.laukpauk.util.Json;
 
 /**
  * PesananSaya.dart: the buyer's transactions ({@code GET buyer/transactions}): "Hari Ini" (created today, with a
@@ -113,15 +112,13 @@ public class MyOrdersFragment extends Fragment {
             @Override
             public void onConfirmPayment(BuyerTransaction t) {
                 viewModel.contactWhatsapp(result -> {
-                    if (!isAdded() || !result.isSuccess() || result.data == null || Json.isFalse(result.data)) {
+                    if (!isAdded() || !result.isSuccess() || result.data == null) {
                         return;
                     }
-                    Object data = result.data;
                     String text = getString(R.string.orders_wa_confirmation_format, OrderUi.nz(t.referenceNumber),
                             OrderUi.nz(t.paymentChannelName));
-                    String config = Json.str(Json.obj(data), "contactUsWhatsapp");
                     OrderUi.openUrl(MyOrdersFragment.this,
-                            "https://wa.me/" + config + "?text=" + Uri.encode(text));
+                            "https://wa.me/" + result.data + "?text=" + Uri.encode(text));
                 });
             }
         });

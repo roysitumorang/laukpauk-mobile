@@ -42,7 +42,7 @@
     <string name="account_wallet_without_description">Tanpa Keterangan</string>
     <string name="account_referral_title">Kode Referal</string>
     <string name="account_referral_your_code">Kode Referal Anda</string>
-    <string name="account_referral_not_created">Pengaturan referral belum dibuat (Nilai Wallet dan User Wallet) dsb</string>
+    <string name="account_referral_not_created">Poin referal sedang tidak aktif.</string>
     <string name="account_referral_unknown">Akun Anda tidak Dikenal</string>
     <string name="account_referral_copy">Salin</string>
     <string name="account_referral_share_button">Bagikan</string>
@@ -50,6 +50,7 @@
     <string name="account_referral_explanation1">Silahkan bagikan kode ini ke keluarga, saudara, teman atau kepada siapa saja untuk mendapatkan uang belanja gratis sebesar %1$s</string>
     <string name="account_referral_explanation2">Uang belanja gratis akan otomatis masuk ke dompet anda ketika si penerima referral melakukan belanja, dan sudah selesai (COMPLETED)</string>
     <string name="account_referral_share">Temanmu *%1$s* mengirimkan Kode Referal *%2$s* senilai *%3$s* untuk pembelian kebutuhan dapur pertamamu di Laukpauk. \n\nLangkah mudah belanja di Laukpauk : \n*Pilih Produk - Belanja - Tunggu dirumah*\n\nYukk, teman-teman di Area Medan sekitarnya kalau apakali, belanja di https://laukpauk.id/app aja!</string>
+    <string name="account_referral_share_without_points">Temanmu *%1$s* mengirimkan Kode Referal *%2$s* untuk pembelian kebutuhan dapur pertamamu di Laukpauk. \n\nLangkah mudah belanja di Laukpauk : \n*Pilih Produk - Belanja - Tunggu dirumah*\n\nYukk, teman-teman di Area Medan sekitarnya kalau apakali, belanja di https://laukpauk.id/app aja!</string>
     <string name="account_my_profile_title">Profil Saya</string>
     <string name="account_logout">Keluar</string>
     <string name="account_photo_title">Foto Profil</string>

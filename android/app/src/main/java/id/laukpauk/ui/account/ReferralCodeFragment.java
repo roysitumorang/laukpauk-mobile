@@ -44,7 +44,7 @@ public class ReferralCodeFragment extends Fragment {
         AppBars.setup(this, binding.appBar, getString(R.string.account_referral_title));
         AppContainer c = AppContainer.from(requireContext());
         viewModel = new ViewModelProvider(this, ViewModelFactory.of(() -> new ReferralCodeViewModel(
-                c.accountRepository, c.userRepository, c.settingRepository))).get(ReferralCodeViewModel.class);
+                c.userRepository, c.settingRepository))).get(ReferralCodeViewModel.class);
         binding.refresh.setOnRefreshListener(viewModel::load);
         started = false;
         AuthGate.require(this, this::start);
@@ -112,15 +112,19 @@ public class ReferralCodeFragment extends Fragment {
     }
 
     private void share(UserDetail user) {
-        viewModel.referralUserWallet(result -> {
+        viewModel.refereePoints(result -> {
             if (!isAdded()) {
                 return;
             }
-            String value = Currency.formatRupiah(result.data == null ? 0 : result.data, 0);
+            long points = result.data == null ? 0 : result.data;
+            // the friend's points are promised only when the referee gets any
+            String text = points > 0
+                    ? getString(R.string.account_referral_share, user.name, user.referralCode, Currency.formatRupiah(points, 0))
+                    : getString(R.string.account_referral_share_without_points, user.name, user.referralCode);
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType("text/plain");
             send.putExtra(Intent.EXTRA_SUBJECT, "Kode Referal " + user.referralCode);
-            send.putExtra(Intent.EXTRA_TEXT, getString(R.string.account_referral_share, user.name, user.referralCode, value));
+            send.putExtra(Intent.EXTRA_TEXT, text);
             startActivity(Intent.createChooser(send, null));
         });
     }
