@@ -18,11 +18,6 @@ public final class AccountResponses {
         public List<WalletRecords> walletRecords;
     }
 
-    public static class PointRecordList {
-        @Json(name = "riwayatPoint")
-        public List<PointRecords> pointRecords;
-    }
-
     public static class UpdateProfile {
         @Json(name = "statusUpdateProfil")
         public boolean updateProfileStatus;

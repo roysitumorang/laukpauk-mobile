@@ -18,7 +18,7 @@ public class BuyerTransactionsTest {
 
     private static final String ROW = "{\"id\":\"t1\",\"reference_number\":\"LP26330001ABCD\",\"status\":6,"
             + "\"recipient_name\":\"Budi\",\"buyer_note\":\"Titip satpam\",\"shopping_cost\":50000,"
-            + "\"voucher_type\":0,\"voucher_discount\":5000,\"reward_points_discount\":0,\"wallet_discount\":10000,"
+            + "\"voucher_type\":0,\"voucher_discount\":5000,\"points_discount\":0,\"wallet_discount\":10000,"
             + "\"delivery_estimated_cost\":15000,\"delivery_street_address\":\"Jl. Merdeka 1\","
             + "\"delivery_street_address_note\":\"Pagar hijau\",\"delivery_datetime\":\"2026-11-26T07:00:00+07:00\","
             + "\"payment_amount\":50000,\"payment_channel_name\":\"BCA Virtual Account\","

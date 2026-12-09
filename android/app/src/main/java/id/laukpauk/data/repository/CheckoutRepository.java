@@ -200,7 +200,7 @@ public class CheckoutRepository extends BaseRepository {
                 d.name = nz(user.name);
                 d.phoneNumber = nz(user.phoneNumber);
                 d.myWalletTotal = user.walletOrZero();
-                d.point = user.rewardPointsOrZero();
+                d.point = user.pointsOrZero();
             }
             all.step();
         });
