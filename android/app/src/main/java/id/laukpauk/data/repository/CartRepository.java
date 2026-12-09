@@ -89,7 +89,22 @@ public class CartRepository extends BaseRepository {
 
     /** Adds several variants at once ({@code variantId -> quantity}); one read-then-save. */
     public void addVariants(Map<String, Long> quantities, ResultCallback<BuyerCart> callback) {
-        updateCart(cart -> cartBody(cart, quantities), callback);
+        updateCart(cart -> cartBody(cart, quantities, null), callback);
+    }
+
+    /**
+     * Same as {@link #addVariants}, and a variant not in the cart yet gets its note from {@code notes}
+     * ({@code variantId -> note}); one already in the cart keeps its own, or takes the given one when it has none.
+     * Sent with {@code skip_unavailable}: the variants that are gone or out of stock are left out and listed in the
+     * saved cart's {@link BuyerCart#skippedProductVariantIds}, instead of failing the save.
+     */
+    public void addAvailableVariants(Map<String, Long> quantities, Map<String, String> notes,
+                                     ResultCallback<BuyerCart> callback) {
+        updateCart(cart -> {
+            Map<String, Object> body = cartBody(cart, quantities, notes);
+            body.put("skip_unavailable", true);
+            return body;
+        }, callback);
     }
 
     /** Sets a variant's quantity in the cart; 0 removes it. Same read-then-save as {@link #addVariant}. */
@@ -145,8 +160,12 @@ public class CartRepository extends BaseRepository {
         return body(cart, items);
     }
 
-    /** The {@code POST buyer/cart} body: the cart's items with each variant's quantity added (new ones appended). */
-    static Map<String, Object> cartBody(@Nullable BuyerCart cart, Map<String, Long> quantities) {
+    /**
+     * The {@code POST buyer/cart} body: the cart's items with each variant's quantity added (new ones appended), and
+     * {@code notes} (null = none) for the added variants without a note.
+     */
+    static Map<String, Object> cartBody(@Nullable BuyerCart cart, Map<String, Long> quantities,
+                                        @Nullable Map<String, String> notes) {
         List<Map<String, Object>> items = new ArrayList<>();
         java.util.Set<String> added = new java.util.HashSet<>();
         for (BuyerCartItem item : itemsOf(cart)) {
@@ -156,11 +175,15 @@ public class CartRepository extends BaseRepository {
                 q += more;
                 added.add(item.productVariantId);
             }
-            items.add(row(item.productVariantId, q, item.note));
+            String note = item.note;
+            if (more != null && (note == null || note.trim().isEmpty()) && notes != null) {
+                note = notes.get(item.productVariantId);
+            }
+            items.add(row(item.productVariantId, q, note));
         }
         for (Map.Entry<String, Long> e : quantities.entrySet()) {
             if (!added.contains(e.getKey()) && e.getValue() != null && e.getValue() > 0) {
-                items.add(row(e.getKey(), e.getValue(), null));
+                items.add(row(e.getKey(), e.getValue(), notes == null ? null : notes.get(e.getKey())));
             }
         }
         return body(cart, items);
