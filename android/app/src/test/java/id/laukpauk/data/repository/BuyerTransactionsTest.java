@@ -22,7 +22,7 @@ public class BuyerTransactionsTest {
             + "\"delivery_estimated_cost\":15000,\"delivery_street_address\":\"Jl. Merdeka 1\","
             + "\"delivery_street_address_note\":\"Pagar hijau\",\"delivery_datetime\":\"2026-11-26T07:00:00+07:00\","
             + "\"payment_amount\":50000,\"payment_channel_name\":\"BCA Virtual Account\","
-            + "\"created_at\":\"2026-11-25T21:00:00.123456+07:00\",\"cancellation_reason\":null,"
+            + "\"created_at\":\"2026-11-25T21:00:00.123456+07:00\",\"cancellation_reason\":null,\"complaint\":\"Tahu hancur\","
             + "\"revised_payment_amount\":45000,\"refund_amount\":5000,\"items\":[{\"id\":\"i1\",\"product_variant_id\":\"v1\","
             + "\"product_name\":\"Bayam\",\"stock_unit\":\"ikat\",\"selling_price\":5000,\"quantity\":2,"
             + "\"subtotal\":10000,\"buyer_note\":\"Segar\",\"revised_quantity\":1,\"revised_subtotal\":5000,"
@@ -42,6 +42,7 @@ public class BuyerTransactionsTest {
         assertEquals(BuyerTransaction.STATUS_SHIPPED, t.status);
         assertEquals(BuyerTransaction.STATUS_COMPLAINED, t.subStatus);
         assertEquals(BuyerTransaction.STATUS_COMPLAINED, t.displayStatus());
+        assertEquals("Tahu hancur", t.complaint);
         assertEquals(50000, t.shoppingCost);
         assertTrue(t.isDeliveryVoucher());
         assertFalse(t.isCancelled());
