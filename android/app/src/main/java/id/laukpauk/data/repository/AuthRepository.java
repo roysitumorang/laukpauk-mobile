@@ -223,7 +223,7 @@ public class AuthRepository extends BaseRepository {
      * A poll's failure: 410 (expired) and 422 (a challenge that isn't current) mean asking for a new code, another
      * 4xx is the backend's refusal, anything else (no connection) stays an error, so the poll is asked again.
      */
-    private static <T> Resource<CodeWait<T>> codeWaitError(Resource<CodeWait<T>> result) {
+    static <T> Resource<CodeWait<T>> codeWaitError(Resource<CodeWait<T>> result) {
         if (!result.isError()) {
             return result;
         }
