@@ -12,7 +12,7 @@ import id.laukpauk.util.Json;
 import okhttp3.RequestBody;
 import okhttp3.MediaType;
 import id.laukpauk.data.model.account.AccountResponses;
-import id.laukpauk.data.model.account.WalletRecords;
+import id.laukpauk.data.model.account.BuyerWallet;
 import id.laukpauk.data.model.account.BuyerPoint;
 import id.laukpauk.data.model.account.UserDetail;
 import id.laukpauk.data.remote.UserApi;
@@ -20,8 +20,6 @@ import id.laukpauk.data.remote.UserApi;
 /** The signed-in user's profile, wallet, vouchers and points (legacy UserModel / ProfilSayaModel / PointModel). */
 public class UserRepository extends BaseRepository {
 
-    public static final String WALLET_ALL = null;
-    public static final String WALLET_TRANSACTION_DEDUCTION = "potongantransaksi";
 
     private final UserApi api;
     private final VoucherRepository vouchers;
@@ -71,11 +69,36 @@ public class UserRepository extends BaseRepository {
         });
     }
 
-    /** {@code jenis}: WALLET_ALL (null) or WALLET_TRANSACTION_DEDUCTION. */
-    public LiveData<Resource<List<WalletRecords>>> getWalletRecords(@Nullable String type) {
-        return load(api.getWalletRecords(type),
-                (AccountResponses.WalletRecordList body) ->
-                        body == null || body.walletRecords == null ? new ArrayList<WalletRecords>() : body.walletRecords);
+    /**
+     * The buyer's wallet history ({@code GET buyer/wallets}), every page, newest first; {@code types} filters it
+     * ({@link BuyerWallet#TYPE_PAYMENT}, ...), null = all.
+     */
+    public LiveData<Resource<List<BuyerWallet>>> getWallets(@Nullable List<Integer> types) {
+        MutableLiveData<Resource<List<BuyerWallet>>> live = new MutableLiveData<>(Resource.loading());
+        enqueue(api.wallets(100, types), body -> body, r -> walletsPage(r, new ArrayList<>(), live));
+        return live;
+    }
+
+    private void walletsPage(Resource<BuyerWallet.Envelope> r, List<BuyerWallet> all,
+                             MutableLiveData<Resource<List<BuyerWallet>>> live) {
+        if (!r.isSuccess()) {
+            live.setValue(Resource.error(r.message, r.code));
+            return;
+        }
+        BuyerWallet.Page page = r.data == null ? null : r.data.data;
+        if (page != null && page.rows != null) {
+            for (BuyerWallet w : page.rows) {
+                if (w != null) {
+                    all.add(w);
+                }
+            }
+        }
+        String next = page == null || page.links == null ? null : page.links.next;
+        if (next == null || next.trim().isEmpty() || page.rows == null || page.rows.isEmpty()) {
+            live.setValue(Resource.success(all));
+            return;
+        }
+        enqueue(api.walletsPage(next), body -> body, n -> walletsPage(n, all, live));
     }
 
     /**

@@ -8,6 +8,8 @@ import retrofit2.http.Url;
 import androidx.annotation.Nullable;
 import retrofit2.http.PUT;
 import okhttp3.RequestBody;
+import java.util.List;
+import id.laukpauk.data.model.account.BuyerWallet;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
@@ -21,9 +23,18 @@ public interface UserApi {
     @GET("buyer/users/me")
     Call<AccountResponses.Me> me();
 
-    /** {@code walletType}: "referral", "potongantransaksi" or null for all. */
-    @GET("User/getRiwayatDompet")
-    Call<AccountResponses.WalletRecordList> getWalletRecords(@Query("jenisDompet") String walletType);
+    /**
+     * The signed-in buyer's wallet history, newest first, {@code limit} per page; {@code wallet_transfer_type}
+     * (0 payment, 1 cancellation refund, 2 revision refund, 3 payout, 4 payout rejected; repeatable) filters it,
+     * null = all.
+     */
+    @GET("buyer/wallets")
+    Call<BuyerWallet.Envelope> wallets(@Query("limit") int limit,
+                                       @Nullable @Query("wallet_transfer_type") List<Integer> types);
+
+    /** A next page of the wallet history: {@code data.links.next} of the previous page, a full URL. */
+    @GET
+    Call<BuyerWallet.Envelope> walletsPage(@Url String next);
 
     /**
      * The signed-in buyer's points history, newest first, {@code limit} per page; {@code point_type} (0 referral,

@@ -35,6 +35,12 @@
     <string name="account_wallet_tab_all">Semua</string>
     <string name="account_wallet_tab_referral">Referral</string>
     <string name="account_wallet_tab_deduction">Potongan Transaksi</string>
+    <string name="account_wallet_tab_refund">Pengembalian</string>
+    <string name="account_wallet_type_payment">Potongan Transaksi</string>
+    <string name="account_wallet_type_cancellation_refund">Pengembalian Dana</string>
+    <string name="account_wallet_type_revision_refund">Pengembalian Revisi</string>
+    <string name="account_wallet_type_payout">Penarikan</string>
+    <string name="account_wallet_type_payout_rejected">Penarikan Ditolak</string>
     <string name="account_points_tab_shopping">Belanja</string>
     <string name="account_wallet_empty">Tidak ada riwayat dompet</string>
     <string name="account_wallet_without_type">Tanpa Jenis Dompet</string>

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Locale;
 
 import id.laukpauk.R;
-import id.laukpauk.data.model.account.WalletRecords;
+import id.laukpauk.data.model.account.BuyerWallet;
 import id.laukpauk.databinding.FragmentWalletHistoryBinding;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
@@ -58,7 +58,8 @@ public class WalletHistoryFragment extends Fragment {
         binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.list.setAdapter(adapter);
 
-        int[] labels = {R.string.account_wallet_tab_all, R.string.account_wallet_tab_deduction};
+        int[] labels = {R.string.account_wallet_tab_all, R.string.account_wallet_tab_deduction,
+                R.string.account_wallet_tab_refund};
         for (int label : labels) {
             binding.tabs.addTab(binding.tabs.newTab().setText(getString(label)));
         }
@@ -102,7 +103,7 @@ public class WalletHistoryFragment extends Fragment {
                 binding.empty.setVisibility(View.GONE);
             } else {
                 binding.refresh.setRefreshing(false);
-                List<WalletRecords> items = res.data;
+                List<BuyerWallet> items = res.data;
                 adapter.submitList(items);
                 binding.empty.setVisibility(items == null || items.isEmpty() ? View.VISIBLE : View.GONE);
             }
