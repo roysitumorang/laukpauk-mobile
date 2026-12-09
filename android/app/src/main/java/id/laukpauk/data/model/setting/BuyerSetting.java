@@ -23,6 +23,9 @@ public class BuyerSetting {
     public String bankAccountHolder;
     @Json(name = "privacy_policy_url")
     public String privacyPolicyUrl;
+    /** The least a buyer can move from the wallet to a bank account ("Tarik Dana"). */
+    @Json(name = "minimum_payout_amount")
+    public long minimumPayoutAmount;
     /** Referral codes earn points. */
     @Json(name = "referral_points_enabled")
     public boolean referralPointsEnabled;
