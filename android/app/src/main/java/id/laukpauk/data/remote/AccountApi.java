@@ -3,11 +3,9 @@ package id.laukpauk.data.remote;
 import java.util.Map;
 
 
-import id.laukpauk.data.model.account.AccountResponses;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.DELETE;
-import retrofit2.http.GET;
 import retrofit2.http.POST;
 import retrofit2.http.PUT;
 
@@ -44,7 +42,4 @@ public interface AccountApi {
      */
     @POST("buyer/users/mobile_phone/change/confirm")
     Call<Map<String, Object>> confirmMobilePhoneChange(@Body Map<String, Object> body);
-
-    @GET("Pengaturan/getReferralConfiguration")
-    Call<AccountResponses.ReferralConfiguration> getReferralConfiguration();
 }

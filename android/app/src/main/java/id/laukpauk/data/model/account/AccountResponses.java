@@ -32,15 +32,4 @@ public final class AccountResponses {
         @Json(name = "saveFotoProfil")
         public boolean saveProfilePhoto;
     }
-
-    public static class ReferralConfiguration {
-        /** null when the server answers false (referral not configured). */
-        @Json(name = "referralConfiguration")
-        public ReferralConfig referralConfiguration;
-    }
-
-    public static class ReferralConfig {
-        @Json(name = "referralWallet")
-        public long referralWallet;
-    }
 }

@@ -51,13 +51,11 @@ public class TransactionDetailViewModel extends ViewModel {
     }
 
     private void loadBankAccount() {
-        final String[] values = {"", ""};
-        settings.getSettingValue("nomorRekeningLP", r1 -> {
-            values[0] = SettingRepository.asString(r1.data);
-            settings.getSettingValue("pemilikNomorRekeningLP", r2 -> {
-                values[1] = SettingRepository.asString(r2.data);
-                bankAccount.setValue(values);
-            });
+        // bank_account_number and bank_account_holder of GET buyer/setting
+        settings.getBuyerSetting(r -> {
+            String number = r.isSuccess() && r.data != null ? r.data.bankAccountNumber : null;
+            String holder = r.isSuccess() && r.data != null ? r.data.bankAccountHolder : null;
+            bankAccount.setValue(new String[]{number, holder});
         });
     }
 

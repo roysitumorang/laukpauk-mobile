@@ -222,8 +222,11 @@ public class MyOrdersViewModel extends ViewModel {
         repository.orderReceived(transactionId, callback);
     }
 
-    /** The WhatsApp contact number setting (legacy getContactUsWhatsappConfiguration). */
-    public void contactWhatsapp(BaseRepository.ResultCallback<Object> callback) {
-        settings.getContactUsWhatsappConfiguration(callback);
+    /** The store's WhatsApp number as wa.me wants it ({@code whatsapp_phone_number}); null when there is none. */
+    public void contactWhatsapp(BaseRepository.ResultCallback<String> callback) {
+        settings.getBuyerSetting(r -> {
+            String digits = r.isSuccess() && r.data != null ? r.data.whatsappDigits() : "";
+            callback.onResult(Resource.success(digits.isEmpty() ? null : digits));
+        });
     }
 }

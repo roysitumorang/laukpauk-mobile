@@ -81,13 +81,9 @@ final class PaymentSummarySection {
                 ? R.string.checkout_change : R.string.checkout_use_voucher);
 
         // points
-        boolean minimumFulfilled = s.point >= s.minimumPointRedeem;
         long pointOutValue = s.pointOutValue >= s.subTotal ? s.subTotal : s.pointOutValue;
         long absPoint = pointOutValue <= -1 ? pointOutValue * -1 : pointOutValue;
         b.cbPoint.setChecked(s.isPointUsed);
-        b.cbPoint.setEnabled(minimumFulfilled);
-        show(b.tvPointMinimal, !minimumFulfilled);
-        b.tvPointMinimal.setText(ctx.getString(R.string.checkout_minimum_points, rp(s.minimumPointRedeem)));
         b.tvPointValue.setText(rp(s.point));
         boolean partiallyUsed = s.isPointUsed && pointOutValue < s.point;
         show(b.tvPointUsed, partiallyUsed);

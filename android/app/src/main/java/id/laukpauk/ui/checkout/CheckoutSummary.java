@@ -20,7 +20,6 @@ public final class CheckoutSummary {
     public long voucherDiscount;
     public long pointOutValue;
     public long point;
-    public long minimumPointRedeem;
     public long overallTotal;
     public String shippingFeeExplanation = "";
     @Nullable public Voucher usedVoucher;
