@@ -116,13 +116,6 @@ public final class MainRouter {
                 }
                 break;
 
-            case "/paket":
-                if (hasArguments) {
-                    b.putString("idPaket", Json.str(a, "paket"));
-                    nav.navigate(R.id.packDetailFragment, b);
-                }
-                break;
-
             case "/poin":
                 nav.navigate(R.id.pointsHistoryFragment);
                 break;

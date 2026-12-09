@@ -15,17 +15,11 @@
     <string name="product_cart_success">Berhasil ditambahkan ke dalam keranjang !</string>
     <string name="product_cart">Keranjang</string>
     <string name="product_cart_failed">Item gagal ditambahkan ke dalam keranjang! </string>
-    <string name="product_pack_success">Produk berhasil ditambahkan ke keranjang !</string>
-    <string name="product_pack_failed">Produk gagal ditambahkan ke keranjang, silahkan coba lagi.</string>
     <string name="product_detail_not_found">Detail Produk Tidak Ditemukan</string>
     <string name="product_product_description">Deskripsi Produk</string>
     <string name="product_description_empty">Deskripsi tidak ada</string>
-    <string name="product_pack_description">Deskripsi Paket</string>
-    <string name="product_pack_description_empty">Deskripsi Produk Tidak Ada</string>
     <string name="product_other_products">Produk Lainnya</string>
     <string name="product_other_products_empty">Maaf mak, tidak ada produk lainnya…</string>
-    <string name="product_other_packs">Paket Lainnya</string>
-    <string name="product_other_packs_empty">Maaf mak, tidak ada paket lainnya…</string>
     <string name="product_discount">Diskon %1$s %%</string>
     <!-- product detail variants: a fixed-amount discount, and the quantity it starts from -->
     <string name="product_discount_amount">Diskon %1$s</string>
