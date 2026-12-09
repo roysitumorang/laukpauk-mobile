@@ -33,23 +33,6 @@ public final class AccountResponses {
         public boolean saveProfilePhoto;
     }
 
-    public static class ChangeNumber {
-        @Json(name = "statusSimpanNomorBaru")
-        public boolean saveNewNumberStatus;
-        @Json(name = "idPenggantianNomor")
-        public long numberChangeId;
-    }
-
-    public static class NumberVerification {
-        @Json(name = "statusVerifikasiNomor")
-        public boolean numberVerificationStatus;
-    }
-
-    public static class NumberChangeCount {
-        @Json(name = "jumlahGantiNomorHPForToday")
-        public int phoneNumberChangeCountForToday;
-    }
-
     public static class ReferralConfiguration {
         /** null when the server answers false (referral not configured). */
         @Json(name = "referralConfiguration")
