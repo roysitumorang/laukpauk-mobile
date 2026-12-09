@@ -6,6 +6,7 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 
 
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,14 +17,16 @@ import id.laukpauk.data.model.address.BuyerAddress;
 import id.laukpauk.data.model.cart.BuyerCart;
 import id.laukpauk.data.model.cart.CartResponses;
 import id.laukpauk.data.model.checkout.CheckoutInit;
-import id.laukpauk.data.model.checkout.CheckoutResponses;
 import id.laukpauk.data.model.checkout.ShippingSchedule;
+import id.laukpauk.data.model.delivery.DeliveryPlans;
+import id.laukpauk.data.model.delivery.DeliveryResponses;
 import id.laukpauk.data.model.promotion.BuyerPromotion;
 import id.laukpauk.data.model.promotion.BuyerPromotionResponses;
 import id.laukpauk.data.model.voucher.Voucher;
 import id.laukpauk.data.model.setting.BuyerSetting;
 import id.laukpauk.data.remote.CartApi;
 import id.laukpauk.data.remote.CheckoutApi;
+import id.laukpauk.data.remote.DeliveryApi;
 import id.laukpauk.data.remote.VoucherApi;
 import id.laukpauk.data.remote.UserApi;
 import id.laukpauk.util.Currency;
@@ -48,6 +51,7 @@ public class CheckoutRepository extends BaseRepository {
 
     private final CheckoutApi api;
     private final CartApi cartApi;
+    private final DeliveryApi deliveryApi;
     private final UserApi userApi;
     private final SettingRepository settings;
     private final AddressRepository addresses;
@@ -57,6 +61,7 @@ public class CheckoutRepository extends BaseRepository {
         super(deps);
         this.api = api(CheckoutApi.class);
         this.cartApi = api(CartApi.class);
+        this.deliveryApi = api(DeliveryApi.class);
         this.userApi = api(UserApi.class);
         this.settings = settings;
         this.addresses = addresses;
@@ -134,16 +139,27 @@ public class CheckoutRepository extends BaseRepository {
         checkScheduleOpened(callback);
     }
 
+    /**
+     * The saved schedule is still open when it is one of the options of {@code GET buyer/delivery_plans/now} that
+     * has not started yet; no plan covering now (404) closes it. When the plan can't be read (no connection),
+     * checkout goes on and the backend checks the delivery time.
+     */
     private void checkScheduleOpened(ResultCallback<Integer> callback) {
         ShippingSchedule j = savedSchedule();
         if (j == null) {
             callback.onResult(Resource.success(STEP_OK));
             return;
         }
-        this.<CheckoutResponses.ScheduleOpened, Boolean>call(
-                api.isDeliveryScheduleOpened(body("kode", nz(j.code), "day", nz(j.day), "setOn", nz(j.setOn))),
-                b -> b.isDeliveryScheduleOpened, Boolean.TRUE,
-                open -> callback.onResult(Resource.success(open ? STEP_OK : STEP_SCHEDULE_CLOSED)));
+        String deliveryTime = j.deliveryTime != null && !j.deliveryTime.trim().isEmpty() ? j.deliveryTime : j.code;
+        enqueue(deliveryApi.deliveryPlanNow(), (DeliveryResponses.PlanNow body) -> body == null ? null : body.data,
+                r -> {
+                    if (!r.isSuccess() && r.code != 404) {
+                        callback.onResult(Resource.success(STEP_OK));
+                        return;
+                    }
+                    boolean open = DeliveryPlans.isOpen(r.isSuccess() ? r.data : null, deliveryTime, ZonedDateTime.now());
+                    callback.onResult(Resource.success(open ? STEP_OK : STEP_SCHEDULE_CLOSED));
+                });
     }
 
     /** Checkout goes on only for a grand total above 0 (validated in the app; the backend has no minimum). */
