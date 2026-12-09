@@ -177,9 +177,6 @@ public class UserAndDashboardFragment extends Fragment {
         Images.circle(binding.photo, Images.user(user.photo));
         binding.name.setText(user.name);
         binding.referralCode.setText(user.referralCode);
-        boolean hasAddress = user.address != null && user.address.length() >= 1;
-        binding.address.setText(hasAddress ? user.address : getString(R.string.account_address_unset));
-        binding.address.setTypeface(null, hasAddress ? android.graphics.Typeface.NORMAL : android.graphics.Typeface.ITALIC);
     }
 
     @Override

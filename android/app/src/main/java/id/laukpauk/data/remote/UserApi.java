@@ -6,6 +6,8 @@ import id.laukpauk.data.model.account.AccountResponses;
 import id.laukpauk.data.model.account.BuyerPoint;
 import retrofit2.http.Url;
 import androidx.annotation.Nullable;
+import retrofit2.http.PUT;
+import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
@@ -34,9 +36,17 @@ public interface UserApi {
     @GET
     Call<BuyerPoint.Envelope> pointsPage(@Url String next);
 
-    @POST("User/updateProfil")
-    Call<AccountResponses.UpdateProfile> updateProfile(@Body Map<String, Object> body);
+    /**
+     * Uploads a new profile photo (the raw JPG/PNG/WEBP bytes), before {@link #updateMe}; answers 201 with the photo,
+     * its {@code filename} in {@code data}.
+     */
+    @POST("buyer/photos/users")
+    Call<Map<String, Object>> uploadPhoto(@Body RequestBody photo);
 
-    @POST("User/updateFotoProfil")
-    Call<AccountResponses.UpdatePhoto> updateProfilePhoto(@Body Map<String, Object> body);
+    /**
+     * Saves the signed-in buyer's {@code name}, {@code username} and {@code photo} (a filename from
+     * {@link #uploadPhoto}; empty keeps the current one). Answers 200 with the user, 422 "username: already exists".
+     */
+    @PUT("buyer/users/me")
+    Call<AccountResponses.Me> updateMe(@Body Map<String, Object> body);
 }
