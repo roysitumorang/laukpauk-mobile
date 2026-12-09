@@ -6,14 +6,12 @@ import androidx.navigation.fragment.NavHostFragment;
 import android.os.Bundle;
 
 import id.laukpauk.R;
-import id.laukpauk.data.Resource;
 import id.laukpauk.di.AppContainer;
-import id.laukpauk.ui.common.Messages;
 
 /**
- * "Beli" buttons shared by every product list (legacy ProdukModel.showSatuanProduk / PaketModel.addToCart):
+ * "Beli" buttons shared by every product list (legacy ProdukModel.showSatuanProduk):
  * the unit-picker bottom sheet (ShowProductUnit),
- * add to cart via CartRepository and show Messages.cartSnack / the failure dialog.
+ * which adds to the cart.
  */
 public final class ProductActions {
     private ProductActions() {}
@@ -25,7 +23,7 @@ public final class ProductActions {
         NavHostFragment.findNavController(fragment).navigate(R.id.productDetailFragment, args);
     }
 
-    /** Guards against opening two sheets / adding a paket twice while a request is running. */
+    /** Guards against opening two sheets while a request is running. */
     private static boolean busy;
 
     /** A unit product (productType "satuan"/nonpaket). */
@@ -45,28 +43,6 @@ public final class ProductActions {
             if (fragment.isAdded() && result.isSuccess() && result.data != null) {
                 ShowProductUnit.show(fragment, productId, result.data, idPromo);
             }
-        });
-    }
-
-    /** A package (paket): legacy PaketModel.adjdNotSetAlert + addToCart + snackbar. */
-    public static void buyPack(Fragment fragment, String packId, @Nullable String packName) {
-        if (!fragment.isAdded() || busy) {
-            return;
-        }
-        busy = true;
-        AppContainer c = AppContainer.from(fragment.requireContext());
-        c.packRepository.addToCart(packId, (Resource<Boolean> result) -> {
-            busy = false;
-            if (!fragment.isAdded()) {
-                return;
-            }
-            boolean ok = result.isSuccess() && Boolean.TRUE.equals(result.data);
-            if (ok) {
-                Messages.cartSnack(fragment, fragment.getString(id.laukpauk.R.string.product_pack_success));
-            } else {
-                Messages.snack(fragment, fragment.getString(id.laukpauk.R.string.product_pack_failed));
-            }
-            c.cartRepository.refreshCartCount();
         });
     }
 }
