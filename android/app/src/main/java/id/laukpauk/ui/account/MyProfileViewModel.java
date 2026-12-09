@@ -11,7 +11,9 @@ import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.account.UserDetail;
 import id.laukpauk.data.repository.AccountRepository;
 import id.laukpauk.data.repository.BaseRepository;
+import id.laukpauk.data.repository.CodeWait;
 import id.laukpauk.data.repository.UserRepository;
+import id.laukpauk.data.repository.WhatsappCode;
 
 /** State of the Profil Saya screen. */
 public class MyProfileViewModel extends ViewModel {
@@ -24,17 +26,12 @@ public class MyProfileViewModel extends ViewModel {
     private final MutableLiveData<File> photoNew = new MutableLiveData<>();
     private final MutableLiveData<Boolean> savingPhoto = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> savingProfile = new MutableLiveData<>(false);
-    /** 0 = no pending number change, otherwise the id of the pending change. */
-    private final MutableLiveData<Long> changeId = new MutableLiveData<>();
-    /** null = checking, otherwise today's number of changes. */
-    private final MutableLiveData<Integer> changeCount = new MutableLiveData<>();
     private boolean refillFields = true;
     private boolean loaded;
 
     public MyProfileViewModel(UserRepository users, AccountRepository account) {
         this.users = users;
         this.account = account;
-        changeId.setValue(account.getNumberChangeId());
     }
 
     public LiveData<Resource<UserDetail>> getProfile() {
@@ -51,14 +48,6 @@ public class MyProfileViewModel extends ViewModel {
 
     public LiveData<Boolean> getSavingProfile() {
         return savingProfile;
-    }
-
-    public LiveData<Long> getChangeId() {
-        return changeId;
-    }
-
-    public LiveData<Integer> getChangeCount() {
-        return changeCount;
     }
 
     public boolean isLoaded() {
@@ -79,9 +68,6 @@ public class MyProfileViewModel extends ViewModel {
         }
         profileSource = users.getDetailUser();
         profile.addSource(profileSource, profile::setValue);
-        if (changeId.getValue() == null || changeId.getValue() == 0) {
-            checkChangeCount();
-        }
     }
 
     public void setPhotoNew(File file) {
@@ -126,30 +112,16 @@ public class MyProfileViewModel extends ViewModel {
 
     // ------------------------------------------------------------------ phone number
 
-    public void checkChangeCount() {
-        changeCount.setValue(null);
-        account.phoneNumberChangeCountForToday(result -> changeCount.setValue(result.isSuccess() && result.data != null
-                ? result.data : 0));
+    /** POST buyer/users/mobile_phone/change: a code to send from the new number's WhatsApp. */
+    public void changeMobilePhone(String number, String password, BaseRepository.ResultCallback<WhatsappCode> callback) {
+        account.changeMobilePhone(number, password, callback);
     }
 
-    public void newNumberSave(String number) {
-        account.newNumberSave(number, result -> {
-            if (result.isSuccess() && result.data != null && result.data != 0) {
-                changeId.setValue(result.data);
-            }
-        });
-    }
-
-    public void cancelNumber() {
-        account.clearNumberChangeId();
-        changeId.setValue(0L);
-        checkChangeCount();
-    }
-
-    public void numberVerification(String code, BaseRepository.ResultCallback<Boolean> callback) {
-        account.numberVerification(code, result -> {
-            if (result.isSuccess() && Boolean.TRUE.equals(result.data)) {
-                changeId.setValue(0L);
+    /** Polled after {@link #changeMobilePhone}; once DONE the profile is reloaded with the new number. */
+    public void confirmMobilePhoneChange(String challenge, BaseRepository.ResultCallback<CodeWait<Boolean>> callback) {
+        account.confirmMobilePhoneChange(challenge, result -> {
+            if (result.isSuccess() && result.data != null && result.data.state == CodeWait.State.DONE) {
+                load();
             }
             callback.onResult(result);
         });

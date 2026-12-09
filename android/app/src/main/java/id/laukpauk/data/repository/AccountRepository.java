@@ -1,6 +1,5 @@
 package id.laukpauk.data.repository;
 
-import android.content.SharedPreferences;
 import android.util.Log;
 
 import androidx.lifecycle.LiveData;
@@ -8,17 +7,15 @@ import androidx.lifecycle.LiveData;
 
 
 import id.laukpauk.data.Resource;
-import id.laukpauk.data.local.Prefs;
 import id.laukpauk.data.model.account.AccountResponses;
 import id.laukpauk.data.remote.AccountApi;
+import id.laukpauk.util.Json;
 
 /**
  * Account actions: logout, phone number change, referral settings. Profile / wallet data lives
  * in {@link UserRepository}.
  */
 public class AccountRepository extends BaseRepository {
-
-    private static final String CHANGE_ID_KEY = Prefs.KEY_PREFIX + "idPenggantianNomor";
 
     private static final String TAG = "AccountRepository";
     private final AccountApi api;
@@ -89,56 +86,39 @@ public class AccountRepository extends BaseRepository {
 
     // ------------------------------------------------------------------ phone number change
 
-    private SharedPreferences sp() {
-        return deps.application.getSharedPreferences(Prefs.FILE_NAME, android.content.Context.MODE_PRIVATE);
+    /** The messages of {@code POST buyer/users/mobile_phone/change} the screen explains. */
+    public static final String WRONG_PASSWORD = "current_password: invalid";
+    public static final String INVALID_NUMBER = "mobile_phone: is invalid";
+    public static final String SAME_NUMBER = "mobile_phone: is the current one";
+    public static final String TAKEN_NUMBER = "mobile_phone: already exists";
+
+    /**
+     * {@code POST buyer/users/mobile_phone/change} with the new number and the current password (base64-encoded): a
+     * code to send from the new number's WhatsApp. A refusal carries the backend's message ({@link #WRONG_PASSWORD},
+     * {@link #INVALID_NUMBER}, {@link #SAME_NUMBER}, {@link #TAKEN_NUMBER}).
+     */
+    public void changeMobilePhone(String newNumber, String currentPassword, ResultCallback<WhatsappCode> callback) {
+        enqueue(api.changeMobilePhone(body("mobile_phone", newNumber.trim(),
+                        "current_password", AuthRepository.base64(currentPassword))),
+                body -> WhatsappCode.from(Json.objectOrNull(body, "data")), callback);
     }
 
-    /** The id of a pending number change (0 = none). */
-    public long getNumberChangeId() {
-        try {
-            return sp().getLong(CHANGE_ID_KEY, 0L);
-        } catch (ClassCastException e) {
-            try {
-                return sp().getInt(CHANGE_ID_KEY, 0);
-            } catch (ClassCastException e2) {
-                return 0L;
+    /**
+     * {@code POST buyer/users/mobile_phone/change/confirm}, polled after mobile_phone/change. DONE once the code came
+     * from the new number (the returned user is stored), WAITING before, EXPIRED once it expired or was replaced,
+     * REFUSED with {@link #TAKEN_NUMBER} when another account took the number meanwhile.
+     */
+    public void confirmMobilePhoneChange(String challenge, ResultCallback<CodeWait<Boolean>> callback) {
+        enqueue(api.confirmMobilePhoneChange(body("challenge", challenge)), body -> {
+            if (AuthRepository.MESSAGE_CODE_WAITING.equals(Json.str(body, "message", ""))) {
+                return CodeWait.<Boolean>waiting();
             }
-        }
-    }
-
-    public void clearNumberChangeId() {
-        prefs.remove("idPenggantianNomor");
-    }
-
-    /** Auth/jumlahGantiNomorHPForToday. */
-    public void phoneNumberChangeCountForToday(ResultCallback<Integer> callback) {
-        enqueue(api.phoneNumberChangeCountForToday(),
-                (AccountResponses.NumberChangeCount body) -> body == null ? 0 : body.phoneNumberChangeCountForToday,
-                callback);
-    }
-
-    /** Auth/gantiNomor; on success the returned id is stored and the callback gets it (0 = failed). */
-    public void newNumberSave(String newNumber, ResultCallback<Long> callback) {
-        enqueue(api.changeNumber(body("nomorBaru", newNumber)), (AccountResponses.ChangeNumber body) -> {
-            if (body != null && body.saveNewNumberStatus) {
-                sp().edit().putLong(CHANGE_ID_KEY, body.numberChangeId).apply();
-                return body.numberChangeId;
+            if (Json.isObject(Json.get(body, "data"))) {
+                session.updateCurrentUser(Json.object(body, "data"));
             }
-            return 0L;
-        }, callback);
-    }
-
-    /** Auth/verifikasiNomor; true when verified (the pending id is cleared). */
-    public void numberVerification(String verificationCode, ResultCallback<Boolean> callback) {
-        String id = sp().contains(CHANGE_ID_KEY) ? String.valueOf(getNumberChangeId()) : "null";
-        enqueue(api.numberVerification(body("idPenggantianNomor", id, "kodeVerifikasi", verificationCode)),
-                (AccountResponses.NumberVerification body) -> {
-            boolean ok = body != null && body.numberVerificationStatus;
-            if (ok) {
-                clearNumberChangeId();
-            }
-            return ok;
-        }, callback);
+            return CodeWait.done(true);
+        }, result -> callback.onResult(result.isError() && result.code == 422 && TAKEN_NUMBER.equals(result.message)
+                ? Resource.success(CodeWait.<Boolean>refused(TAKEN_NUMBER)) : AuthRepository.codeWaitError(result)));
     }
 
     // ------------------------------------------------------------------ referral
