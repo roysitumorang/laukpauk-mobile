@@ -122,7 +122,7 @@ public class TransactionDetailFragment extends Fragment {
         binding.btnOrderAgain.setVisibility(t.status == BuyerTransaction.STATUS_COMPLETED ? View.VISIBLE : View.GONE);
         binding.btnReceived.setVisibility(t.status == BuyerTransaction.STATUS_SHIPPED ? View.VISIBLE : View.GONE);
         binding.statusText.setText(getString(R.string.orders_status_format,
-                OrderUi.statusLabel(requireContext(), t.status).toUpperCase()));
+                OrderUi.statusLabel(requireContext(), t.displayStatus()).toUpperCase()));
         binding.noteBox.setVisibility(t.status == BuyerTransaction.STATUS_SHIPPED ? View.VISIBLE : View.GONE);
         binding.number.setText(OrderUi.nz(t.referenceNumber));
         binding.method.setText(OrderUi.nz(t.paymentChannelName));
@@ -136,7 +136,7 @@ public class TransactionDetailFragment extends Fragment {
         binding.note.setText(note);
 
         binding.reasonBox.setVisibility(cancelled ? View.VISIBLE : View.GONE);
-        String reason = OrderUi.nz(t.withdrawalReason);
+        String reason = OrderUi.nz(t.cancellationReason);
         if (reason.isEmpty()) {
             binding.reason.setText(R.string.orders_without_description);
             binding.reason.setTextColor(requireContext().getColor(R.color.text_muted));

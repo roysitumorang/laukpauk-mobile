@@ -20,7 +20,7 @@ final class OrderUi {
         return s == null ? "" : s;
     }
 
-    /** Label of a {@code buyer/transactions} status (0..8; "" for an unknown one). */
+    /** Label of a {@code buyer/transactions} status or sub-status (0..8; "" for an unknown one). */
     static String statusLabel(android.content.Context c, int status) {
         int[] labels = {R.string.orders_status_0, R.string.orders_status_1, R.string.orders_status_2,
                 R.string.orders_status_3, R.string.orders_status_4, R.string.orders_status_5, R.string.orders_status_6,
@@ -30,17 +30,15 @@ final class OrderUi {
 
     /**
      * The step of the 4-step indicator ({@link TransactionStatusView}) a status has reached: paid "approved",
-     * processed "processing", shipped or complained "otw", completed "received"; "" before payment or when cancelled.
+     * processed "processing", shipped "otw", completed "received"; "" before payment or when cancelled.
      */
     static String step(int status) {
         switch (status) {
             case BuyerTransaction.STATUS_PAID:
-            case BuyerTransaction.STATUS_WITHDRAWAL_PENDING:
                 return "approved";
             case BuyerTransaction.STATUS_PROCESSED:
                 return "processing";
             case BuyerTransaction.STATUS_SHIPPED:
-            case BuyerTransaction.STATUS_COMPLAINED:
                 return "otw";
             case BuyerTransaction.STATUS_COMPLETED:
                 return "received";
