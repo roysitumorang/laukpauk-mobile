@@ -251,10 +251,10 @@ public class AuthRepository extends BaseRepository {
     }
 
     /**
-     * The {@code login} sent to sign-in. The backend matches it exactly against the username, the email and the
-     * mobile phone, which it stores in E.164 ({@code +62812...}); so a phone number typed as {@code 0812...},
-     * {@code 62812...}, {@code 812...} or with spaces/dashes is sent as {@code +62812...}. Anything else (a
-     * username or an email) is sent trimmed and lower-cased.
+     * The {@code login} sent to sign-in. The backend matches it exactly against the username and the mobile phone,
+     * which it stores in E.164 ({@code +62812...}); so a phone number typed as {@code 0812...}, {@code 62812...},
+     * {@code 812...} or with spaces/dashes is sent as {@code +62812...}. Anything else (a username) is sent trimmed
+     * and lower-cased.
      */
     static String loginValue(String login) {
         String text = login == null ? "" : login.trim();

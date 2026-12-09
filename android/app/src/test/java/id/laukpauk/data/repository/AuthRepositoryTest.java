@@ -30,9 +30,8 @@ public class AuthRepositoryTest {
     }
 
     @Test
-    public void loginValue_usernameAndEmailAreLowerCased() {
+    public void loginValue_usernameIsLowerCased() {
         assertEquals("budi", AuthRepository.loginValue(" Budi "));
-        assertEquals("budi@example.com", AuthRepository.loginValue("Budi@Example.com"));
     }
 
     @Test
