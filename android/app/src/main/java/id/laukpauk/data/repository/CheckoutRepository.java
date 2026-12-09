@@ -215,7 +215,7 @@ public class CheckoutRepository extends BaseRepository {
     private void loadShipping(final CheckoutInit d, String lat, String lng, final Join all) {
         final BuyerAddress[] address = {null};
         final BuyerSetting[] setting = {null};
-        final Join inner = new Join(3, () -> {
+        final Join inner = new Join(2, () -> {
             if (address[0] != null) {
                 // "Alamat Lengkap Penerima": street_address of the chosen delivery address
                 d.address = nz(address[0].streetAddress);
@@ -237,12 +237,6 @@ public class CheckoutRepository extends BaseRepository {
         });
         settings.getBuyerSetting(r -> {
             setting[0] = r.isSuccess() ? r.data : null;
-            inner.step();
-        });
-        settings.getSettingValue("minimalPointTukarPoint", res -> {
-            if (res.isSuccess() && res.data != null) {
-                d.minimumPointRedeem = Json.asLong(res.data, 0);
-            }
             inner.step();
         });
     }

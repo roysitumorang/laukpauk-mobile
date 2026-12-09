@@ -23,8 +23,6 @@ import id.laukpauk.ui.common.Messages;
 /** HubungiKami.dart: chat with Laukpauk on WhatsApp. */
 public class ContactUsFragment extends Fragment {
 
-    private static final String WHATSAPP_URL = "https://wa.me/62618367205";
-
     private FragmentContactUsBinding binding;
 
     @Nullable
@@ -44,18 +42,23 @@ public class ContactUsFragment extends Fragment {
                 ViewModelFactory.of(() -> new ContactUsViewModel(c.settingRepository)))
                 .get(ContactUsViewModel.class);
 
-        binding.chatWhatsapp.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(WHATSAPP_URL)));
-            } catch (RuntimeException e) {
-                Messages.info(this, getString(R.string.account_url_failed_title),
-                        getString(R.string.account_url_failed_message, WHATSAPP_URL), null);
+        viewModel.getWhatsapp().observe(getViewLifecycleOwner(), digits -> {
+            binding.progress.setVisibility(digits == null ? View.VISIBLE : View.GONE);
+            boolean ok = digits != null && !digits.isEmpty();
+            binding.contact.setVisibility(ok ? View.VISIBLE : View.GONE);
+            binding.failed.setVisibility(digits != null && !ok ? View.VISIBLE : View.GONE);
+            if (!ok) {
+                return;
             }
-        });
-        viewModel.getAvailable().observe(getViewLifecycleOwner(), ok -> {
-            binding.progress.setVisibility(ok == null ? View.VISIBLE : View.GONE);
-            binding.contact.setVisibility(Boolean.TRUE.equals(ok) ? View.VISIBLE : View.GONE);
-            binding.failed.setVisibility(Boolean.FALSE.equals(ok) ? View.VISIBLE : View.GONE);
+            String url = "https://wa.me/" + digits;
+            binding.chatWhatsapp.setOnClickListener(v -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (RuntimeException e) {
+                    Messages.info(this, getString(R.string.account_url_failed_title),
+                            getString(R.string.account_url_failed_message, url), null);
+                }
+            });
         });
     }
 

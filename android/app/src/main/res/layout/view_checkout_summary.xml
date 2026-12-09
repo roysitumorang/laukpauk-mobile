@@ -131,15 +131,6 @@
                 android:text="@string/checkout_use_points"
                 android:textColor="@color/checkout_text"
                 android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/tvPointMinimal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textColor="@color/checkout_text"
-                android:textSize="9sp"
-                android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
