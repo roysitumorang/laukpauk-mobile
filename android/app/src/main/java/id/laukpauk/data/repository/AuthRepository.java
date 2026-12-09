@@ -1,13 +1,12 @@
 package id.laukpauk.data.repository;
 
-
+import androidx.annotation.Nullable;
 
 import java.util.Map;
 import id.laukpauk.data.Resource;
 import id.laukpauk.util.Json;
 import id.laukpauk.data.model.account.AccountResponses;
 import id.laukpauk.data.model.account.UserDetail;
-import id.laukpauk.data.model.auth.AuthResponses;
 import id.laukpauk.data.remote.AuthApi;
 import id.laukpauk.data.remote.UserApi;
 import okio.ByteString;
@@ -27,18 +26,22 @@ public class AuthRepository extends BaseRepository {
         public final String message;
         /** The buyer's mobile phone is confirmed ({@code user.mobile_phone_confirmed_at} set). */
         public final boolean phoneConfirmed;
-        /** The password is right but the code sent over WhatsApp is needed too (202 "otp required"). */
-        public final boolean otpRequired;
+        /**
+         * The password is right but the user must also send this code from the account's WhatsApp (202 "otp
+         * required"); null otherwise.
+         */
+        @Nullable
+        public final WhatsappCode otp;
 
         LoginResult(boolean authenticated, String message) {
-            this(authenticated, message, false, false);
+            this(authenticated, message, false, null);
         }
 
-        LoginResult(boolean authenticated, String message, boolean phoneConfirmed, boolean otpRequired) {
+        LoginResult(boolean authenticated, String message, boolean phoneConfirmed, @Nullable WhatsappCode otp) {
             this.authenticated = authenticated;
             this.message = message == null ? "" : message;
             this.phoneConfirmed = phoneConfirmed;
-            this.otpRequired = otpRequired;
+            this.otp = otp;
         }
     }
 
@@ -78,32 +81,20 @@ public class AuthRepository extends BaseRepository {
      * The password is always sent base64-encoded (standard alphabet, of its UTF-8 bytes), never as typed.
      */
     public void login(String login, String password, ResultCallback<LoginResult> callback) {
-        login(login, password, null, callback);
-    }
-
-    /**
-     * Sign-in with the code sent over WhatsApp, base64-encoded like the password, when the setting
-     * otp_required_for_login asks for one; null leaves it out. A right password without a code answers
-     * {@link LoginResult#otpRequired} (202 "otp required"), and the backend sends a code unless a recent one is
-     * pending. A wrong code answers 400 "login otp failed".
-     */
-    public void login(String login, String password, String otp, ResultCallback<LoginResult> callback) {
-        Map<String, Object> request = body("login", loginValue(login), "password", base64(password));
-        if (otp != null && !otp.trim().isEmpty()) {
-            request.put("otp", base64(otp.trim()));
-        }
-        enqueue(api.signIn(request), body -> {
+        enqueue(api.signIn(body("login", loginValue(login), "password", base64(password))), body -> {
             // The backend wraps the payload in "data"; a bare payload is accepted too.
             Map<String, Object> payload = Json.isObject(Json.get(body, "data")) ? Json.object(body, "data") : body;
             String idToken = Json.str(payload, "id_token", "");
             Map<String, Object> user = Json.objectOrNull(payload, "user");
             if (idToken.isEmpty() || user == null) {
-                boolean otpRequired = MESSAGE_OTP_REQUIRED.equals(Json.str(body, "message", ""));
-                return new LoginResult(false, "", false, otpRequired);
+                // 202 "otp required": the code to send from the account's WhatsApp
+                WhatsappCode otp = MESSAGE_OTP_REQUIRED.equals(Json.str(body, "message", ""))
+                        ? WhatsappCode.from(Json.objectOrNull(body, "data")) : null;
+                return new LoginResult(false, "", false, otp);
             }
             session.saveSignIn(idToken, Json.strOrNull(payload, "expired_at"), user);
             onSignedIn(session.getCurrentUserID());
-            return new LoginResult(true, "", Json.get(user, "mobile_phone_confirmed_at") != null, false);
+            return new LoginResult(true, "", Json.get(user, "mobile_phone_confirmed_at") != null, null);
         }, result -> {
             boolean rejected = result.isError() && result.code >= 400 && result.code < 500;
             callback.onResult(rejected ? Resource.success(new LoginResult(false, nz(result.message))) : result);
@@ -138,75 +129,111 @@ public class AuthRepository extends BaseRepository {
     }
 
     /**
-     * POST buyer/users/mobile_phone/confirm with the WhatsApp code (sent base64-encoded like passwords). TRUE when the
-     * phone is confirmed now (the returned user is stored) or already was (200 "mobile phone already confirmed",
-     * no user), FALSE for a wrong code (422 "mobile phone confirmation failed"), ERROR otherwise.
+     * POST buyer/users/sign_in/whatsapp, polled after sign-in answered a code. DONE with the session saved (as for
+     * sign-in) once the user sent the code from the account's WhatsApp, WAITING before, EXPIRED once it expired or a
+     * newer code replaced it, REFUSED (e.g. the account locked meanwhile) with the backend's message.
      */
-    public void confirmOtp(String otp, ResultCallback<Boolean> callback) {
-        String code = otp == null ? "" : otp.trim();
-        enqueue(api.confirmMobilePhone(body("token", base64(code))), body -> {
+    public void signInWhatsapp(String login, String challenge, ResultCallback<CodeWait<LoginResult>> callback) {
+        enqueue(api.signInWhatsapp(body("login", loginValue(login), "challenge", challenge)), body -> {
+            if (MESSAGE_CODE_WAITING.equals(Json.str(body, "message", ""))) {
+                return CodeWait.<LoginResult>waiting();
+            }
+            Map<String, Object> payload = Json.isObject(Json.get(body, "data")) ? Json.object(body, "data") : body;
+            String idToken = Json.str(payload, "id_token", "");
+            Map<String, Object> user = Json.objectOrNull(payload, "user");
+            if (idToken.isEmpty() || user == null) {
+                return CodeWait.<LoginResult>refused("");
+            }
+            session.saveSignIn(idToken, Json.strOrNull(payload, "expired_at"), user);
+            onSignedIn(session.getCurrentUserID());
+            boolean phoneConfirmed = Json.get(user, "mobile_phone_confirmed_at") != null;
+            if (phoneConfirmed) {
+                prefs.setBool("otpHasConfirmed", true);
+            }
+            return CodeWait.done(new LoginResult(true, "", phoneConfirmed, null));
+        }, result -> callback.onResult(codeWaitError(result)));
+    }
+
+    /**
+     * POST buyer/users/mobile_phone/confirmation: a code for the signed-in buyer to send from their WhatsApp. null
+     * data means the phone is already confirmed.
+     */
+    public void requestMobilePhoneConfirmation(ResultCallback<WhatsappCode> callback) {
+        enqueue(api.requestMobilePhoneConfirmation(), body -> {
+            WhatsappCode otp = WhatsappCode.from(Json.objectOrNull(body, "data"));
+            if (otp == null) {
+                prefs.setBool("otpHasConfirmed", true);
+            }
+            return otp;
+        }, callback);
+    }
+
+    /**
+     * POST buyer/users/mobile_phone/confirm, polled after mobile_phone/confirmation. DONE once the code came from the
+     * buyer's WhatsApp (the returned user is stored), WAITING before, EXPIRED once it expired or was replaced.
+     */
+    public void confirmMobilePhone(String challenge, ResultCallback<CodeWait<Boolean>> callback) {
+        enqueue(api.confirmMobilePhone(body("challenge", challenge)), body -> {
+            if (MESSAGE_CODE_WAITING.equals(Json.str(body, "message", ""))) {
+                return CodeWait.<Boolean>waiting();
+            }
             Map<String, Object> user = Json.isObject(Json.get(body, "data")) ? Json.object(body, "data") : null;
             if (user != null) {
                 session.updateCurrentUser(user);
             }
             prefs.setBool("otpHasConfirmed", true);
-            return true;
-        }, result -> {
-            String message = nz(result.message).toLowerCase(java.util.Locale.ROOT);
-            if (result.isError() && result.code == 422 && message.contains("confirmation failed")) {
-                callback.onResult(Resource.success(false));
-            } else {
-                callback.onResult(result);
-            }
-        });
+            return CodeWait.done(true);
+        }, result -> callback.onResult(codeWaitError(result)));
+    }
+
+    /** POST buyer/users/unlock/request with the login (normalized like sign-in's): a code to unlock the account. */
+    public void requestUnlock(String login, ResultCallback<WhatsappCode> callback) {
+        enqueue(api.requestUnlock(body("login", loginValue(login))),
+                body -> WhatsappCode.from(Json.objectOrNull(body, "data")), callback);
+    }
+
+    /** POST buyer/users/unlock, polled after unlock/request: DONE once unlocked, WAITING before, EXPIRED after. */
+    public void unlock(String login, String challenge, ResultCallback<CodeWait<Boolean>> callback) {
+        enqueue(api.unlock(body("login", loginValue(login), "challenge", challenge)),
+                body -> MESSAGE_CODE_WAITING.equals(Json.str(body, "message", ""))
+                        ? CodeWait.<Boolean>waiting() : CodeWait.done(true),
+                result -> callback.onResult(codeWaitError(result)));
+    }
+
+    /** POST buyer/users/password_reset with the login: a code to reset the password. */
+    public void requestPasswordReset(String login, ResultCallback<WhatsappCode> callback) {
+        enqueue(api.requestPasswordReset(body("login", loginValue(login))),
+                body -> WhatsappCode.from(Json.objectOrNull(body, "data")), callback);
     }
 
     /**
-     * POST buyer/users/unlock with the login (normalized like sign-in's) and the WhatsApp code (base64-encoded). TRUE
-     * when the account is unlocked, FALSE when the backend refuses the code (422 "unlock failed"), ERROR otherwise.
+     * POST buyer/users/password_reset/confirm with the new password (base64-encoded), polled after password_reset:
+     * DONE once the password is set, WAITING before, EXPIRED after, REFUSED for a password the backend refuses.
      */
-    public void unlock(String login, String code, ResultCallback<Boolean> callback) {
-        enqueue(api.unlock(body("login", loginValue(login), "token", base64(code == null ? "" : code.trim()))),
-                body -> true, result -> {
-                    if (result.isError() && result.code == 422 && "unlock failed".equals(nz(result.message))) {
-                        callback.onResult(Resource.success(false));
-                    } else {
-                        callback.onResult(result);
-                    }
-                });
-    }
-
-    /** Checkout's "verify your number" step: the same phone confirmation as {@link #confirmOtp}. */
-    public void userVerification(String code, ResultCallback<Boolean> callback) {
-        confirmOtp(code, callback);
-    }
-
-    public void resendOTP(String telephoneNumber, ResultCallback<AuthResponses.ResendOTP> callback) {
-        enqueue(api.resendOTP(body("nomorTelepon", telephoneNumber)), body -> body, callback);
+    public void resetPassword(String login, String challenge, String password,
+                              ResultCallback<CodeWait<Boolean>> callback) {
+        enqueue(api.resetPassword(body("login", loginValue(login), "challenge", challenge,
+                        "password", base64(password))),
+                body -> MESSAGE_CODE_WAITING.equals(Json.str(body, "message", ""))
+                        ? CodeWait.<Boolean>waiting() : CodeWait.done(true),
+                result -> callback.onResult(codeWaitError(result)));
     }
 
     /**
-     * POST buyer/users/password_reset with the login (normalized like sign-in's). TRUE once the backend took the ask
-     * (it answers the same whether or not the account exists), ERROR otherwise.
+     * A poll's failure: 410 (expired) and 422 (a challenge that isn't current) mean asking for a new code, another
+     * 4xx is the backend's refusal, anything else (no connection) stays an error, so the poll is asked again.
      */
-    public void requestPasswordReset(String login, ResultCallback<Boolean> callback) {
-        enqueue(api.requestPasswordReset(body("login", loginValue(login))), body -> true, callback);
-    }
-
-    /**
-     * POST buyer/users/password_reset/confirm with the login, the WhatsApp code and the new password (both
-     * base64-encoded). TRUE when the password is reset, FALSE when the backend refuses the code (422 "password reset
-     * failed"), ERROR otherwise.
-     */
-    public void resetPassword(String login, String code, String password, ResultCallback<Boolean> callback) {
-        enqueue(api.resetPassword(body("login", loginValue(login), "token", base64(code == null ? "" : code.trim()),
-                "password", base64(password))), body -> true, result -> {
-                    if (result.isError() && result.code == 422 && "password reset failed".equals(nz(result.message))) {
-                        callback.onResult(Resource.success(false));
-                    } else {
-                        callback.onResult(result);
-                    }
-                });
+    private static <T> Resource<CodeWait<T>> codeWaitError(Resource<CodeWait<T>> result) {
+        if (!result.isError()) {
+            return result;
+        }
+        if (result.code == 410 || result.code == 422) {
+            return Resource.success(CodeWait.expired());
+        }
+        if (result.code >= 400 && result.code < 500) {
+            return Resource.success(CodeWait.refused(nz(result.message)));
+        }
+        return result;
     }
 
     /** The signed-in user's phone number (null when unknown). */
@@ -256,6 +283,8 @@ public class AuthRepository extends BaseRepository {
 
     /** The backend's answer (202) to a right password when a WhatsApp code is needed too. */
     static final String MESSAGE_OTP_REQUIRED = "otp required";
+    /** The backend's answer (202) to a poll while the code hasn't come from the account's WhatsApp. */
+    static final String MESSAGE_CODE_WAITING = "waiting for the code from whatsapp";
 
     private static String nz(String s) {
         return s == null ? "" : s;
