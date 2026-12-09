@@ -2,7 +2,6 @@ package id.laukpauk.data.remote;
 
 import java.util.Map;
 
-import id.laukpauk.data.model.cart.AddToCartResult;
 import id.laukpauk.data.model.cart.CartResponses;
 import retrofit2.Call;
 import retrofit2.http.Body;
@@ -27,7 +26,4 @@ public interface CartApi {
 
     @GET("Keranjang/bersihkanKeranjang")
     Call<CartResponses.Clear> clearCart(@Query("cartCode") String cartCode);
-
-    @POST("Keranjang/saveCart")
-    Call<AddToCartResult> saveCart(@Body Map<String, String> fields);
 }

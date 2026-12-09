@@ -24,11 +24,6 @@ public final class HomeResponses {
         public List<ContentItem> contentItem;
     }
 
-    public static class LowestPriceResponse {
-        /** false when the product has no price list. */
-        public LowestPrice lowestPrice;
-    }
-
     /** {@code GET buyer/product_categories}: the backend envelope's {@code data}, a page of categories. */
     public static class CategoryList {
         public CategoryPage data;

@@ -2,7 +2,7 @@ package id.laukpauk.data.model.product;
 
 import com.squareup.moshi.Json;
 
-/** Produk/getLowestPriceOfThisProduct: the cheapest unit of a product. */
+/** Cheapest price of a product in the grid: {@code lowest_selling_price} of {@code GET buyer/products}. */
 public class LowestPrice {
     /** Marker for "this product has no price list". */
     public static final LowestPrice NONE = new LowestPrice();

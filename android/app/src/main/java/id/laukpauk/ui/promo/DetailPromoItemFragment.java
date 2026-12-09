@@ -110,7 +110,7 @@ public class DetailPromoItemFragment extends Fragment {
         binding.action.setText(R.string.promo_buy);
         binding.action.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                 ContextCompat.getColor(requireContext(), R.color.green)));
-        binding.action.setOnClickListener(v -> ProductActions.buy(this, nn(product.id), nn(product.name), nn(item.idPromo)));
+        binding.action.setOnClickListener(v -> ProductActions.buy(this, nn(product.id), nn(product.name)));
     }
 
     /** Muted text, or an italic "Tidak ada deskripsi produk" placeholder. */

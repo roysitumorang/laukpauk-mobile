@@ -26,13 +26,8 @@ public final class ProductActions {
     /** Guards against opening two sheets while a request is running. */
     private static boolean busy;
 
-    /** A unit product (productType "satuan"/nonpaket). */
+    /** Opens the "Pilihan Satuan" sheet of a product, loaded with {@code GET buyer/products/:id}. */
     public static void buy(Fragment fragment, String productId, @Nullable String productName) {
-        buy(fragment, productId, productName, null);
-    }
-
-    /** Same, for a product bought through a promo item ({@code idPromo} sent to saveCart). */
-    public static void buy(Fragment fragment, String productId, @Nullable String productName, @Nullable String idPromo) {
         if (!fragment.isAdded() || busy) {
             return;
         }
@@ -41,7 +36,7 @@ public final class ProductActions {
         c.productRepository.loadUnitSheetData(productId, result -> {
             busy = false;
             if (fragment.isAdded() && result.isSuccess() && result.data != null) {
-                ShowProductUnit.show(fragment, productId, result.data, idPromo);
+                ShowProductUnit.show(fragment, result.data);
             }
         });
     }
