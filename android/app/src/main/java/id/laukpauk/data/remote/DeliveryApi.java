@@ -1,7 +1,5 @@
 package id.laukpauk.data.remote;
 
-import java.util.Map;
-
 import id.laukpauk.data.model.delivery.DeliveryResponses;
 import retrofit2.Call;
 import retrofit2.http.GET;
@@ -16,10 +14,6 @@ public interface DeliveryApi {
      */
     @GET("buyer/delivery_plans/now")
     Call<DeliveryResponses.PlanNow> deliveryPlanNow();
-
-    /** Legacy CheckoutModel.clearCart (the response is ignored). */
-    @GET("Keranjang/bersihkanKeranjang")
-    Call<Map<String, Object>> clearCart(@Query("cartCode") String cartCode);
 
     @GET("https://maps.googleapis.com/maps/api/geocode/json")
     Call<DeliveryResponses.Geocode> reverseGeocode(@Query("latlng") String latlng, @Query("key") String key);
