@@ -84,6 +84,18 @@ public final class Images {
     }
 
     /**
+     * A product category photo: the full URL {@code buyer/product_categories} sends, used as is ({@code http://}
+     * upgraded to {@code https://} because the app allows no cleartext traffic).
+     */
+    public static String productCategory(@Nullable String photo) {
+        String p = photo == null ? "" : photo.trim();
+        if (p.regionMatches(true, 0, "http://", 0, 7)) {
+            return "https://" + p.substring(7);
+        }
+        return p;
+    }
+
+    /**
      * A product photo: a full URL (as {@code GET buyer/products} sends it) is used as is, {@code http://} upgraded
      * to {@code https://} because the app allows no cleartext traffic; a bare file name is a legacy photo in the
      * compressed product folder.

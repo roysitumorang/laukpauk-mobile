@@ -16,6 +16,11 @@ public interface ProductApi {
     @GET("buyer/products")
     Call<ProductResponses.BuyerProducts> buyerProducts(@Query("limit") int limit, @Nullable @Query("q") String q);
 
+    /** The first page of one category's products ({@code limit} per page). */
+    @GET("buyer/products")
+    Call<ProductResponses.BuyerProducts> buyerProductsInCategory(@Query("limit") int limit,
+                                                                @Query("product_category_id") String productCategoryId);
+
     /** One product with its variants; 404 when it does not exist or is not active. */
     @GET("buyer/products/{id}")
     Call<ProductResponses.BuyerProductDetail> buyerProduct(@Path("id") String id);
