@@ -3,6 +3,9 @@ package id.laukpauk.data.remote;
 import java.util.Map;
 
 import id.laukpauk.data.model.account.AccountResponses;
+import id.laukpauk.data.model.account.BuyerPoint;
+import retrofit2.http.Url;
+import androidx.annotation.Nullable;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
@@ -20,8 +23,16 @@ public interface UserApi {
     @GET("User/getRiwayatDompet")
     Call<AccountResponses.WalletRecordList> getWalletRecords(@Query("jenisDompet") String walletType);
 
-    @GET("User/getRiwayatPoint")
-    Call<AccountResponses.PointRecordList> getPointRecords();
+    /**
+     * The signed-in buyer's points history, newest first, {@code limit} per page; {@code point_type} (0 referral,
+     * 1 shopping, 2 spent) filters it, null = all.
+     */
+    @GET("buyer/points")
+    Call<BuyerPoint.Envelope> points(@Query("limit") int limit, @Nullable @Query("point_type") Integer pointType);
+
+    /** A next page of the points history: {@code data.links.next} of the previous page, a full URL. */
+    @GET
+    Call<BuyerPoint.Envelope> pointsPage(@Url String next);
 
     @POST("User/updateProfil")
     Call<AccountResponses.UpdateProfile> updateProfile(@Body Map<String, Object> body);

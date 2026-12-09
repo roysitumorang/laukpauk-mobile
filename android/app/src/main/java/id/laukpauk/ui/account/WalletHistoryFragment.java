@@ -47,7 +47,8 @@ public class WalletHistoryFragment extends Fragment {
         int initial = 0;
         if (arg != null) {
             String lc = arg.toLowerCase(Locale.ROOT);
-            initial = lc.equals("referral") ? 1 : lc.equals("potongantransaksi") ? 2 : 0;
+            // referral points are in the points history now: a referral link opens all
+            initial = lc.equals("potongantransaksi") ? 1 : 0;
         }
         final int initialType = initial;
         viewModel = new ViewModelProvider(this,
@@ -57,8 +58,7 @@ public class WalletHistoryFragment extends Fragment {
         binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.list.setAdapter(adapter);
 
-        int[] labels = {R.string.account_wallet_tab_all, R.string.account_wallet_tab_referral,
-                R.string.account_wallet_tab_deduction};
+        int[] labels = {R.string.account_wallet_tab_all, R.string.account_wallet_tab_deduction};
         for (int label : labels) {
             binding.tabs.addTab(binding.tabs.newTab().setText(getString(label)));
         }

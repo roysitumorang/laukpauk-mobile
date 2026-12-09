@@ -47,7 +47,7 @@ public class CreateTransactionTest {
         assertEquals("Titip satpam", body.get("buyer_note"));
         assertEquals("address-1", body.get("delivery_address_id"));
         assertEquals("2026-11-26T07:00:00+07:00", body.get("delivery_datetime"));
-        assertEquals(false, body.get("reward_points_discounted"));
+        assertEquals(false, body.get("points_discounted"));
         assertEquals("voucher-1", body.get("voucher_id"));
         assertEquals(true, body.get("wallet_discounted"));
         assertEquals(10000L, body.get("wallet_amount"));
@@ -62,11 +62,11 @@ public class CreateTransactionTest {
     @Test
     public void pointsLeaveTheVoucherOutAndNoWalletIsNotDiscounted() {
         PaymentRepository.Order o = order();
-        o.rewardPointsDiscounted = true;
+        o.pointsDiscounted = true;
         o.walletAmount = 0;
         o.paymentChannelId = null;
         Map<String, Object> body = PaymentRepository.transactionBody(o);
-        assertEquals(true, body.get("reward_points_discounted"));
+        assertEquals(true, body.get("points_discounted"));
         assertFalse(body.containsKey("voucher_id"));
         assertEquals(false, body.get("wallet_discounted"));
         assertFalse(body.containsKey("payment_channel_id"));
