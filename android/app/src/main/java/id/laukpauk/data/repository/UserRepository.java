@@ -10,7 +10,7 @@ import java.util.List;
 import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.account.AccountResponses;
 import id.laukpauk.data.model.account.WalletRecords;
-import id.laukpauk.data.model.account.PointRecords;
+import id.laukpauk.data.model.account.BuyerPoint;
 import id.laukpauk.data.model.account.UserDetail;
 import id.laukpauk.data.remote.UserApi;
 
@@ -18,7 +18,6 @@ import id.laukpauk.data.remote.UserApi;
 public class UserRepository extends BaseRepository {
 
     public static final String WALLET_ALL = null;
-    public static final String WALLET_REFERRAL = "referral";
     public static final String WALLET_TRANSACTION_DEDUCTION = "potongantransaksi";
 
     private final UserApi api;
@@ -61,25 +60,51 @@ public class UserRepository extends BaseRepository {
         return live;
     }
 
-    /** The buyer's points: {@code reward_points} of {@code GET buyer/users/me}. */
+    /** The buyer's points: {@code points} of {@code GET buyer/users/me}. */
     public LiveData<Resource<Long>> getPoint() {
         return load(api.me(), (AccountResponses.Me body) -> {
             UserDetail user = me(body);
-            return user == null ? 0L : user.rewardPointsOrZero();
+            return user == null ? 0L : user.pointsOrZero();
         });
     }
 
-    /** {@code jenis}: WALLET_ALL (null), WALLET_REFERRAL or WALLET_TRANSACTION_DEDUCTION. */
+    /** {@code jenis}: WALLET_ALL (null) or WALLET_TRANSACTION_DEDUCTION. */
     public LiveData<Resource<List<WalletRecords>>> getWalletRecords(@Nullable String type) {
         return load(api.getWalletRecords(type),
                 (AccountResponses.WalletRecordList body) ->
                         body == null || body.walletRecords == null ? new ArrayList<WalletRecords>() : body.walletRecords);
     }
 
-    public LiveData<Resource<List<PointRecords>>> getPointRecords() {
-        return load(api.getPointRecords(),
-                (AccountResponses.PointRecordList body) ->
-                        body == null || body.pointRecords == null ? new ArrayList<PointRecords>() : body.pointRecords);
+    /**
+     * The buyer's points history ({@code GET buyer/points}), every page, newest first; {@code pointType} filters it
+     * ({@link BuyerPoint#TYPE_REFERRAL}, {@link BuyerPoint#TYPE_SHOPPING}), null = all.
+     */
+    public LiveData<Resource<List<BuyerPoint>>> getPoints(@Nullable Integer pointType) {
+        MutableLiveData<Resource<List<BuyerPoint>>> live = new MutableLiveData<>(Resource.loading());
+        enqueue(api.points(100, pointType), body -> body, r -> pointsPage(r, new ArrayList<>(), live));
+        return live;
+    }
+
+    private void pointsPage(Resource<BuyerPoint.Envelope> r, List<BuyerPoint> all,
+                            MutableLiveData<Resource<List<BuyerPoint>>> live) {
+        if (!r.isSuccess()) {
+            live.setValue(Resource.error(r.message, r.code));
+            return;
+        }
+        BuyerPoint.Page page = r.data == null ? null : r.data.data;
+        if (page != null && page.rows != null) {
+            for (BuyerPoint p : page.rows) {
+                if (p != null) {
+                    all.add(p);
+                }
+            }
+        }
+        String next = page == null || page.links == null ? null : page.links.next;
+        if (next == null || next.trim().isEmpty() || page.rows == null || page.rows.isEmpty()) {
+            live.setValue(Resource.success(all));
+            return;
+        }
+        enqueue(api.pointsPage(next), body -> body, n -> pointsPage(n, all, live));
     }
 
     /** POST User/updateProfil; true when the server saved the changes. */

@@ -372,7 +372,7 @@ public class CheckoutViewModel extends ViewModel {
         o.buyerNote = note;
         o.deliveryAddressId = init.deliveryAddressId;
         o.deliveryDatetime = j.deliveryTime;
-        o.rewardPointsDiscounted = pointUsed;
+        o.pointsDiscounted = pointUsed;
         o.voucherId = usedVoucher != null && init.voucherEnabled ? usedVoucher.id : null;
         o.promotionId = promotion != null ? promotion.id : null;
         o.walletAmount = init.myWalletTotal;

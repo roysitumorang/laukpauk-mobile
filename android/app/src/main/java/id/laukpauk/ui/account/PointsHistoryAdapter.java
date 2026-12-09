@@ -10,25 +10,24 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import id.laukpauk.R;
-import id.laukpauk.data.model.account.PointRecords;
+import id.laukpauk.data.model.account.BuyerPoint;
 import id.laukpauk.databinding.ItemAccountPointsHistoryBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
 
-/** One row of the points history. */
-public class PointsHistoryAdapter extends ListAdapter<PointRecords, PointsHistoryAdapter.Holder> {
+/** One row of the points history ({@code GET buyer/points}): its description, transaction and points. */
+public class PointsHistoryAdapter extends ListAdapter<BuyerPoint, PointsHistoryAdapter.Holder> {
 
     public PointsHistoryAdapter() {
-        super(new DiffUtil.ItemCallback<PointRecords>() {
+        super(new DiffUtil.ItemCallback<BuyerPoint>() {
             @Override
-            public boolean areItemsTheSame(@NonNull PointRecords a, @NonNull PointRecords b) {
-                return a == b;
+            public boolean areItemsTheSame(@NonNull BuyerPoint a, @NonNull BuyerPoint b) {
+                return safe(a.id).equals(safe(b.id));
             }
 
             @Override
-            public boolean areContentsTheSame(@NonNull PointRecords a, @NonNull PointRecords b) {
-                return a.value == b.value && safe(a.remarks).equals(safe(b.remarks))
-                        && safe(a.createdFrom).equals(safe(b.createdFrom));
+            public boolean areContentsTheSame(@NonNull BuyerPoint a, @NonNull BuyerPoint b) {
+                return a.amount == b.amount && safe(a.description).equals(safe(b.description));
             }
         });
     }
@@ -45,17 +44,13 @@ public class PointsHistoryAdapter extends ListAdapter<PointRecords, PointsHistor
 
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
-        PointRecords item = getItem(position);
+        BuyerPoint item = getItem(position);
         ItemAccountPointsHistoryBinding b = holder.binding;
         Images.asset(b.icon, "poin.png");
-        String remarks = safe(item.remarks);
-        if (PointRecords.CREATED_FROM_TRANSACTION.equals(item.createdFrom)) {
-            remarks = "Transaksi " + remarks;
-        }
-        b.value.setText(Currency.formatRupiah(item.value, 0));
+        b.value.setText(Currency.formatRupiah(item.amount, 0));
         b.value.setTextColor(ContextCompat.getColor(b.getRoot().getContext(),
-                item.value >= 0 ? R.color.text_success : R.color.text_danger));
-        b.remarks.setText(remarks);
+                item.amount >= 0 ? R.color.text_success : R.color.text_danger));
+        b.remarks.setText(safe(item.description));
     }
 
     static final class Holder extends RecyclerView.ViewHolder {

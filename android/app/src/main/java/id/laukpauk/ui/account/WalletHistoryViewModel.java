@@ -51,8 +51,7 @@ public class WalletHistoryViewModel extends ViewModel {
             history.removeSource(source);
         }
         Integer j = type.getValue();
-        String param = j == null ? null : j == 1 ? UserRepository.WALLET_REFERRAL
-                : j == 2 ? UserRepository.WALLET_TRANSACTION_DEDUCTION : UserRepository.WALLET_ALL;
+        String param = j != null && j == 1 ? UserRepository.WALLET_TRANSACTION_DEDUCTION : UserRepository.WALLET_ALL;
         source = repository.getWalletRecords(param);
         history.addSource(source, history::setValue);
     }

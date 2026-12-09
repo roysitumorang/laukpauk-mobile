@@ -13,8 +13,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import java.util.List;
 
+import com.google.android.material.tabs.TabLayout;
+
 import id.laukpauk.R;
-import id.laukpauk.data.model.account.PointRecords;
+import id.laukpauk.data.model.account.BuyerPoint;
 import id.laukpauk.databinding.FragmentPointsHistoryBinding;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
@@ -46,6 +48,31 @@ public class PointsHistoryFragment extends Fragment {
         PointsHistoryAdapter adapter = new PointsHistoryAdapter();
         binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.list.setAdapter(adapter);
+
+        int[] labels = {R.string.account_wallet_tab_all, R.string.account_wallet_tab_referral,
+                R.string.account_points_tab_shopping};
+        for (int label : labels) {
+            binding.tabs.addTab(binding.tabs.newTab().setText(getString(label)));
+        }
+        TabLayout.Tab selected = binding.tabs.getTabAt(viewModel.getTab().getValue() == null ? 0
+                : viewModel.getTab().getValue());
+        if (selected != null) {
+            selected.select();
+        }
+        binding.tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                viewModel.selectTab(tab.getPosition());
+            }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+            }
+        });
         binding.refresh.setOnRefreshListener(viewModel::load);
         started = false;
         AuthGate.require(this, () -> start(adapter));
@@ -62,9 +89,12 @@ public class PointsHistoryFragment extends Fragment {
             }
             boolean loading = res.isLoading();
             binding.progress.setVisibility(loading && !binding.refresh.isRefreshing() ? View.VISIBLE : View.GONE);
-            if (!loading) {
+            if (loading) {
+                adapter.submitList(null);
+                binding.empty.setVisibility(View.GONE);
+            } else {
                 binding.refresh.setRefreshing(false);
-                List<PointRecords> items = res.data;
+                List<BuyerPoint> items = res.data;
                 adapter.submitList(items);
                 boolean empty = items == null || items.isEmpty();
                 binding.empty.setVisibility(empty ? View.VISIBLE : View.GONE);

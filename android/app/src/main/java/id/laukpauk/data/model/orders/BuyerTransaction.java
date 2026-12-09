@@ -36,8 +36,8 @@ public class BuyerTransaction {
     @Nullable public Integer voucherType;
     @Json(name = "voucher_discount")
     public long voucherDiscount;
-    @Json(name = "reward_points_discount")
-    public long rewardPointsDiscount;
+    @Json(name = "points_discount")
+    public long pointsDiscount;
     @Json(name = "wallet_discount")
     public long walletDiscount;
     @Json(name = "delivery_estimated_cost")
