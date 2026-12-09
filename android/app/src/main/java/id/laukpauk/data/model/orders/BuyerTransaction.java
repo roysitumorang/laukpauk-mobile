@@ -75,6 +75,8 @@ public class BuyerTransaction {
     @Nullable public String createdAt;
     @Json(name = "cancellation_reason")
     @Nullable public String cancellationReason;
+    /** The buyer's complaint when confirming the order arrived; null without one. */
+    @Nullable public String complaint;
     /** The amount after the seller's revisions (out-of-stock lines, changed quantities). */
     @Json(name = "revised_payment_amount")
     public long revisedPaymentAmount;

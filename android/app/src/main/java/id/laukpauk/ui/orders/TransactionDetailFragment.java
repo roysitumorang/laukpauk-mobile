@@ -120,7 +120,7 @@ public class TransactionDetailFragment extends Fragment {
         binding.progressGroup.setVisibility(cancelled ? View.GONE : View.VISIBLE);
         binding.steps.setup(OrderUi.step(t.status), 39f, 15f, false);
         binding.btnOrderAgain.setVisibility(t.status == BuyerTransaction.STATUS_COMPLETED ? View.VISIBLE : View.GONE);
-        binding.btnReceived.setVisibility(t.status == BuyerTransaction.STATUS_SHIPPED ? View.VISIBLE : View.GONE);
+        binding.btnReceived.setVisibility(OrderUi.canConfirmReceived(t) ? View.VISIBLE : View.GONE);
         binding.statusText.setText(getString(R.string.orders_status_format,
                 OrderUi.statusLabel(requireContext(), t.displayStatus()).toUpperCase()));
         binding.noteBox.setVisibility(t.status == BuyerTransaction.STATUS_SHIPPED ? View.VISIBLE : View.GONE);
@@ -134,6 +134,10 @@ public class TransactionDetailFragment extends Fragment {
         String note = OrderUi.nz(t.buyerNote);
         binding.noteGroup.setVisibility(note.isEmpty() ? View.GONE : View.VISIBLE);
         binding.note.setText(note);
+
+        String complaint = OrderUi.nz(t.complaint);
+        binding.complaintBox.setVisibility(complaint.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.complaint.setText(complaint);
 
         binding.reasonBox.setVisibility(cancelled ? View.VISIBLE : View.GONE);
         String reason = OrderUi.nz(t.cancellationReason);
@@ -221,8 +225,8 @@ public class TransactionDetailFragment extends Fragment {
         }
     }
 
-    private void onReceived() {
-        viewModel.orderReceived(result -> {
+    private void onReceived(String complaint) {
+        viewModel.orderReceived(complaint, result -> {
             if (!isAdded()) {
                 return;
             }
@@ -230,7 +234,8 @@ public class TransactionDetailFragment extends Fragment {
             if (ok) {
                 viewModel.load();
             }
-            Messages.snack(this, getString(ok ? R.string.orders_received_success : R.string.orders_received_failed));
+            Messages.snack(this, getString(!ok ? R.string.orders_received_failed
+                    : complaint.isEmpty() ? R.string.orders_received_success : R.string.orders_complaint_sent));
         });
     }
 

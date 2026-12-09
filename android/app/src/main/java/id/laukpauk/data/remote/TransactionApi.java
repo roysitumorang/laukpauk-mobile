@@ -10,6 +10,7 @@ import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
 import retrofit2.http.POST;
+import retrofit2.http.PUT;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
 import retrofit2.http.Url;
@@ -35,9 +36,12 @@ public interface TransactionApi {
     @GET("buyer/transactions/{id}")
     Call<BuyerTransactionResponses.One> buyerTransaction(@Path("id") String id);
 
-    /** POST without a body. */
-    @POST("Transaksi/pesananDiterima/{id}")
-    Call<TransactionResponses.OrderReceived> orderReceived(@Path("id") String id);
+    /**
+     * Confirms a shipped transaction arrived, once: {@code complaint} empty for a plain receipt (sub-status received),
+     * else the complaint (sub-status complained). 404 when it is not shipped or was already confirmed.
+     */
+    @PUT("buyer/transactions/{id}/receive")
+    Call<BuyerTransactionResponses.One> receive(@Path("id") String id, @Body Map<String, Object> body);
 
     @POST("Transaksi/belanjaUlang/{id}")
     Call<TransactionResponses.Reorder> reorder(@Path("id") String id, @Body Map<String, Object> body);
