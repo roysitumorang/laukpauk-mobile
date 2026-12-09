@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Login.dart: logo, phone + password pills, Login button, links; an overlay while the session loads. When the backend
-     asks for a WhatsApp code too, the credentials hide and the code boxes show. -->
+     asks for a WhatsApp code too, the credentials hide and the code to send from the account's WhatsApp shows. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@color/nearly_white">
@@ -51,33 +51,16 @@
     android:gravity="center" android:orientation="vertical" android:visibility="gone">
 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
     android:text="@string/auth_login_otp_title" android:textColor="@color/dark_text" android:textSize="18sp" android:textStyle="bold" />
-<TextView android:id="@+id/otpNote" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp"
-    android:gravity="center" android:textColor="@color/dark_text" android:textSize="14sp" />
-<Space android:layout_width="match_parent" android:layout_height="20dp" />
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-    <EditText android:id="@+id/code1" style="@style/Widget.Auth.CodeBox" android:autofillHints="smsOTPCode" android:importantForAutofill="yes"
-        android:contentDescription="@string/auth_unlock_digit_1" />
-    <EditText android:id="@+id/code2" style="@style/Widget.Auth.CodeBox"
-        android:contentDescription="@string/auth_unlock_digit_2" />
-    <EditText android:id="@+id/code3" style="@style/Widget.Auth.CodeBox"
-        android:contentDescription="@string/auth_unlock_digit_3" />
-    <EditText android:id="@+id/code4" style="@style/Widget.Auth.CodeBox"
-        android:contentDescription="@string/auth_unlock_digit_4" />
-    <EditText android:id="@+id/code5" style="@style/Widget.Auth.CodeBox"
-        android:contentDescription="@string/auth_unlock_digit_5" />
-    <EditText android:id="@+id/code6" style="@style/Widget.Auth.CodeBox"
-        android:contentDescription="@string/auth_unlock_digit_6" />
-</LinearLayout>
-<Space android:layout_width="match_parent" android:layout_height="20dp" />
-<FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
-    <com.google.android.material.button.MaterialButton android:id="@+id/otpButton" style="@style/Widget.Auth.Button"
-        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/auth_login" />
-    <ProgressBar android:id="@+id/otpSpinner" android:layout_width="20dp" android:layout_height="20dp"
+<Space android:layout_width="match_parent" android:layout_height="16dp" />
+<include android:id="@+id/whatsappCode" layout="@layout/view_whatsapp_code" />
+<FrameLayout android:id="@+id/newOtp" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:visibility="gone">
+    <com.google.android.material.button.MaterialButton android:id="@+id/newOtpButton" style="@style/Widget.Auth.Button"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/whatsapp_code_request_new" />
+    <ProgressBar android:id="@+id/newOtpSpinner" android:layout_width="20dp" android:layout_height="20dp"
         android:layout_gravity="center" android:indeterminateTint="@android:color/white" android:visibility="gone" />
 </FrameLayout>
 <Space android:layout_width="match_parent" android:layout_height="20dp" />
-<TextView android:id="@+id/resendOtp" style="@style/Widget.Auth.Link" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-<Space android:layout_width="match_parent" android:layout_height="10dp" />
 <TextView android:id="@+id/changeAccount" style="@style/Widget.Auth.Link" android:layout_width="wrap_content" android:layout_height="wrap_content"
     android:text="@string/auth_login_otp_change" />
 </LinearLayout>

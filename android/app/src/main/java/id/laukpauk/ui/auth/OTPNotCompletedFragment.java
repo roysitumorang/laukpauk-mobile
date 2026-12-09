@@ -30,7 +30,6 @@ public class OTPNotCompletedFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         Images.asset(binding.emptyImage, "empty.png");
         binding.verificationButton.setOnClickListener(v -> AuthFlow.replaceWith(this, R.id.registrationOtpFragment));
-        binding.resendButton.setOnClickListener(v -> AuthFlow.replaceWith(this, R.id.resendOtpFragment));
         binding.homeButton.setOnClickListener(v -> AuthFlow.goHome(this));
     }
 

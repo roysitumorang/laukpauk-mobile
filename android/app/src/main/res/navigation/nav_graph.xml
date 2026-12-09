@@ -25,11 +25,6 @@
         android:name="id.laukpauk.ui.auth.LoginFragment">
     </fragment>
 
-    <fragment
-        android:id="@+id/resetPasswordFragment"
-        android:name="id.laukpauk.ui.auth.ResetPasswordFragment">
-        <argument android:name="login" app:argType="string" android:defaultValue="" />
-    </fragment>
 
     <fragment
         android:id="@+id/unlockFragment"
@@ -47,20 +42,12 @@
         android:name="id.laukpauk.ui.auth.RegistrationOtpFragment">
     </fragment>
 
-    <fragment
-        android:id="@+id/userVerificationOtpFragment"
-        android:name="id.laukpauk.ui.auth.UserVerificationOtpFragment">
-    </fragment>
 
     <fragment
         android:id="@+id/oTPNotCompletedFragment"
         android:name="id.laukpauk.ui.auth.OTPNotCompletedFragment">
     </fragment>
 
-    <fragment
-        android:id="@+id/resendOtpFragment"
-        android:name="id.laukpauk.ui.auth.ResendOtpFragment">
-    </fragment>
 
     <fragment
         android:id="@+id/forgotPasswordFragment"

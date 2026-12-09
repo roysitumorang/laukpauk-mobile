@@ -49,21 +49,6 @@
         <item name="android:textSize">13sp</item>
     </style>
 
-    <!-- One digit of a code input (CodeBoxes): six share a row -->
-    <style name="Widget.Auth.CodeBox" parent="">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">52dp</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:layout_marginStart">4dp</item>
-        <item name="android:layout_marginEnd">4dp</item>
-        <item name="android:background">@drawable/bg_code_box</item>
-        <item name="android:gravity">center</item>
-        <item name="android:inputType">number</item>
-        <item name="android:singleLine">true</item>
-        <item name="android:textColor">@color/dark_text</item>
-        <item name="android:textSize">22sp</item>
-        <item name="android:importantForAutofill">no</item>
-    </style>
 
     <style name="Widget.Auth.Link" parent="">
         <item name="android:layout_width">wrap_content</item>
