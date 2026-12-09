@@ -56,7 +56,7 @@ public class PromoFragment extends Fragment {
 
             @Override
             public void onBuy(id.laukpauk.data.model.promo.PromoProduct item) {
-                ProductActions.buy(PromoFragment.this, item.productId, item.productName, item.idPromo);
+                ProductActions.buy(PromoFragment.this, item.productId, item.productName);
             }
         });
         binding.list.setLayoutManager(new GridLayoutManager(requireContext(), 3));

@@ -28,21 +28,4 @@ public interface ProductApi {
     /** A next page: {@code data.next} of the previous page, a full URL. */
     @GET
     Call<ProductResponses.BuyerProducts> buyerProductsPage(@Url String next);
-
-    @GET("Produk/detailProduk")
-    Call<ProductResponses.Detail> productDetail(@Query("idProduk") String productId);
-
-    @GET("Produk/getLowestPriceOfThisProduct/{idProduk}")
-    Call<ProductResponses.LowestPriceResponse> getLowestPrice(@Path("idProduk") String productId);
-
-    @GET("Produk/getHargaProduk")
-    Call<ProductResponses.PriceList> getProductPrice(@Query("idProduk") String productId);
-
-    @GET("Produk/getProdukLainnya")
-    Call<ProductResponses.OthersList> getOtherProducts(@Query("idProduk") String productId);
-
-    @GET("Produk/isThisProductInCA")
-    Call<ProductResponses.InCa> isThisProductInCA(@Query("idProduk") String productId,
-                                                 @Query("latitude") String latitude,
-                                                 @Query("longitude") String longitude);
 }

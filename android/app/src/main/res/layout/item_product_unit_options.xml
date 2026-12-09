@@ -77,14 +77,4 @@
             android:importantForAccessibility="no"
             android:src="@drawable/ic_arrow_drop_down" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/exactPrice"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:text="@string/product_exact_price"
-        android:textColor="@color/product_black87"
-        android:textSize="11sp"
-        android:visibility="gone" />
 </LinearLayout>

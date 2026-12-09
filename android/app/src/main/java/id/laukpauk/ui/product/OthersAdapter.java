@@ -11,36 +11,34 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import id.laukpauk.R;
-import id.laukpauk.data.model.product.Others;
+import id.laukpauk.data.model.product.BuyerProduct;
 import id.laukpauk.databinding.ItemProductOthersBinding;
 import id.laukpauk.ui.common.Images;
 
-/** "Produk Lainnya" / "Paket Lainnya" horizontal tiles (legacy OthersList). */
-public class OthersAdapter extends ListAdapter<Others, OthersAdapter.Holder> {
+/** "Produk Lainnya" horizontal tiles: {@code other_products} of {@code GET buyer/products/:id}. */
+public class OthersAdapter extends ListAdapter<BuyerProduct, OthersAdapter.Holder> {
 
     public interface Listener {
-        void onOpen(Others item);
+        void onOpen(BuyerProduct item);
     }
 
-    private final String uploadFolder;
     private final boolean withBorder;
     private final float nameSizeSp;
     private final int gapDp;
     private final Listener listener;
 
-    public OthersAdapter(String uploadFolder, boolean withBorder, float nameSizeSp, int gapDp, Listener listener) {
-        super(new DiffUtil.ItemCallback<Others>() {
+    public OthersAdapter(boolean withBorder, float nameSizeSp, int gapDp, Listener listener) {
+        super(new DiffUtil.ItemCallback<BuyerProduct>() {
             @Override
-            public boolean areItemsTheSame(@NonNull Others a, @NonNull Others b) {
+            public boolean areItemsTheSame(@NonNull BuyerProduct a, @NonNull BuyerProduct b) {
                 return TextUtils.equals(a.id, b.id);
             }
 
             @Override
-            public boolean areContentsTheSame(@NonNull Others a, @NonNull Others b) {
+            public boolean areContentsTheSame(@NonNull BuyerProduct a, @NonNull BuyerProduct b) {
                 return TextUtils.equals(a.name, b.name) && TextUtils.equals(a.photo, b.photo);
             }
         });
-        this.uploadFolder = uploadFolder;
         this.withBorder = withBorder;
         this.nameSizeSp = nameSizeSp;
         this.gapDp = gapDp;
@@ -73,8 +71,8 @@ public class OthersAdapter extends ListAdapter<Others, OthersAdapter.Holder> {
             }
         }
 
-        void bind(Others item) {
-            Images.url(b.image, Images.server(uploadFolder + "/compress", item.photo == null ? "" : item.photo));
+        void bind(BuyerProduct item) {
+            Images.url(b.image, Images.product(item.photo));
             b.name.setText(item.name);
             b.card.setOnClickListener(v -> listener.onOpen(item));
         }
