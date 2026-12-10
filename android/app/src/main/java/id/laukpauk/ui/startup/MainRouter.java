@@ -149,12 +149,9 @@ public final class MainRouter {
                 break;
 
             case "/promo": {
-                // idPromoItem from a push notification, else 'promo' from a banner
-                String idPromoItem = Json.strOrNull(a, "idPromoItem");
-                if (idPromoItem == null) {
-                    idPromoItem = Json.strOrNull(a, "promo");
-                }
-                b.putString("idPromoItem", idPromoItem == null ? "" : idPromoItem);
+                // a product promotion: 'promo' from a banner (its first item)
+                String promotionId = Json.strOrNull(a, "promo");
+                b.putString(id.laukpauk.ui.promo.DetailPromoItemFragment.ARG_PROMOTION_ID, promotionId == null ? "" : promotionId);
                 nav.navigate(R.id.detailPromoItemFragment, b);
                 break;
             }

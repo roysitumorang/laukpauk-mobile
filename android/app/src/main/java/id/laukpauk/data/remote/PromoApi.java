@@ -1,20 +1,18 @@
 package id.laukpauk.data.remote;
 
-import id.laukpauk.data.model.promo.PromoResponses;
+import id.laukpauk.data.model.promotion.BuyerPromotionResponses;
 import retrofit2.Call;
 import retrofit2.http.GET;
 import retrofit2.http.Path;
-import retrofit2.http.Query;
 
-/** Promo endpoints (JSON; ApiClient adds the auth and version headers). */
+/** The Promo tab: product promotions (JSON; ApiClient adds the auth and version headers). */
 public interface PromoApi {
 
-    @GET("Promo/getPromoAroundOfThisLatLong")
-    Call<PromoResponses.PromoProductList> getPromoAroundOfThisLatLong(
-            @Query("latitude") String latitude,
-            @Query("longitude") String longitude,
-            @Query("jadwalDeliveryCode") String deliveryScheduleCode);
+    /** The product promotions running now, each with its items that still have units. */
+    @GET("buyer/promotions")
+    Call<BuyerPromotionResponses.Many> promotions();
 
-    @GET("Promo/getPromoItem/{idPromoItem}")
-    Call<PromoResponses.Detail> getPromoItem(@Path("idPromoItem") String idPromoItem, @Query("select") String select);
+    /** One product promotion with its items. */
+    @GET("buyer/promotions/{id}")
+    Call<BuyerPromotionResponses.One> promotion(@Path("id") String id);
 }
