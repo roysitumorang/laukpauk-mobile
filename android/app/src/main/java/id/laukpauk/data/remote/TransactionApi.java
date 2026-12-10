@@ -5,6 +5,7 @@ import java.util.Map;
 import androidx.annotation.Nullable;
 
 import id.laukpauk.data.model.orders.BuyerTransactionResponses;
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
@@ -33,6 +34,10 @@ public interface TransactionApi {
     /** One of the buyer's transactions with its items; 404 when it is not the buyer's. */
     @GET("buyer/transactions/{id}")
     Call<BuyerTransactionResponses.One> buyerTransaction(@Path("id") String id);
+
+    /** The invoice of one of the buyer's transactions: an HTML page; 404 when it is not the buyer's. */
+    @GET("buyer/transactions/{id}/invoice")
+    Call<ResponseBody> invoice(@Path("id") String id);
 
     /**
      * Confirms a shipped transaction arrived, once: {@code complaint} empty for a plain receipt (sub-status received),
