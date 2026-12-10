@@ -10,22 +10,18 @@ import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.orders.BuyerTransactionResponses;
 import id.laukpauk.data.model.orders.BuyerTransaction;
 import id.laukpauk.data.Paged;
-import id.laukpauk.data.model.delivery.DeliverySelection;
-import id.laukpauk.data.model.orders.TransactionResponses;
 import id.laukpauk.data.remote.TransactionApi;
 
 /**
- * The buyer's transactions: {@code GET buyer/transactions} (list, detail), receiving one, and the legacy "belanja ulang".
+ * The buyer's transactions: {@code GET buyer/transactions} (list, detail) and receiving one.
  */
 public class TransactionRepository extends BaseRepository {
 
     private final TransactionApi api;
-    private final DeliveryRepository delivery;
 
-    public TransactionRepository(RepositoryDeps deps, DeliveryRepository delivery) {
+    public TransactionRepository(RepositoryDeps deps) {
         super(deps);
         this.api = api(TransactionApi.class);
-        this.delivery = delivery;
     }
 
     /** Rows per page of {@code GET buyer/transactions}. */
@@ -75,14 +71,5 @@ public class TransactionRepository extends BaseRepository {
     public void orderReceived(String transactionId, String complaint, ResultCallback<Boolean> callback) {
         enqueue(api.receive(transactionId, body("complaint", complaint == null ? "" : complaint.trim())),
                 (BuyerTransactionResponses.One body) -> body != null && body.data != null, callback);
-    }
-
-    /** Legacy TransaksiModel.reorder: re-adds a rejected transaction; the saved schedule is sent when one is chosen. */
-    public void reorder(String transactionId, ResultCallback<TransactionResponses.Reorder> callback) {
-        DeliverySelection selection = delivery.current();
-        String code = selection.deliveryScheduleCode;
-        String day = code == null ? null : selection.dayDelivery != null ? selection.dayDelivery : "Hari Pengantaran";
-        enqueue(api.reorder(transactionId, body("dayDelivery", day, "jadwalDeliveryCode", code, "cartCode",
-                session.getCartCode())), body -> body, callback);
     }
 }

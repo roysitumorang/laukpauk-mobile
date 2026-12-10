@@ -48,7 +48,7 @@
     <string name="orders_status_8">Dibatalkan</string>
     <string name="orders_time_format">EEEE, d MMMM yyyy</string>
     <string name="orders_revised_total">Total Setelah Revisi</string>
-    <string name="orders_refund">Dana Dikembalikan</string>
+    <string name="orders_revision_refund">Selisih Revisi ke Dompet</string>
     <string name="orders_virtual_account">No. Virtual Account</string>
     <string name="orders_pay_before">Bayar Sebelum</string>
     <string name="orders_item_name_format">%1$s (%2$d %3$s)</string>
@@ -67,10 +67,11 @@
     <string name="orders_additional_note">Catatan Tambahan</string>
     <string name="orders_reason_cancellation">Alasan Pembatalan</string>
     <string name="orders_without_description">Tanpa Keterangan</string>
-    <string name="orders_fund_refund_format">Pengembalian Dana (%1$s)</string>
+    <string name="orders_wallet_refund_format">Dana dikembalikan ke dompet: %1$s</string>
+    <string name="orders_points_refund_format">Poin dikembalikan: %1$s</string>
+    <string name="orders_refund_history_hint">Lihat rinciannya di Histori Dompet dan Histori Poin.</string>
     <string name="orders_shipping_fee_refund_format">Ongkos Kirim %1$s</string>
     <string name="orders_shopping_refund_format">Uang Belanja %1$s</string>
-    <string name="orders_reorder">Belanja Ulang</string>
     <string name="orders_shipping_address">Alamat Pengantaran</string>
     <string name="orders_address_detail">Alamat Detail Pengantaran</string>
     <string name="orders_delivery_schedule">Jadwal Delivery</string>
@@ -89,9 +90,6 @@
     <string name="orders_owner_placeholder"> -- Nama Pemilik --</string>
 
     <string name="orders_ok">OK</string>
-    <string name="orders_reorder_success">Berhasil belanja ulang!</string>
-    <string name="orders_reorder_failed">Gagal belanja ulang!</string>
-    <string name="orders_try_again">Coba Lagi!</string>
 
     <!-- Daftar belanjaan / gift -->
     <string name="orders_shopping_list">Daftar Belanjaan</string>

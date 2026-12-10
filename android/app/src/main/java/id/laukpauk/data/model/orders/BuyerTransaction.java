@@ -80,12 +80,23 @@ public class BuyerTransaction {
     /** The amount after the seller's revisions (out-of-stock lines, changed quantities). */
     @Json(name = "revised_payment_amount")
     public long revisedPaymentAmount;
-    @Json(name = "refund_amount")
-    public long refundAmount;
+    /** What the seller's revisions took off the payment, credited to the wallet when the order completes. */
+    @Json(name = "revision_refund")
+    public long revisionRefund;
+    /** What a cancellation gave back, from the order's own wallet and points history rows; 0 otherwise. */
+    @Json(name = "cancellation_refund")
+    public long cancellationRefund;
+    @Json(name = "points_refund")
+    public long pointsRefund;
     @Nullable public List<BuyerTransactionItem> items;
 
     public boolean isCancelled() {
         return status == STATUS_CANCELLED;
+    }
+
+    /** "Pesan Lagi" (Repeat Order: its items into the cart) for a completed or cancelled order. */
+    public boolean canOrderAgain() {
+        return status == STATUS_COMPLETED || status == STATUS_CANCELLED;
     }
 
     /** The status to show: the sub-status when it says more (a cancellation request, a receipt, a complaint). */

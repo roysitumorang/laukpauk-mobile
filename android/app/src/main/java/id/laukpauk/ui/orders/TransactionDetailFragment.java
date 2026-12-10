@@ -13,7 +13,6 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import id.laukpauk.R;
 import id.laukpauk.data.Resource;
@@ -36,7 +35,6 @@ public class TransactionDetailFragment extends Fragment {
     private TransactionItemViewModel itemsViewModel;
     private String transactionId;
     private BuyerTransaction current;
-    private boolean awaitingDelivery;
 
     @Nullable
     @Override
@@ -52,7 +50,7 @@ public class TransactionDetailFragment extends Fragment {
         transactionId = requireArguments().getString("idTransaksi", "");
         AppBars.setup(this, binding.appBar, getString(R.string.orders_transaction_detail));
         viewModel = new ViewModelProvider(this, ViewModelFactory.of(() -> new TransactionDetailViewModel(
-                c.transactionRepository, c.deliveryRepository, c.settingRepository, c.cartRepository, transactionId)))
+                c.transactionRepository, c.settingRepository, transactionId)))
                 .get(TransactionDetailViewModel.class);
         itemsViewModel = new ViewModelProvider(this, ViewModelFactory.of(
                 () -> new TransactionItemViewModel(c.transactionRepository, transactionId)))
@@ -72,7 +70,6 @@ public class TransactionDetailFragment extends Fragment {
             NavHostFragment.findNavController(this).navigate(R.id.repeatOrderFragment, args);
         });
         binding.btnReceived.setOnClickListener(v -> OrderUi.confirmReceived(this, this::onReceived));
-        binding.btnReorder.setOnClickListener(v -> onReorder());
 
         viewModel.getDetail().observe(getViewLifecycleOwner(), this::onDetail);
         viewModel.getBankAccount().observe(getViewLifecycleOwner(), r -> {
@@ -101,16 +98,18 @@ public class TransactionDetailFragment extends Fragment {
         renderStatus(current);
         renderBreakdown(current);
         itemsViewModel.show(current);
-        awaitingDelivery = current.isCancelled();
-        binding.refundSlot.setVisibility(awaitingDelivery ? View.VISIBLE : View.GONE);
-        // a cancelled order has nothing delivered: the refund box shows straight away
-        binding.refundBox.setVisibility(awaitingDelivery ? View.VISIBLE : View.GONE);
-        if (awaitingDelivery) {
-            binding.refundTitle.setText(getString(R.string.orders_fund_refund_format,
-                    Currency.formatRupiah(current.refundAmount, 0)));
-            // the backend gives one refund amount, without the delivery / shopping split
-            binding.shippingFeeRefund.setVisibility(View.GONE);
-            binding.shoppingRefund.setVisibility(View.GONE);
+        // a cancelled order: what its cancellation gave back to the wallet and points (none for an unpaid order that
+        // used neither)
+        boolean refunded = current.isCancelled() && (current.cancellationRefund > 0 || current.pointsRefund > 0);
+        binding.refundSlot.setVisibility(refunded ? View.VISIBLE : View.GONE);
+        binding.refundBox.setVisibility(refunded ? View.VISIBLE : View.GONE);
+        if (refunded) {
+            binding.walletRefund.setVisibility(current.cancellationRefund > 0 ? View.VISIBLE : View.GONE);
+            binding.walletRefund.setText(getString(R.string.orders_wallet_refund_format,
+                    Currency.formatRupiah(current.cancellationRefund, 0)));
+            binding.pointsRefund.setVisibility(current.pointsRefund > 0 ? View.VISIBLE : View.GONE);
+            binding.pointsRefund.setText(getString(R.string.orders_points_refund_format,
+                    Currency.formatUnit(current.pointsRefund)));
         }
     }
 
@@ -119,7 +118,7 @@ public class TransactionDetailFragment extends Fragment {
 
         binding.progressGroup.setVisibility(cancelled ? View.GONE : View.VISIBLE);
         binding.steps.setup(OrderUi.step(t.status), 39f, 15f, false);
-        binding.btnOrderAgain.setVisibility(t.status == BuyerTransaction.STATUS_COMPLETED ? View.VISIBLE : View.GONE);
+        binding.btnOrderAgain.setVisibility(t.canOrderAgain() ? View.VISIBLE : View.GONE);
         binding.btnReceived.setVisibility(OrderUi.canConfirmReceived(t) ? View.VISIBLE : View.GONE);
         binding.statusText.setText(getString(R.string.orders_status_format,
                 OrderUi.statusLabel(requireContext(), t.displayStatus()).toUpperCase()));
@@ -210,8 +209,8 @@ public class TransactionDetailFragment extends Fragment {
         if (t.revisedPaymentAmount != t.paymentAmount) {
             addRow(R.string.orders_revised_total, Currency.formatRupiah(t.revisedPaymentAmount, 0), true);
         }
-        if (t.refundAmount > 0) {
-            addRow(R.string.orders_refund, Currency.formatRupiah(t.refundAmount, 0), false);
+        if (t.revisionRefund > 0) {
+            addRow(R.string.orders_revision_refund, Currency.formatRupiah(t.revisionRefund, 0), false);
         }
         if (t.status == BuyerTransaction.STATUS_PENDING) {
             String va = OrderUi.nz(t.paymentVirtualAccountNumber);
@@ -236,50 +235,6 @@ public class TransactionDetailFragment extends Fragment {
             }
             Messages.snack(this, getString(!ok ? R.string.orders_received_failed
                     : complaint.isEmpty() ? R.string.orders_received_success : R.string.orders_complaint_sent));
-        });
-    }
-
-    // ------------------------------------------------------------------ belanja ulang (rejected transaction)
-
-    private void setBusy(boolean busy) {
-        if (binding != null) {
-            binding.btnReorder.setEnabled(!busy);
-        }
-    }
-
-    /** Re-adds the rejected transaction to the cart; the delivery address and schedule are asked at checkout. */
-    private void onReorder() {
-        setBusy(true);
-        doReorder();
-    }
-
-    private void doReorder() {
-        viewModel.reorder(result -> {
-            if (!isAdded()) {
-                return;
-            }
-            if (!result.isSuccess() || result.data == null) {
-                setBusy(false);
-                return;
-            }
-            final boolean success = result.data.reorderStatus;
-            String sub = getString(success ? R.string.orders_reorder_success
-                    : R.string.orders_reorder_failed);
-            if (result.data.message != null) {
-                sub = sub + " " + result.data.message;
-            }
-            new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.orders_reorder)
-                    .setMessage(sub)
-                    .setCancelable(false)
-                    .setPositiveButton(success ? R.string.orders_ok : R.string.orders_try_again, (d, w) -> {
-                        setBusy(false);
-                        if (success) {
-                            viewModel.refreshCartCount();
-                            NavHostFragment.findNavController(this).navigate(R.id.cartFragment);
-                        }
-                    })
-                    .show();
         });
     }
 
