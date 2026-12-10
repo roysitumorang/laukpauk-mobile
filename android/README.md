@@ -25,7 +25,7 @@ Prefer Play App Signing with a fresh upload key: the old `laukpauk.keystore` was
 
 | Key | Was in the Flutter app |
 | --- | --- |
-| `API_BASE_URL`, `BASE_URL`, `UPLOAD_GAMBAR_*` | `lib/libraries/ServerPath.dart` (never committed) |
+| `API_BASE_URL`, `BASE_URL` | `lib/libraries/ServerPath.dart` (never committed) |
 | `MAPS_API_KEY` | the Flutter `android/app/src/main/AndroidManifest.xml` (in git history — rotate it) |
 | `FIREBASE_APP_ID`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID`, `FCM_BROADCAST_TOPIC` | new (push notifications moved from OneSignal to FCM, see below) |
 | `XENDIT_PUBLIC_KEY` | the Flutter `android/.../MainActivity.java` (in git history — rotate it) |
