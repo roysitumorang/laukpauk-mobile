@@ -72,4 +72,18 @@ public class TransactionRepository extends BaseRepository {
         enqueue(api.receive(transactionId, body("complaint", complaint == null ? "" : complaint.trim())),
                 (BuyerTransactionResponses.One body) -> body != null && body.data != null, callback);
     }
+
+    /** The invoice page (HTML) of one of the buyer's transactions. */
+    public void invoice(String transactionId, ResultCallback<String> callback) {
+        enqueue(api.invoice(transactionId), body -> {
+            if (body == null) {
+                return "";
+            }
+            try {
+                return body.string();
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e.getMessage(), e);
+            }
+        }, callback);
+    }
 }
