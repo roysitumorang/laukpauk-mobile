@@ -48,8 +48,14 @@
     <string name="orders_time_format">EEEE, d MMMM yyyy</string>
     <string name="orders_revised_total">Total Setelah Revisi</string>
     <string name="orders_revision_refund">Selisih Revisi ke Dompet</string>
-    <string name="orders_virtual_account">No. Virtual Account</string>
-    <string name="orders_pay_before">Bayar Sebelum</string>
+    <string name="payment_code">Kode pembayaran</string>
+    <string name="payment_scan_qr">Pindai kode QRIS ini dengan aplikasi bank atau e-wallet</string>
+    <string name="payment_qr_description">Kode QRIS pembayaran</string>
+    <string name="payment_copy">Salin</string>
+    <string name="payment_copied">Kode pembayaran disalin.</string>
+    <string name="payment_open">Bayar sekarang</string>
+    <string name="payment_open_failed">Halaman pembayaran tidak dapat dibuka.</string>
+    <string name="payment_due">Bayar sebelum %1$s</string>
     <string name="orders_item_name_format">%1$s (%2$d %3$s)</string>
     <string name="orders_revised_quantity_format">Disesuaikan: %1$d %2$s</string>
 
