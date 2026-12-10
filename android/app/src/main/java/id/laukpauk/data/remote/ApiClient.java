@@ -1,6 +1,8 @@
 package id.laukpauk.data.remote;
 
 import androidx.annotation.Nullable;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 
 import com.squareup.moshi.JsonAdapter;
 import com.squareup.moshi.Moshi;
@@ -8,12 +10,14 @@ import com.squareup.moshi.Moshi;
 import java.lang.reflect.Type;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import id.laukpauk.data.local.SessionStore;
 import id.laukpauk.util.ServerPath;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import okhttp3.Response;
 import retrofit2.Retrofit;
 import retrofit2.converter.moshi.MoshiConverterFactory;
 
@@ -29,6 +33,10 @@ import retrofit2.converter.moshi.MoshiConverterFactory;
  *   <li>{@code Authorization: Bearer <JWT>}: the stored session token, when signed in.</li>
  * </ul>
  * Requests to other hosts (the Google Maps web services) get none of them.
+ *
+ * When the backend answers {@code 401} (its JWT check: "missing or invalid API key", "JWT is expired", ...) to a
+ * signed-in request, the stored session is forgotten and {@link #sessionExpired()} tells MainActivity, which sends
+ * the buyer to Login.
  */
 public final class ApiClient {
 
@@ -41,6 +49,8 @@ public final class ApiClient {
     private final Moshi moshi;
     private final OkHttpClient okHttp;
     private final Retrofit retrofit;
+    private final AtomicBoolean sessionExpiredPending = new AtomicBoolean();
+    private final MutableLiveData<Boolean> sessionExpired = new MutableLiveData<>(false);
 
     public ApiClient(SessionStore session) {
         moshi = createMoshi();
@@ -61,11 +71,19 @@ public final class ApiClient {
                             .header(HEADER_ACCEPT, JSON)
                             .header(HEADER_VERSION_CODE, versionCode)
                             .header(HEADER_REQUEST_ID, UUID.randomUUID().toString());
+                    final boolean ownAuthorization = request.header(HEADER_AUTHORIZATION) != null;
                     String token = session.getAuthToken();
-                    if (token != null && !token.isEmpty() && request.header(HEADER_AUTHORIZATION) == null) {
+                    String sent = "";
+                    if (token != null && !token.isEmpty() && !ownAuthorization) {
                         builder.header(HEADER_AUTHORIZATION, "Bearer " + token);
+                        sent = token;
                     }
-                    return chain.proceed(builder.build());
+                    Response response = chain.proceed(builder.build());
+                    if (response.code() == 401 && !ownAuthorization && session.expireSignIn(sent)) {
+                        sessionExpiredPending.set(true);
+                        sessionExpired.postValue(true);
+                    }
+                    return response;
                 })
                 .build();
         retrofit = new Retrofit.Builder()
@@ -81,6 +99,16 @@ public final class ApiClient {
                 .add(Object.class, new id.laukpauk.util.JsonTreeAdapter())
                 .add(new LenientJsonAdapterFactory())
                 .build();
+    }
+
+    /** Turns true when the backend refused the stored session; read it with {@link #takeSessionExpired()}. */
+    public LiveData<Boolean> sessionExpired() {
+        return sessionExpired;
+    }
+
+    /** True once per refused session (so a re-created activity doesn't handle it again). */
+    public boolean takeSessionExpired() {
+        return sessionExpiredPending.getAndSet(false);
     }
 
     public Retrofit retrofit() {
