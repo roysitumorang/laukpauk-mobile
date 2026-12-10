@@ -11,11 +11,6 @@ API_BASE_URL=https://CHANGE-ME.invalid/api
 # What ServerPath.baseURL was in Dart, e.g. https://www.example.com
 BASE_URL=https://CHANGE-ME.invalid
 
-# --- Image upload folders, relative to BASE_URL (no leading/trailing slash) ----
-# The Dart code builds image URLs as baseURL + '/' + uploadGambarX + '/' + file.
-# Defaults below follow the only hard-coded example in the Dart sources
-# ('/upload/gambar/gift/'); confirm them against your ServerPath.dart.
-
 # --- Third-party keys (use your own; the old ones are public in the Flutter repo) ---
 # Google Maps SDK for Android key (restrict it to id.laukpauk + your signing SHA-1).
 MAPS_API_KEY=CHANGE_ME
