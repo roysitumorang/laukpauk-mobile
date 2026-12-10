@@ -16,7 +16,6 @@ import java.util.List;
 import id.laukpauk.data.model.home.Banner;
 import id.laukpauk.databinding.ItemHomeHeroBinding;
 import id.laukpauk.ui.common.Images;
-import id.laukpauk.util.ServerPath;
 
 /** Pages of the home hero slider (legacy HeroSlider). */
 public class HeroAdapter extends RecyclerView.Adapter<HeroAdapter.Holder> {
@@ -51,23 +50,13 @@ public class HeroAdapter extends RecyclerView.Adapter<HeroAdapter.Holder> {
         show(v.description, b.description);
     }
 
-    /**
-     * The banner's {@code photo} is a full URL. The app does not allow cleartext traffic, so an
-     * {@code http://} URL is loaded over https; a bare path is resolved against BASE_URL.
-     */
+    /** The banner's {@code photo}, a full URL ({@link Images#banner}); null when it has none. */
     @Nullable
     static String photoUrl(@Nullable String photo) {
         if (photo == null || photo.trim().isEmpty()) {
             return null;
         }
-        String p = photo.trim();
-        if (p.regionMatches(true, 0, "http://", 0, 7)) {
-            return "https://" + p.substring(7);
-        }
-        if (p.regionMatches(true, 0, "https://", 0, 8)) {
-            return p;
-        }
-        return ServerPath.baseURL + (p.startsWith("/") ? "" : "/") + p;
+        return Images.banner(photo);
     }
 
     private static void show(TextView view, @Nullable String text) {
