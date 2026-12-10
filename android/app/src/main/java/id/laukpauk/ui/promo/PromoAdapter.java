@@ -13,7 +13,7 @@ import java.util.Locale;
 
 import id.laukpauk.R;
 import id.laukpauk.data.model.promotion.BuyerPromotionItem;
-import id.laukpauk.databinding.ItemBuyerPromotionItemBinding;
+import id.laukpauk.databinding.ItemPromoProductBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
 
@@ -50,7 +50,7 @@ public class PromoAdapter extends ListAdapter<BuyerPromotionItem, PromoAdapter.H
     @NonNull
     @Override
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new Holder(ItemBuyerPromotionItemBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new Holder(ItemPromoProductBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }
 
     @Override
@@ -59,9 +59,9 @@ public class PromoAdapter extends ListAdapter<BuyerPromotionItem, PromoAdapter.H
     }
 
     static class Holder extends RecyclerView.ViewHolder {
-        private final ItemBuyerPromotionItemBinding b;
+        private final ItemPromoProductBinding b;
 
-        Holder(ItemBuyerPromotionItemBinding binding) {
+        Holder(ItemPromoProductBinding binding) {
             super(binding.getRoot());
             this.b = binding;
         }
