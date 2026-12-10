@@ -49,6 +49,11 @@ public final class Images {
         return https(photo);
     }
 
+    /** A hero banner picture: the full URL {@code GET buyer/banners} sends. */
+    public static String banner(@Nullable String photo) {
+        return https(photo);
+    }
+
     /** A voucher picture: the full URL {@code GET buyer/vouchers} sends. */
     public static String voucher(@Nullable String photo) {
         return https(photo);
