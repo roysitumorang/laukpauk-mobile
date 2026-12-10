@@ -212,16 +212,7 @@ public class TransactionDetailFragment extends Fragment {
         if (t.revisionRefund > 0) {
             addRow(R.string.orders_revision_refund, Currency.formatRupiah(t.revisionRefund, 0), false);
         }
-        if (t.status == BuyerTransaction.STATUS_PENDING) {
-            String va = OrderUi.nz(t.paymentVirtualAccountNumber);
-            if (!va.isEmpty()) {
-                addRow(R.string.orders_virtual_account, va, false);
-            }
-            String due = OrderUi.format(t.paymentDueDate, "d MMMM yyyy HH:mm");
-            if (!due.isEmpty()) {
-                addRow(R.string.orders_pay_before, due, false);
-            }
-        }
+        PaymentPanel.bind(this, binding.paymentPanel, t);
     }
 
     private void onReceived(String complaint) {

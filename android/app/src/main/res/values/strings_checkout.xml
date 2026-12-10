@@ -59,8 +59,6 @@
     <string name="checkout_success_reference">No. Pesanan: %1$s</string>
     <string name="checkout_success_amount">Total Bayar: %1$s</string>
     <string name="checkout_success_channel">Metode Pembayaran: %1$s</string>
-    <string name="checkout_success_virtual_account">No. Virtual Account: %1$s</string>
-    <string name="checkout_success_due">Bayar sebelum: %1$s</string>
     <string name="checkout_success_paid">Pesanan sudah lunas.</string>
     <string name="checkout_success">Yeayy! Orderan berhasil. Pesanan sedang diproses ya mak...!</string>
     <string name="checkout_shop_again">Belanja Lagi</string>

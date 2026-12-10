@@ -28,7 +28,6 @@ Prefer Play App Signing with a fresh upload key: the old `laukpauk.keystore` was
 | `API_BASE_URL`, `BASE_URL` | `lib/libraries/ServerPath.dart` (never committed) |
 | `MAPS_API_KEY` | the Flutter `android/app/src/main/AndroidManifest.xml` (in git history — rotate it) |
 | `FIREBASE_APP_ID`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID`, `FCM_BROADCAST_TOPIC` | new (push notifications moved from OneSignal to FCM, see below) |
-| `XENDIT_PUBLIC_KEY` | the Flutter `android/.../MainActivity.java` (in git history — rotate it) |
 | `ENVIRONMENT` | `lib/libraries/Environment.dart` |
 
 ## Android 16 (API 36) compatibility
@@ -174,7 +173,7 @@ messages are also shown, using `data.title`, `data.body` and `data.image`. Tappi
 | image_picker | Photo picker / camera (`ui/common/ImagePicker`) |
 | carousel_slider | `ViewPager2` / RecyclerView |
 | url_launcher, share | `ACTION_VIEW` / `ACTION_DIAL` / `ACTION_SEND` |
-| Xendit method channel | Xendit Android SDK 4.2.5 (no CardinalCommerce repository needed) |
+| Xendit method channel | none: payments are shown from the order (code, QRIS or link), whichever gateway the backend uses |
 
 ## Not verified yet
 
