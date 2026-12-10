@@ -23,7 +23,7 @@ public class BuyerTransactionsTest {
             + "\"delivery_street_address_note\":\"Pagar hijau\",\"delivery_datetime\":\"2026-11-26T07:00:00+07:00\","
             + "\"payment_amount\":50000,\"payment_channel_name\":\"BCA Virtual Account\","
             + "\"created_at\":\"2026-11-25T21:00:00.123456+07:00\",\"cancellation_reason\":null,\"complaint\":\"Tahu hancur\","
-            + "\"revised_payment_amount\":45000,\"refund_amount\":5000,\"items\":[{\"id\":\"i1\",\"product_variant_id\":\"v1\","
+            + "\"revised_payment_amount\":45000,\"revision_refund\":5000,\"items\":[{\"id\":\"i1\",\"product_variant_id\":\"v1\","
             + "\"product_name\":\"Bayam\",\"stock_unit\":\"ikat\",\"selling_price\":5000,\"quantity\":2,"
             + "\"subtotal\":10000,\"buyer_note\":\"Segar\",\"revised_quantity\":1,\"revised_subtotal\":5000,"
             + "\"revision_note\":\"Stok tinggal 1\",\"out_of_stock\":false}]}";
@@ -47,6 +47,8 @@ public class BuyerTransactionsTest {
         assertTrue(t.isDeliveryVoucher());
         assertFalse(t.isCancelled());
         assertEquals(45000, t.revisedPaymentAmount);
+        assertEquals(5000, t.revisionRefund);
+        assertFalse(t.canOrderAgain());
         BuyerTransactionItem item = t.items.get(0);
         assertEquals("Bayam", item.productName);
         assertEquals(1, item.revisedQuantity);
@@ -70,5 +72,17 @@ public class BuyerTransactionsTest {
         assertEquals("t1", body.data.id);
         assertEquals(1, body.data.items.size());
         assertEquals("v1", body.data.items.get(0).productVariantId);
+    }
+
+    @Test
+    public void aCancelledOrderShowsWhatItsCancellationGaveBack() throws Exception {
+        BuyerTransaction t = ApiClient.createMoshi().adapter(BuyerTransaction.class).fromJson(
+                "{\"id\":\"t2\",\"status\":8,\"sub_status\":8,\"revision_refund\":0,"
+                        + "\"cancellation_refund\":60000,\"points_refund\":1500}");
+        assertTrue(t.isCancelled());
+        assertTrue(t.canOrderAgain());
+        assertEquals(60000, t.cancellationRefund);
+        assertEquals(1500, t.pointsRefund);
+        assertEquals(0, t.revisionRefund);
     }
 }

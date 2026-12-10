@@ -327,39 +327,28 @@
                                     android:visibility="gone">
 
                                     <TextView
-                                        android:id="@+id/refundTitle"
+                                        android:id="@+id/walletRefund"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:textColor="@color/text_danger"
                                         android:textSize="12sp" />
 
                                     <TextView
-                                        android:id="@+id/shippingFeeRefund"
+                                        android:id="@+id/pointsRefund"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="5dp"
-                                        android:textColor="@color/text_muted"
-                                        android:textSize="12sp"
-                                        android:textStyle="italic" />
+                                        android:textColor="@color/text_danger"
+                                        android:textSize="12sp" />
 
                                     <TextView
-                                        android:id="@+id/shoppingRefund"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
+                                        android:layout_marginTop="5dp"
+                                        android:text="@string/orders_refund_history_hint"
                                         android:textColor="@color/text_muted"
                                         android:textSize="12sp"
                                         android:textStyle="italic" />
-
-                                    <com.google.android.material.button.MaterialButton
-                                        android:id="@+id/btnReorder"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginTop="15dp"
-                                        android:text="@string/orders_reorder"
-                                        android:textAllCaps="false"
-                                        android:textColor="@android:color/white"
-                                        app:backgroundTint="@color/green"
-                                        app:cornerRadius="20dp" />
                                 </LinearLayout>
                             </FrameLayout>
                         </LinearLayout>

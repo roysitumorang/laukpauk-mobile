@@ -2,14 +2,12 @@ package id.laukpauk.data.remote;
 
 import java.util.Map;
 
-import id.laukpauk.data.model.orders.TransactionResponses;
 import androidx.annotation.Nullable;
 
 import id.laukpauk.data.model.orders.BuyerTransactionResponses;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
-import retrofit2.http.POST;
 import retrofit2.http.PUT;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
@@ -42,7 +40,4 @@ public interface TransactionApi {
      */
     @PUT("buyer/transactions/{id}/receive")
     Call<BuyerTransactionResponses.One> receive(@Path("id") String id, @Body Map<String, Object> body);
-
-    @POST("Transaksi/belanjaUlang/{id}")
-    Call<TransactionResponses.Reorder> reorder(@Path("id") String id, @Body Map<String, Object> body);
 }
