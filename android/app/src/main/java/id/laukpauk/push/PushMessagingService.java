@@ -26,7 +26,9 @@ import id.laukpauk.di.AppContainer;
  *   <li>Everything else (data-only messages, and any message while the app is in the foreground) is shown
  *       here with the same tap behaviour.</li>
  * </ul>
- * Either way the notification bell badge is refreshed.
+ * Either way the bell badge is set from the push's {@code unread_notifications} (refreshed from the profile when a
+ * legacy push has none). A data-only {@code "type": "badge"} push (a notification read on another device) only sets
+ * the badge.
  */
 public class PushMessagingService extends FirebaseMessagingService {
 
@@ -40,15 +42,22 @@ public class PushMessagingService extends FirebaseMessagingService {
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
         Map<String, String> data = new HashMap<>(message.getData());
+        final AppContainer c = AppContainer.from(this);
+        Integer unread = PushNotifications.unreadNotifications(data);
+        if (unread != null) {
+            c.notificationRepository.setUnreadCount(unread);
+        } else {
+            new Handler(Looper.getMainLooper()).post(c.notificationRepository::refreshUnreadCount);
+        }
+        if (PushNotifications.isBadgeOnly(data)) {
+            return;
+        }
         RemoteMessage.Notification n = message.getNotification();
         String title = n != null && n.getTitle() != null ? n.getTitle() : first(data, "title", "judul");
         String body = n != null && n.getBody() != null ? n.getBody() : first(data, "body", "pesan", "isi");
         String imageUrl = n != null && n.getImageUrl() != null ? n.getImageUrl().toString() : first(data, "image", "foto");
 
         PushNotifications.show(this, notificationId(message), title, body, loadImage(imageUrl), data);
-
-        final AppContainer c = AppContainer.from(this);
-        new Handler(Looper.getMainLooper()).post(c.notificationRepository::refreshUnreadCount);
     }
 
     private static int notificationId(RemoteMessage message) {

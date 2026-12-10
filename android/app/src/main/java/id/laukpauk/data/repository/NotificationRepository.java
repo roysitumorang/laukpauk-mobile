@@ -89,6 +89,11 @@ public class NotificationRepository extends BaseRepository {
         return unreadCount;
     }
 
+    /** Sets the badge from a push's {@code unread_notifications}; safe from any thread. */
+    public void setUnreadCount(int count) {
+        unreadCount.postValue(Math.max(0, count));
+    }
+
     /** Reloads {@link #unreadCount()} from the profile's {@code unread_notifications}. Signed out: 0, no request. */
     public void refreshUnreadCount() {
         if (authToken().isEmpty()) {

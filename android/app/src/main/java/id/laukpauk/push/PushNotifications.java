@@ -24,10 +24,30 @@ import id.laukpauk.ui.startup.MainRouter;
  * backend's {@code link}, a resource path such as {@code /transactions/<id>} (with {@code id} and {@code event});
  * the legacy OneSignal {@code additionalData} {@code notifikasi} ("update" | "khususuntukkamu"),
  * {@code notificationId}, {@code routeName}, {@code routeParams}; plus {@code title}, {@code body} and an optional
- * {@code image} URL for data-only messages.
+ * {@code image} URL for data-only messages. Every backend push also carries the user's {@code unread_notifications}
+ * (the bell badge); a data-only {@code "type": "badge"} push carries only that and shows nothing.
  */
 public final class PushNotifications {
     private PushNotifications() {}
+
+    /** A data-only push that only updates the bell badge (a notification read on another device). */
+    public static boolean isBadgeOnly(Map<String, String> data) {
+        return "badge".equals(data.get("type"));
+    }
+
+    /** The push's {@code unread_notifications}; null when it has none (legacy pushes) or it is unreadable. */
+    @Nullable
+    public static Integer unreadNotifications(Map<String, String> data) {
+        String value = data.get("unread_notifications");
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Math.max(0, Integer.parseInt(value.trim()));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
 
     /** Creates the notification channel (API 26+). Safe to call repeatedly. */
     public static void createChannel(Context context) {
