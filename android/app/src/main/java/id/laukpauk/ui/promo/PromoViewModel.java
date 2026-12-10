@@ -59,7 +59,7 @@ public class PromoViewModel extends ViewModel {
         if (source != null) {
             state.removeSource(source);
         }
-        source = repository.getBuyerPromotionItem();
+        source = repository.getPromotionItems();
         state.addSource(source, state::setValue);
     }
 
