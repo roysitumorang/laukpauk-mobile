@@ -34,10 +34,38 @@ public final class MainRouter {
     public static final String EXTRA_ROUTE_NAME = "routeName";
     public static final String EXTRA_ROUTE_PARAMS = "routeParams";
     public static final String EXTRA_NOTIFICATION_ID = "idNotifikasi";
+    /** The backend's app-neutral link of a notification: a resource path such as {@code /transactions/<id>}. */
+    public static final String EXTRA_LINK = "link";
 
-    /** Deep links (VIEW intents) and notification taps that opened MainActivity. Each intent is handled once. */
+    /** The transaction ID of a {@code /transactions/<id>} link; null for any other link. */
+    @Nullable
+    static String transactionIdOf(@Nullable String link) {
+        if (link == null || !link.startsWith("/transactions/")) {
+            return null;
+        }
+        String id = link.substring("/transactions/".length());
+        return id.isEmpty() || id.contains("/") ? null : id;
+    }
+
+    /**
+     * Deep links (VIEW intents) and notification taps that opened MainActivity, a {@code link} first (the backend's
+     * notifications), then the legacy {@code notifikasi}/{@code routeName} keys. Each intent is handled once.
+     */
     public static void handle(MainActivity activity, NavController nav, Intent intent) {
         if (activity == null || nav == null || intent == null) {
+            return;
+        }
+        String link = intent.getStringExtra(EXTRA_LINK);
+        if (link != null) {
+            intent.removeExtra(EXTRA_LINK);
+            intent.removeExtra(EXTRA_NOTIFICATION);
+            String transactionId = transactionIdOf(link);
+            if (transactionId != null) {
+                leaveSplash(nav);
+                Bundle b = new Bundle();
+                b.putString("idTransaksi", transactionId);
+                nav.navigate(R.id.transactionDetailFragment, b);
+            }
             return;
         }
         String notification = intent.getStringExtra(EXTRA_NOTIFICATION);
