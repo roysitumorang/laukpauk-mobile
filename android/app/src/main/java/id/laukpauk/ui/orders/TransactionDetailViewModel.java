@@ -7,10 +7,7 @@ import androidx.lifecycle.ViewModel;
 
 import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.orders.BuyerTransaction;
-import id.laukpauk.data.model.orders.TransactionResponses;
 import id.laukpauk.data.repository.BaseRepository;
-import id.laukpauk.data.repository.CartRepository;
-import id.laukpauk.data.repository.DeliveryRepository;
 import id.laukpauk.data.repository.SettingRepository;
 import id.laukpauk.data.repository.TransactionRepository;
 
@@ -21,9 +18,7 @@ import id.laukpauk.data.repository.TransactionRepository;
 public class TransactionDetailViewModel extends ViewModel {
 
     private final TransactionRepository repository;
-    private final DeliveryRepository delivery;
     private final SettingRepository settings;
-    private final CartRepository cart;
     private final String transactionId;
 
     private final MediatorLiveData<Resource<BuyerTransaction>> detail = new MediatorLiveData<>();
@@ -31,12 +26,10 @@ public class TransactionDetailViewModel extends ViewModel {
     /** {bankAccountNumber, bankAccountOwner}; null until the settings answered. */
     private final MutableLiveData<String[]> bankAccount = new MutableLiveData<>();
 
-    public TransactionDetailViewModel(TransactionRepository repository, DeliveryRepository delivery,
-                                    SettingRepository settings, CartRepository cart, String transactionId) {
+    public TransactionDetailViewModel(TransactionRepository repository, SettingRepository settings,
+                                      String transactionId) {
         this.repository = repository;
-        this.delivery = delivery;
         this.settings = settings;
-        this.cart = cart;
         this.transactionId = transactionId;
         loadBankAccount();
         load();
@@ -70,13 +63,5 @@ public class TransactionDetailViewModel extends ViewModel {
     /** "Pesanan Diterima": confirms the order arrived, with a complaint or none (empty). */
     public void orderReceived(String complaint, BaseRepository.ResultCallback<Boolean> callback) {
         repository.orderReceived(transactionId, complaint, callback);
-    }
-
-    public void reorder(BaseRepository.ResultCallback<TransactionResponses.Reorder> callback) {
-        repository.reorder(transactionId, callback);
-    }
-
-    public void refreshCartCount() {
-        cart.refreshCartCount();
     }
 }
