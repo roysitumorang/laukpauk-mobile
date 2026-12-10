@@ -24,7 +24,6 @@ import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.util.Currency;
-import id.laukpauk.util.ServerPath;
 
 /** DetailVoucher.dart. Argument: idVoucher. */
 public class DetailVoucherFragment extends Fragment {

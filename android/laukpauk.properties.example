@@ -15,11 +15,6 @@ BASE_URL=https://CHANGE-ME.invalid
 # The Dart code builds image URLs as baseURL + '/' + uploadGambarX + '/' + file.
 # Defaults below follow the only hard-coded example in the Dart sources
 # ('/upload/gambar/gift/'); confirm them against your ServerPath.dart.
-UPLOAD_GAMBAR_PAKET=upload/gambar/paket
-UPLOAD_GAMBAR_PRODUK=upload/gambar/produk
-UPLOAD_GAMBAR_PUSH_NOTIFIKASI=upload/gambar/push-notifikasi
-UPLOAD_GAMBAR_USER=upload/gambar/user
-UPLOAD_GAMBAR_VOUCHER=upload/gambar/voucher
 
 # --- Third-party keys (use your own; the old ones are public in the Flutter repo) ---
 # Google Maps SDK for Android key (restrict it to id.laukpauk + your signing SHA-1).
