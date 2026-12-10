@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import id.laukpauk.data.model.notification.NotificationResponses;
+import id.laukpauk.data.model.notification.BuyerNotification;
 import id.laukpauk.data.model.payment.ReturnedDataFromCheckout;
 
 /** The app's Moshi setup ({@link ApiClient#createMoshi()}) against the backend's loosely typed JSON. */
@@ -103,11 +103,11 @@ public class MoshiJsonTest {
 
     @Test
     public void appDtosRoundTrip() throws Exception {
-        NotificationResponses.SpecialList k = moshi.adapter(NotificationResponses.SpecialList.class).fromJson(
-                "{\"notifikasi\":[{\"id\":7,\"judul\":\"Hi\",\"isRead\":\"1\"}]}");
+        BuyerNotification.Single k = moshi.adapter(BuyerNotification.Single.class).fromJson(
+                "{\"data\":{\"id\":\"n7\",\"subject\":\"Hi\",\"read_at\":\"2026-12-10T10:00:00+07:00\"}}");
         assertNotNull(k);
-        assertEquals("7", k.notification.get(0).id);
-        assertTrue(k.notification.get(0).isRead);
+        assertEquals("n7", k.data.id);
+        assertTrue(k.data.isRead());
 
         String json = "{\"responseCheckout\":{\"idTransaksi\":\"55\",\"paymentResponse\":{\"totalBayar\":10000}},"
                 + "\"dataCheckout\":{\"nama\":\"A\"}}";
@@ -120,7 +120,7 @@ public class MoshiJsonTest {
     /** Every class in data/model must be readable by Moshi (no platform types, no inner classes). */
     @Test
     public void everyDtoHasAnAdapter() throws Exception {
-        File root = new File(NotificationResponses.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        File root = new File(BuyerNotification.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         List<String> names = classNames(root);
         assertTrue("no model classes found in " + root, !names.isEmpty());
         List<String> failures = new ArrayList<>();
