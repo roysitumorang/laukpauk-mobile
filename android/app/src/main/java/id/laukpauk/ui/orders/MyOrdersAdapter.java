@@ -88,7 +88,7 @@ public class MyOrdersAdapter extends ListAdapter<BuyerTransaction, MyOrdersAdapt
 
             b.progressRow.setVisibility(cancelled ? View.GONE : View.VISIBLE);
             b.steps.setup(OrderUi.step(t.status), 37.5f, 17f, true);
-            b.btnOrderAgain.setVisibility(t.status == BuyerTransaction.STATUS_COMPLETED ? View.VISIBLE : View.GONE);
+            b.btnOrderAgain.setVisibility(t.canOrderAgain() ? View.VISIBLE : View.GONE);
             b.btnReceived.setVisibility(OrderUi.canConfirmReceived(t) ? View.VISIBLE : View.GONE);
             // manual bank transfer confirmation: no such channel any more
             b.btnPay.setVisibility(View.GONE);
