@@ -21,7 +21,7 @@ import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.SearchBox;
 import id.laukpauk.ui.product.ProductActions;
 
-/** Promo.dart: the promo products around the chosen delivery address (a bottom navigation tab). */
+/** The Promo tab: the items of the product promotions running now ({@code GET buyer/promotions}). */
 public class PromoFragment extends Fragment {
 
     private FragmentPromoBinding binding;
@@ -48,14 +48,15 @@ public class PromoFragment extends Fragment {
 
         adapter = new PromoAdapter(new PromoAdapter.Listener() {
             @Override
-            public void onOpen(id.laukpauk.data.model.promo.PromoProduct item) {
+            public void onOpen(id.laukpauk.data.model.promotion.BuyerPromotionItem item) {
                 Bundle args = new Bundle();
-                args.putString("idPromoItem", item.idPromoItem);
+                args.putString(DetailPromoItemFragment.ARG_PROMOTION_ID, item.promotionId);
+                args.putString(DetailPromoItemFragment.ARG_PROMOTION_ITEM_ID, item.id);
                 NavHostFragment.findNavController(PromoFragment.this).navigate(R.id.detailPromoItemFragment, args);
             }
 
             @Override
-            public void onBuy(id.laukpauk.data.model.promo.PromoProduct item) {
+            public void onBuy(id.laukpauk.data.model.promotion.BuyerPromotionItem item) {
                 ProductActions.buy(PromoFragment.this, item.productId, item.productName);
             }
         });
@@ -66,7 +67,7 @@ public class PromoFragment extends Fragment {
                 viewModel::search, () -> viewModel.search(""));
         binding.refresh.setOnRefreshListener(viewModel::refresh);
 
-        viewModel.getSelection().observe(getViewLifecycleOwner(), viewModel::onSelection);
+        viewModel.loadIfNeeded();
         viewModel.getState().observe(getViewLifecycleOwner(), this::renderState);
         viewModel.getVisible().observe(getViewLifecycleOwner(), list -> {
             adapter.submitList(list);

@@ -3,7 +3,6 @@ package id.laukpauk.ui.promo;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
@@ -13,38 +12,36 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.Locale;
 
 import id.laukpauk.R;
-import id.laukpauk.data.model.promo.PromoProduct;
-import id.laukpauk.databinding.ItemPromoProductBinding;
+import id.laukpauk.data.model.promotion.BuyerPromotionItem;
+import id.laukpauk.databinding.ItemBuyerPromotionItemBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
-import id.laukpauk.util.DefaultImage;
-import id.laukpauk.util.ServerPath;
 
-/** The promo product cards (legacy PromoItem). */
-public class PromoAdapter extends ListAdapter<PromoProduct, PromoAdapter.Holder> {
+/** The Promo grid cards: a product promotion item at its promo price. */
+public class PromoAdapter extends ListAdapter<BuyerPromotionItem, PromoAdapter.Holder> {
 
     public interface Listener {
-        void onOpen(PromoProduct item);
+        void onOpen(BuyerPromotionItem item);
 
-        void onBuy(PromoProduct item);
+        void onBuy(BuyerPromotionItem item);
     }
 
     private final Listener listener;
 
     public PromoAdapter(Listener listener) {
-        super(new DiffUtil.ItemCallback<PromoProduct>() {
+        super(new DiffUtil.ItemCallback<BuyerPromotionItem>() {
             @Override
-            public boolean areItemsTheSame(@NonNull PromoProduct a, @NonNull PromoProduct b) {
-                return String.valueOf(a.idPromoItem).equals(String.valueOf(b.idPromoItem));
+            public boolean areItemsTheSame(@NonNull BuyerPromotionItem a, @NonNull BuyerPromotionItem b) {
+                return String.valueOf(a.id).equals(String.valueOf(b.id));
             }
 
             @Override
-            public boolean areContentsTheSame(@NonNull PromoProduct a, @NonNull PromoProduct b) {
-                return a.promoNetPrice() == b.promoNetPrice() && a.grossPrice() == b.grossPrice()
+            public boolean areContentsTheSame(@NonNull BuyerPromotionItem a, @NonNull BuyerPromotionItem b) {
+                return a.promoPrice == b.promoPrice && a.sellingPrice == b.sellingPrice && a.isBought() == b.isBought()
+                        && a.maxQuantityPerBuyer == b.maxQuantityPerBuyer
                         && String.valueOf(a.productName).equals(String.valueOf(b.productName))
                         && String.valueOf(a.productPhoto).equals(String.valueOf(b.productPhoto))
-                        && String.valueOf(a.shortDescription).equals(String.valueOf(b.shortDescription))
-                        && String.valueOf(a.maxOrder).equals(String.valueOf(b.maxOrder));
+                        && String.valueOf(a.description).equals(String.valueOf(b.description));
             }
         });
         this.listener = listener;
@@ -53,7 +50,7 @@ public class PromoAdapter extends ListAdapter<PromoProduct, PromoAdapter.Holder>
     @NonNull
     @Override
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new Holder(ItemPromoProductBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new Holder(ItemBuyerPromotionItemBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }
 
     @Override
@@ -62,22 +59,17 @@ public class PromoAdapter extends ListAdapter<PromoProduct, PromoAdapter.Holder>
     }
 
     static class Holder extends RecyclerView.ViewHolder {
-        private final ItemPromoProductBinding b;
+        private final ItemBuyerPromotionItemBinding b;
 
-        Holder(ItemPromoProductBinding binding) {
+        Holder(ItemBuyerPromotionItemBinding binding) {
             super(binding.getRoot());
             this.b = binding;
         }
 
-        void bind(PromoProduct item, Listener listener) {
-            String photo = item.productPhoto == null ? "" : item.productPhoto;
-            boolean isDefaultImage = photo.equals(DefaultImage.defaultProduct);
-            b.photo.setScaleType(isDefaultImage ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.FIT_XY);
-            Images.url(b.photo, ServerPath.baseURL + "/" + ServerPath.uploadImageProduct + "/compress/" + photo);
+        void bind(BuyerPromotionItem item, Listener listener) {
+            Images.url(b.photo, item.productPhoto == null ? "" : item.productPhoto);
 
-            int grossPrice = item.grossPrice();
-            int discount = item.discount();
-            double percentage = discount >= 1 && grossPrice >= 1 ? (double) discount / grossPrice * 100 : 0;
+            double percentage = item.savingPercent();
             if (percentage >= 0.1) {
                 b.saving.setVisibility(View.VISIBLE);
                 b.saving.setText(b.getRoot().getContext().getString(R.string.promo_saving,
@@ -85,16 +77,18 @@ public class PromoAdapter extends ListAdapter<PromoProduct, PromoAdapter.Holder>
             } else {
                 b.saving.setVisibility(View.GONE);
             }
-            b.max.setText(b.getRoot().getContext().getString(R.string.promo_max,
-                    item.maxOrder == null ? "" : item.maxOrder));
+            // bought once already: the next order is at the normal price
+            b.max.setText(item.isBought()
+                    ? b.getRoot().getContext().getString(R.string.promo_bought)
+                    : b.getRoot().getContext().getString(R.string.promo_max, String.valueOf(item.maxQuantityPerBuyer)));
 
-            b.name.setText(item.productName);
-            boolean hasDesc = item.shortDescription != null && !item.shortDescription.isEmpty();
+            b.name.setText(item.productName + (item.stockUnit == null ? "" : " · " + item.stockUnit));
+            boolean hasDesc = item.description != null && !item.description.isEmpty();
             b.descriptionScroll.setVisibility(hasDesc ? View.VISIBLE : View.GONE);
-            b.description.setText(item.shortDescription);
+            b.description.setText(item.description);
 
-            b.netPrice.setText(Currency.formatRupiah(item.promoNetPrice(), 0));
-            b.grossPrice.setText(Currency.formatRupiah(grossPrice, 0));
+            b.netPrice.setText(Currency.formatRupiah(item.promoPrice, 0));
+            b.grossPrice.setText(Currency.formatRupiah(item.sellingPrice, 0));
             b.grossPrice.setPaintFlags(b.grossPrice.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
 
             b.card.setOnClickListener(v -> listener.onOpen(item));

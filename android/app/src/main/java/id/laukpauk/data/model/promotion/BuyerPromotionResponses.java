@@ -10,4 +10,9 @@ public final class BuyerPromotionResponses {
     public static class One {
         @Nullable public BuyerPromotion data;
     }
+
+    /** {@code GET buyer/promotions}: the product promotions running now, in {@code data}. */
+    public static class Many {
+        @Nullable public java.util.List<BuyerPromotion> data;
+    }
 }
