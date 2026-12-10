@@ -11,16 +11,16 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import id.laukpauk.R;
-import id.laukpauk.data.model.notification.Notification;
+import id.laukpauk.data.model.notification.BuyerNotification;
 import id.laukpauk.databinding.FragmentGlobalNotificationDetailBinding;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.Images;
-import id.laukpauk.util.ServerPath;
+import id.laukpauk.ui.account.WalletHistoryAdapter;
 
 /**
- * DetailNotifikasiGlobal.dart: picture, title, message and date of one "Info" notification.
+ * One of the buyer's notifications (one without a link): picture, subject, body and time. Opening it marks it read.
  * Argument: {@code notificationId} (string).
  */
 public class GlobalNotificationDetailFragment extends Fragment {
@@ -48,23 +48,23 @@ public class GlobalNotificationDetailFragment extends Fragment {
             if (res.isLoading()) {
                 return;
             }
-            Notification n = res.isSuccess() ? res.data : null;
+            BuyerNotification n = res.isSuccess() ? res.data : null;
             binding.appBar.getRoot().setVisibility(View.VISIBLE);
-            AppBars.setup(this, binding.appBar, n != null ? n.heading : "");
+            AppBars.setup(this, binding.appBar, n != null ? n.subject : "");
             if (n == null) {
                 binding.notFound.setVisibility(View.VISIBLE);
                 return;
             }
             binding.content.setVisibility(View.VISIBLE);
             if (n.photo != null && !n.photo.isEmpty()) {
-                Images.url(binding.photo, ServerPath.baseURL + "/" + ServerPath.uploadImagePushNotification + "/" + n.photo);
+                Images.url(binding.photo, n.photo);
             } else {
                 binding.photo.setScaleType(android.widget.ImageView.ScaleType.CENTER);
                 binding.photo.setImageResource(R.drawable.laukpauk_icon);
             }
-            binding.heading.setText(n.heading);
-            binding.message.setText(n.message);
-            binding.date.setText(getString(R.string.notification_at, n.createdAt));
+            binding.heading.setText(n.subject);
+            binding.message.setText(n.body);
+            binding.date.setText(getString(R.string.notification_at, WalletHistoryAdapter.date(n.createdAt)));
         });
     }
 

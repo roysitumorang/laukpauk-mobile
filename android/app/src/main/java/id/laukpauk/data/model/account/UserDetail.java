@@ -29,6 +29,9 @@ public class UserDetail {
     /** The buyer's points (poin); null when the backend has none. */
     @Json(name = "points")
     @Nullable public Long points;
+    /** Notifications queued to the buyer and not read yet (the bell badge). */
+    @Json(name = "unread_notifications")
+    public long unreadNotifications;
 
     public long walletOrZero() {
         return wallet == null ? 0L : wallet;
