@@ -88,7 +88,7 @@ public class WalletHistoryAdapter extends ListAdapter<BuyerWallet, WalletHistory
     }
 
     /** {@code created_at} (RFC 3339) as "d MMMM yyyy HH:mm" in Indonesian; as is when unreadable. */
-    static String date(String value) {
+    public static String date(String value) {
         if (value == null) {
             return "";
         }

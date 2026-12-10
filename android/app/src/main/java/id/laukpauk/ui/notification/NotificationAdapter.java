@@ -9,25 +9,24 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
-import java.util.Locale;
 import java.util.Objects;
 
 import id.laukpauk.R;
-import id.laukpauk.data.model.notification.Notification;
+import id.laukpauk.data.model.notification.BuyerNotification;
 import id.laukpauk.databinding.ItemNotificationInfoBinding;
+import id.laukpauk.ui.account.WalletHistoryAdapter;
 import id.laukpauk.ui.common.Images;
-import id.laukpauk.util.ServerPath;
 
-/** Rows of the "Info" tab (NotifikasiGlobalItem.dart). */
-public class NotificationInfoAdapter extends ListAdapter<Notification, NotificationInfoAdapter.Holder> {
+/** Rows of the buyer's notifications: picture, subject, the start of the body and the time; unread ones tinted. */
+public class NotificationAdapter extends ListAdapter<BuyerNotification, NotificationAdapter.Holder> {
 
     public interface OnClick {
-        void onClick(Notification item);
+        void onClick(BuyerNotification item);
     }
 
     private final OnClick onClick;
 
-    public NotificationInfoAdapter(OnClick onClick) {
+    public NotificationAdapter(OnClick onClick) {
         super(DIFF);
         this.onClick = onClick;
     }
@@ -40,17 +39,17 @@ public class NotificationInfoAdapter extends ListAdapter<Notification, Notificat
 
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
-        Notification n = getItem(position);
+        BuyerNotification n = getItem(position);
         ItemNotificationInfoBinding b = holder.binding;
-        b.getRoot().setBackgroundColor(n.isRead ? 0xFFFFFFFF : 0x2566CC99);
-        b.heading.setText(n.heading == null ? "" : n.heading.toUpperCase(Locale.ROOT));
+        b.getRoot().setBackgroundColor(n.isRead() ? 0xFFFFFFFF : 0x2566CC99);
+        b.heading.setText(n.subject == null ? "" : n.subject);
         b.heading.setTextColor(ContextCompat.getColor(b.getRoot().getContext(),
-                n.isRead ? R.color.nearly_black : R.color.text_success));
-        String message = n.message == null ? "" : n.message;
-        b.message.setText(message.length() >= 75 ? message.substring(0, 75) + ".." : message);
-        b.date.setText(n.createdAt);
+                n.isRead() ? R.color.nearly_black : R.color.text_success));
+        String body = n.body == null ? "" : n.body;
+        b.message.setText(body.length() >= 75 ? body.substring(0, 75) + ".." : body);
+        b.date.setText(WalletHistoryAdapter.date(n.createdAt));
         if (n.photo != null && !n.photo.isEmpty()) {
-            Images.circle(b.photo, ServerPath.baseURL + "/" + ServerPath.uploadImagePushNotification + "/compress/" + n.photo);
+            Images.circle(b.photo, n.photo);
         } else {
             b.photo.setImageResource(R.drawable.laukpauk_icon);
         }
@@ -66,15 +65,15 @@ public class NotificationInfoAdapter extends ListAdapter<Notification, Notificat
         }
     }
 
-    private static final DiffUtil.ItemCallback<Notification> DIFF = new DiffUtil.ItemCallback<Notification>() {
+    private static final DiffUtil.ItemCallback<BuyerNotification> DIFF = new DiffUtil.ItemCallback<BuyerNotification>() {
         @Override
-        public boolean areItemsTheSame(@NonNull Notification a, @NonNull Notification b) {
-            return Objects.equals(a.notificationId, b.notificationId);
+        public boolean areItemsTheSame(@NonNull BuyerNotification a, @NonNull BuyerNotification b) {
+            return Objects.equals(a.id, b.id);
         }
 
         @Override
-        public boolean areContentsTheSame(@NonNull Notification a, @NonNull Notification b) {
-            return a.isRead == b.isRead && Objects.equals(a.heading, b.heading) && Objects.equals(a.message, b.message)
+        public boolean areContentsTheSame(@NonNull BuyerNotification a, @NonNull BuyerNotification b) {
+            return a.isRead() == b.isRead() && Objects.equals(a.subject, b.subject) && Objects.equals(a.body, b.body)
                     && Objects.equals(a.photo, b.photo) && Objects.equals(a.createdAt, b.createdAt);
         }
     };

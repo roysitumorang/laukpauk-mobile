@@ -3,81 +3,102 @@ package id.laukpauk.data.repository;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 
 import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.notification.Notification;
-import id.laukpauk.data.model.notification.SpecialNotification;
-import id.laukpauk.data.model.notification.NotificationResponses;
+import id.laukpauk.data.model.notification.BuyerNotification;
 import id.laukpauk.data.remote.NotificationApi;
+import id.laukpauk.data.remote.UserApi;
 
 /**
- * Notifications: the "Info" broadcast list, the personal list, details, read status, and the unread
- * counter shown as the bell badge in the header.
+ * The buyer's notifications ({@code buyer/notifications}): the list, one notification (which marks it read),
+ * marking all read, and the unread counter shown as the bell badge in the header, read from the profile's
+ * {@code unread_notifications}.
  */
 public class NotificationRepository extends BaseRepository {
 
-    public static final String INFO_TYPE = "update";
-    public static final String SPECIAL_TYPE = "khususuntukkamu";
-
     private final NotificationApi api;
+    private final UserApi userApi;
     private final MutableLiveData<Integer> unreadCount = new MutableLiveData<>(0);
 
     public NotificationRepository(RepositoryDeps deps) {
         super(deps);
         this.api = api(NotificationApi.class);
+        this.userApi = api(UserApi.class);
     }
 
-    /** "Info" notifications (empty list when the server returns nothing). */
-    public LiveData<Resource<List<Notification>>> getNotificationInfo() {
-        return load(api.getNotification(), body -> nonNull(body == null ? null : body.notification));
+    /** Every page of the buyer's notifications, newest first. */
+    public LiveData<Resource<List<BuyerNotification>>> getNotifications() {
+        MutableLiveData<Resource<List<BuyerNotification>>> live = new MutableLiveData<>(Resource.loading());
+        enqueue(api.notifications(100), body -> body, r -> page(r, new ArrayList<>(), live));
+        return live;
     }
 
-    /** Personal notifications of the signed-in user. */
-    public LiveData<Resource<List<SpecialNotification>>> getSpecialNotification() {
-        return load(api.getSpecialNotification(), body -> nonNull(body == null ? null : body.notification));
+    private void page(Resource<BuyerNotification.Envelope> r, List<BuyerNotification> all,
+                      MutableLiveData<Resource<List<BuyerNotification>>> live) {
+        if (!r.isSuccess()) {
+            live.setValue(Resource.error(r.message, r.code));
+            return;
+        }
+        BuyerNotification.Page page = r.data == null ? null : r.data.data;
+        if (page != null && page.rows != null) {
+            for (BuyerNotification n : page.rows) {
+                if (n != null) {
+                    all.add(n);
+                }
+            }
+        }
+        String next = page == null || page.links == null ? null : page.links.next;
+        if (next == null || next.trim().isEmpty() || page.rows == null || page.rows.isEmpty()) {
+            live.setValue(Resource.success(all));
+            return;
+        }
+        enqueue(api.notificationsPage(next), body -> body, n -> page(n, all, live));
     }
 
-    /** One "Info" notification; SUCCESS with null data when the server says it doesn't exist. */
-    public LiveData<Resource<Notification>> getNotificationDetail(String notificationId) {
-        return load(api.getNotificationDetail(notificationId), body -> body == null ? null : body.notification);
+    /** One notification, marked read by the backend; the badge is reloaded. SUCCESS with null data: not found. */
+    public void open(String id, ResultCallback<BuyerNotification> callback) {
+        enqueue(api.notification(id), body -> body == null ? null : body.data, r -> {
+            if (r.isSuccess()) {
+                refreshUnreadCount();
+            }
+            callback.onResult(r);
+        });
     }
 
-    /** Marks a personal notification as read; the result is the server's {@code statusSetAs}. */
-    public void setAsRead(String notificationItemId, ResultCallback<Boolean> callback) {
-        enqueue(api.setAs(body("idNotifikasiItem", notificationItemId, "setAs", "read", "jenisNotifikasi", SPECIAL_TYPE)),
-                body -> body != null && body.statusSetAs, callback);
+    /** One notification (marked read), as LiveData. */
+    public LiveData<Resource<BuyerNotification>> getNotification(String id) {
+        MutableLiveData<Resource<BuyerNotification>> live = new MutableLiveData<>(Resource.loading());
+        open(id, live::setValue);
+        return live;
     }
 
-    /** Unread Info + personal notifications (0 when signed out). Observed by the header's bell badge. */
+    /** Marks all notifications read; the badge is reloaded. The result is how many were marked. */
+    public void readAll(ResultCallback<Long> callback) {
+        enqueue(api.readAll(), body -> body == null || body.data == null ? 0L : body.data.read, r -> {
+            if (r.isSuccess()) {
+                refreshUnreadCount();
+            }
+            callback.onResult(r);
+        });
+    }
+
+    /** The unread notifications (0 when signed out). Observed by the header's bell badge. */
     public LiveData<Integer> unreadCount() {
         return unreadCount;
     }
 
-    /**
-     * Reloads {@link #unreadCount()} from the server: the sum of the unread "Info" and personal counts,
-     * like the Dart HeaderModel.getNotificationCount(). Signed out: 0 without a request.
-     */
+    /** Reloads {@link #unreadCount()} from the profile's {@code unread_notifications}. Signed out: 0, no request. */
     public void refreshUnreadCount() {
         if (authToken().isEmpty()) {
             unreadCount.setValue(0);
             return;
         }
-        final int[] parts = new int[2];
-        final int[] pending = {2};
-        ResultCallback<Integer> done = r -> {
-            if (--pending[0] == 0) {
-                unreadCount.setValue(parts[0] + parts[1]);
+        enqueue(userApi.me(), body -> body == null || body.data == null ? 0L : body.data.unreadNotifications, r -> {
+            if (r.isSuccess() && r.data != null) {
+                unreadCount.setValue((int) Math.min(Integer.MAX_VALUE, r.data));
             }
-        };
-        enqueue(api.getNotificationCount("unread"),
-                body -> parts[0] = body == null ? 0 : body.notificationCount, done);
-        enqueue(api.getSpecialNotificationCount("unread"),
-                body -> parts[1] = body == null ? 0 : body.notificationCount, done);
-    }
-
-    private static <T> List<T> nonNull(List<T> list) {
-        return list == null ? Collections.emptyList() : list;
+        });
     }
 }

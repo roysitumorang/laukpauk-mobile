@@ -39,7 +39,7 @@ public final class MainRouter {
 
     /** The transaction ID of a {@code /transactions/<id>} link; null for any other link. */
     @Nullable
-    static String transactionIdOf(@Nullable String link) {
+    public static String transactionIdOf(@Nullable String link) {
         if (link == null || !link.startsWith("/transactions/")) {
             return null;
         }
