@@ -25,7 +25,6 @@ import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.util.Currency;
 import id.laukpauk.util.Json;
-import id.laukpauk.util.ServerPath;
 
 /** DetailTransaksi.dart: one transaction ({@code GET buyer/transactions/:id}). Arg: idTransaksi. */
 public class TransactionDetailFragment extends Fragment {
@@ -60,9 +59,10 @@ public class TransactionDetailFragment extends Fragment {
         binding.empty.emptyText.setText(R.string.orders_detail_not_found);
         binding.refresh.setOnRefreshListener(() -> viewModel.load());
         binding.viewInvoice.setOnClickListener(v -> {
-            if (!OrderUi.openUrl(this, ServerPath.baseURL + "/transaksi/invoice/" + transactionId)) {
-                Messages.snack(this, getString(R.string.orders_url_invalid));
-            }
+            Bundle args = new Bundle();
+            args.putString("idTransaksi", transactionId);
+            args.putString("nomorTransaksi", current == null || current.referenceNumber == null ? "" : current.referenceNumber);
+            NavHostFragment.findNavController(this).navigate(R.id.invoiceFragment, args);
         });
         binding.btnOrderAgain.setOnClickListener(v -> {
             Bundle args = new Bundle();
