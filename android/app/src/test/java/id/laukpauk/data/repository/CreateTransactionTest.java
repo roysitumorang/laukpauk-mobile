@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import id.laukpauk.data.model.cart.BuyerCartItem;
+import id.laukpauk.data.model.orders.BuyerTransaction;
 import id.laukpauk.data.model.orders.BuyerTransactionResponses;
 import id.laukpauk.data.remote.ApiClient;
 
@@ -77,15 +78,19 @@ public class CreateTransactionTest {
         String json = "{\"status_code\":201,\"status\":\"Created\",\"message\":\"transaction created successfully\","
                 + "\"data\":{\"id\":\"t1\",\"reference_number\":\"26330-1-ABCD\",\"status\":0,\"payment_amount\":54321,"
                 + "\"payment_due_date\":\"2026-11-26T00:34:00+07:00\",\"payment_channel_id\":\"channel-1\","
-                + "\"payment_channel_name\":\"BCA Virtual Account\",\"payment_virtual_account_number\":\"1234567890\","
-                + "\"payment_virtual_account_expired_at\":null,\"items\":[]}}";
+                + "\"payment_channel_name\":\"BCA Virtual Account\",\"payment_gateway\":1,\"payment_type\":0,"
+                + "\"payment_code\":\"1234567890\",\"payment_url\":null,\"payment_status\":0,"
+                + "\"payment_instructions\":{\"title\":\"Cara bayar\",\"steps\":[\"Buka m-banking\",\"Transfer\"]},\"items\":[]}}";
         BuyerTransactionResponses.One body = ApiClient.createMoshi().adapter(BuyerTransactionResponses.One.class).fromJson(json);
         assertEquals("t1", body.data.id);
         assertEquals("26330-1-ABCD", body.data.referenceNumber);
         assertEquals(54321, body.data.paymentAmount);
         assertEquals("BCA Virtual Account", body.data.paymentChannelName);
-        assertEquals("1234567890", body.data.paymentVirtualAccountNumber);
-        assertNull(body.data.paymentVirtualAccountExpiredAt);
+        assertEquals(Integer.valueOf(BuyerTransaction.PAYMENT_TYPE_CODE), body.data.paymentType);
+        assertEquals("1234567890", body.data.paymentCode);
+        assertNull(body.data.paymentUrl);
+        assertEquals(Integer.valueOf(0), body.data.paymentStatus);
+        assertEquals(2, body.data.paymentInstructions.steps.size());
     }
 
     @Test

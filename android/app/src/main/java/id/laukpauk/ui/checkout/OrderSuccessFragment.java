@@ -41,6 +41,7 @@ public class OrderSuccessFragment extends Fragment {
         AppContainer c = AppContainer.from(requireContext());
         BuyerTransaction t = c.apiClient.fromJson(requireArguments().getString(ARG_TRANSACTION), BuyerTransaction.class);
         binding.paymentInfo.setText(paymentInfo(t));
+        id.laukpauk.ui.orders.PaymentPanel.bind(this, binding.paymentPanel, t);
         if (savedInstanceState == null && requireArguments().getBoolean("removeTransactionSession", false)) {
             c.cartRepository.clearTransactionSession(res -> { });
         }
@@ -54,7 +55,7 @@ public class OrderSuccessFragment extends Fragment {
         });
     }
 
-    /** Order number, amount, channel, virtual account and due date (or "already paid"), one per line. */
+    /** Order number, amount and channel (or "already paid"), one per line; the payment panel shows how to pay. */
     private String paymentInfo(@Nullable BuyerTransaction t) {
         if (t == null) {
             return "";
@@ -67,8 +68,6 @@ public class OrderSuccessFragment extends Fragment {
         }
         line(sb, Currency.formatRupiah(t.paymentAmount, 0), R.string.checkout_success_amount);
         line(sb, t.paymentChannelName, R.string.checkout_success_channel);
-        line(sb, t.paymentVirtualAccountNumber, R.string.checkout_success_virtual_account);
-        line(sb, dateTime(t.paymentDueDate), R.string.checkout_success_due);
         return sb.toString();
     }
 
@@ -80,21 +79,6 @@ public class OrderSuccessFragment extends Fragment {
             sb.append('\n');
         }
         sb.append(format == 0 ? value : getString(format, value));
-    }
-
-    /** An RFC 3339 time as "26 November 2026 00:34" in the phone's time zone; the text itself when it can't be read. */
-    @Nullable
-    static String dateTime(@Nullable String value) {
-        if (value == null || value.isEmpty()) {
-            return null;
-        }
-        try {
-            java.text.SimpleDateFormat in = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", java.util.Locale.US);
-            java.util.Date d = in.parse(value.replaceFirst("\\.\\d+", ""));
-            return new java.text.SimpleDateFormat("d MMMM yyyy HH:mm", new java.util.Locale("id", "ID")).format(d);
-        } catch (java.text.ParseException | IllegalArgumentException e) {
-            return value;
-        }
     }
 
     @Override
