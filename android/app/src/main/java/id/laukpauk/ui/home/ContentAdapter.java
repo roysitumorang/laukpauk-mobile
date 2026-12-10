@@ -18,10 +18,8 @@ import id.laukpauk.data.model.home.HomeProduct;
 import id.laukpauk.data.model.home.Content;
 import id.laukpauk.data.model.home.ContentItem;
 import id.laukpauk.databinding.ItemHomeContentBinding;
-import id.laukpauk.ui.common.Images;
-import id.laukpauk.util.ServerPath;
 
-/** Konten blocks (legacy Konten + ContentItem + KontenItemBanner): products row or auto-playing banners. */
+/** Home screen sections (legacy Konten): a products row or auto-playing banners. */
 public class ContentAdapter extends ListAdapter<ContentSection, ContentAdapter.Holder> {
 
     public interface Listener {
@@ -83,7 +81,7 @@ public class ContentAdapter extends ListAdapter<ContentSection, ContentAdapter.H
                 if (remark.length() >= 31) {
                     remark = b.getRoot().getContext().getString(R.string.home_content_long_note, remark.substring(0, 30));
                 }
-                slides.add(new SlideAdapter.Slide(Images.server(ServerPath.uploadImageContentItem, item.item), remark, item));
+                slides.add(new SlideAdapter.Slide(item.item, remark, item));
             }
             h.slides.submit(slides);
         }

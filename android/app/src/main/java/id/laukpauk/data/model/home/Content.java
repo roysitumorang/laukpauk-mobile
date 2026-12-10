@@ -1,18 +1,23 @@
 package id.laukpauk.data.model.home;
 
-import com.squareup.moshi.Json;
+import java.util.ArrayList;
+import java.util.List;
 
-/** A konten block of the app ("homepage" / "headersearch"): {@code itemType} is "produk" or a banner type. */
+/**
+ * A section of the home or search screen ({@code GET buyer/contents}): a row of products, or banners that each open
+ * one of what the section links to.
+ */
 public class Content {
     public String id;
-    @Json(name = "namaDivisi")
+    /** The section's title. */
     public String divisionName;
-    @Json(name = "jenisItem")
-    public String itemType;
-    /** Banner blocks: the named route a banner opens (with its {@code pilihan} as argument). */
+    public boolean product;
+    /** Banner sections: the {@link id.laukpauk.ui.MainRouter} route a banner opens ("produk", "resep", ...). */
     public String route;
+    /** The section's items (its newest ones on the home screen). */
+    public List<ContentItem> items = new ArrayList<>();
 
     public boolean isProduct() {
-        return itemType != null && itemType.toLowerCase().equals("produk");
+        return product;
     }
 }

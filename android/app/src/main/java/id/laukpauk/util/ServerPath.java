@@ -14,7 +14,6 @@ public final class ServerPath {
     public static final String apiBaseURL = BuildConfig.API_BASE_URL;
     public static final String baseURL = BuildConfig.BASE_URL;
 
-    public static final String uploadImageContentItem = BuildConfig.UPLOAD_IMAGE_CONTENT_ITEM;
     public static final String uploadImagePack = BuildConfig.UPLOAD_IMAGE_PACK;
     public static final String uploadImageProduct = BuildConfig.UPLOAD_IMAGE_PRODUCT;
     public static final String uploadImagePushNotification = BuildConfig.UPLOAD_IMAGE_PUSH_NOTIFICATION;
