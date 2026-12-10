@@ -2,7 +2,8 @@
 <resources>
     <string name="promo_search_hint">Cari Produk Promo Di Sini</string>
     <string name="promo_saving">Hemat %1$s %%</string>
-    <string name="promo_max">Max %1$sx pesan</string>
+    <string name="promo_max">Maks. %1$s per pembeli</string>
+    <string name="promo_bought">Sudah dibeli</string>
     <string name="promo_buy">Beli</string>
     <string name="promo_detail_not_found">Detail Produk Tidak Ditemukan</string>
     <string name="promo_promo_info">Keterangan Promo</string>

@@ -87,7 +87,7 @@ public final class AppContainer {
         this.homeRepository = new HomeRepository(repositoryDeps, this.deliveryRepository, this.voucherRepository);
         this.paymentRepository = new PaymentRepository(repositoryDeps);
         this.productRepository = new ProductRepository(repositoryDeps);
-        this.promoRepository = new PromoRepository(repositoryDeps, this.deliveryRepository);
+        this.promoRepository = new PromoRepository(repositoryDeps);
         this.recipeRepository = new RecipeRepository(repositoryDeps, this.cartRepository);
         this.searchRepository = new SearchRepository(repositoryDeps);
         this.startupRepository = new StartupRepository(repositoryDeps);
