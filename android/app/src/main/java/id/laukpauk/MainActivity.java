@@ -79,6 +79,31 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
             MainRouter.handle(this, navController, getIntent());
         }
+
+        final id.laukpauk.di.AppContainer container = id.laukpauk.di.AppContainer.from(this);
+        container.apiClient.sessionExpired().observe(this, expired -> {
+            if (Boolean.TRUE.equals(expired) && container.apiClient.takeSessionExpired()) {
+                onSessionExpired(container);
+            }
+        });
+    }
+
+    /**
+     * The backend refused the stored session (ApiClient already forgot it): cleared like a sign-out, then Login on
+     * top of Home with nothing else behind it, unless an auth screen is already showing.
+     */
+    private void onSessionExpired(id.laukpauk.di.AppContainer container) {
+        container.pushRepository.onSessionExpired();
+        container.cartRepository.clearTransactionSession(done -> { });
+        container.notificationRepository.refreshUnreadCount();
+        android.widget.Toast.makeText(this, R.string.session_expired, android.widget.Toast.LENGTH_LONG).show();
+        androidx.navigation.NavDestination current = navController.getCurrentDestination();
+        if (current != null && id.laukpauk.ui.auth.AuthFlow.isAuthScreen(current.getId())) {
+            return;
+        }
+        navController.navigate(R.id.homePageFragment, null, new androidx.navigation.NavOptions.Builder()
+                .setPopUpTo(navController.getGraph().getId(), true).build());
+        navController.navigate(R.id.loginFragment);
     }
 
     /** Back in the foreground: the badge is read from the profile again (pushes may have been missed or blocked). */

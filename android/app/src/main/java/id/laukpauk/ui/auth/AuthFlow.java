@@ -23,12 +23,17 @@ import id.laukpauk.ui.common.AuthGate;
 import id.laukpauk.ui.startup.MainRouter;
 
 /** Navigation and view helpers shared by the auth screens (legacy AuthRoute / AuthUi). */
-final class AuthFlow {
+public final class AuthFlow {
     private AuthFlow() {}
 
     private static final Set<Integer> AUTH_SCREENS = new HashSet<>(Arrays.asList(
             R.id.loginFragment, R.id.registerFragment, R.id.registrationOtpFragment, R.id.oTPNotCompletedFragment,
             R.id.forgotPasswordFragment, R.id.unlockFragment));
+
+    /** True for the login / registration / OTP / password screens. */
+    public static boolean isAuthScreen(int destination) {
+        return AUTH_SCREENS.contains(destination);
+    }
 
     /** Legacy pushReplacement / pushAndRemoveUntil between auth screens. */
     static void replaceWith(Fragment f, int destination) {

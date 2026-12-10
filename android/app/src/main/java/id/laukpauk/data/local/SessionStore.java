@@ -96,7 +96,7 @@ public final class SessionStore {
     }
 
     /** Stores a sign-in: the JWT, its expiry (RFC 3339, may be null) and the current user. */
-    public void saveSignIn(String idToken, @Nullable String expiredAt, Map<String, Object> user) {
+    public synchronized void saveSignIn(String idToken, @Nullable String expiredAt, Map<String, Object> user) {
         prefs.setString("authToken", idToken);
         if (expiredAt == null || expiredAt.isEmpty()) {
             prefs.remove(KEY_EXPIRED_AT);
@@ -112,8 +112,23 @@ public final class SessionStore {
         prefs.setString(KEY_CURRENT_USER, Json.toJson(user));
     }
 
+    /**
+     * The backend refused a request ({@code 401}: "missing or invalid API key", "JWT is expired", ...) that was sent
+     * with {@code sentToken} ("" when none was sent, e.g. the stored one had expired): forgets the stored session,
+     * unless it was replaced by a newer sign-in meanwhile. True when a session was forgotten, so only the first of
+     * several refused requests reports it.
+     */
+    public synchronized boolean expireSignIn(String sentToken) {
+        String stored = prefs.getString("authToken", "");
+        if (stored.isEmpty() || (!sentToken.isEmpty() && !sentToken.equals(stored))) {
+            return false;
+        }
+        clearSignIn();
+        return true;
+    }
+
     /** Forgets the JWT, its expiry and the current user (sign-out, or a session that starts another way). */
-    public void clearSignIn() {
+    public synchronized void clearSignIn() {
         prefs.remove("authToken");
         prefs.remove(KEY_EXPIRED_AT);
         prefs.remove(KEY_CURRENT_USER);
