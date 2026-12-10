@@ -5,35 +5,34 @@ import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.ViewModel;
 
 import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.promo.PromoItemDetail;
+import id.laukpauk.data.model.promotion.BuyerPromotion;
 import id.laukpauk.data.repository.PromoRepository;
 
-/** State of the promo item detail: the item and the signed-in user's id (to tell "my own product"). */
+/** State of the promo detail: the product promotion ({@code GET buyer/promotions/:id}) with its items. */
 public class DetailPromoItemViewModel extends ViewModel {
 
     private final PromoRepository repository;
-    private final String idPromoItem;
+    private final String promotionId;
+    private final MediatorLiveData<Resource<BuyerPromotion>> detail = new MediatorLiveData<>();
+    private LiveData<Resource<BuyerPromotion>> source;
 
-    private final MediatorLiveData<Resource<PromoItemDetail>> detail = new MediatorLiveData<>();
-    private LiveData<Resource<PromoItemDetail>> source;
-
-    public DetailPromoItemViewModel(PromoRepository repository, String idPromoItem) {
+    public DetailPromoItemViewModel(PromoRepository repository, String promotionId) {
         this.repository = repository;
-        this.idPromoItem = idPromoItem;
+        this.promotionId = promotionId;
     }
 
-    public LiveData<Resource<PromoItemDetail>> getDetail() {
+    public LiveData<Resource<BuyerPromotion>> getDetail() {
         return detail;
     }
 
-    /** Loads the promo item (first open and pull-to-refresh). */
+    /** Loads the promotion (first open and pull-to-refresh). */
     public void load() {
         if (source != null) {
             detail.removeSource(source);
             source = null;
         }
-        detail.setValue(Resource.<PromoItemDetail>loading());
-        source = repository.getDetailPromoItem(idPromoItem);
+        detail.setValue(Resource.<BuyerPromotion>loading());
+        source = repository.getPromotion(promotionId);
         detail.addSource(source, detail::setValue);
     }
 }

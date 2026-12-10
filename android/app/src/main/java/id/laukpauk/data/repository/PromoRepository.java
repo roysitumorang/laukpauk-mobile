@@ -2,47 +2,53 @@ package id.laukpauk.data.repository;
 
 import androidx.lifecycle.LiveData;
 
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 
 import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.delivery.DeliverySelection;
-import id.laukpauk.data.model.promo.PromoProduct;
-import id.laukpauk.data.model.promo.PromoItemDetail;
+import id.laukpauk.data.model.promotion.BuyerPromotion;
+import id.laukpauk.data.model.promotion.BuyerPromotionItem;
 import id.laukpauk.data.remote.PromoApi;
 
-/** Promo products around the chosen delivery address and the promo item detail (legacy PromoModel). */
+/** The Promo tab: the product promotions running now ({@code GET buyer/promotions}) and one of them. */
 public class PromoRepository extends BaseRepository {
 
-    private static final String DETAIL_SELECT = "namaPromo, statusPromo, catatan, idPromo, diskon";
-
     private final PromoApi api;
-    private final DeliveryRepository delivery;
 
-    public PromoRepository(RepositoryDeps deps, DeliveryRepository delivery) {
+    public PromoRepository(RepositoryDeps deps) {
         super(deps);
         this.api = api(PromoApi.class);
-        this.delivery = delivery;
     }
 
-    /** The delivery selection (the promo list depends on it). */
-    public LiveData<DeliverySelection> selection() {
-        return delivery.selection();
+    /** Every item of the running product promotions, for the Promo grid, each with its promotion's name. */
+    public LiveData<Resource<List<BuyerPromotionItem>>> getPromotionItems() {
+        return load(api.promotions(), body -> items(body == null ? null : body.data));
     }
 
-    /**
-     * Promo products. The chosen address + schedule narrow the list when there is one; without a selection
-     * the request carries no location and the server answers every promo.
-     */
-    public LiveData<Resource<List<PromoProduct>>> getPromoProduct() {
-        DeliverySelection s = delivery.current();
-        return load(api.getPromoAroundOfThisLatLong(s.latitude, s.longitude, s.deliveryScheduleCode),
-                body -> body == null || body.promoProduct == null
-                        ? Collections.<PromoProduct>emptyList() : body.promoProduct);
+    /** One product promotion with its items; SUCCESS with null data when it has ended or doesn't exist. */
+    public LiveData<Resource<BuyerPromotion>> getPromotion(String id) {
+        return load(api.promotion(id), body -> {
+            BuyerPromotion promotion = body == null ? null : body.data;
+            return promotion == null || promotion.promotionType != BuyerPromotion.TYPE_PRODUCT ? null : promotion;
+        });
     }
 
-    /** One promo item; SUCCESS with null data when the server says it doesn't exist. */
-    public LiveData<Resource<PromoItemDetail>> getDetailPromoItem(String idPromoItem) {
-        return load(api.getPromoItem(idPromoItem, DETAIL_SELECT), body -> body == null ? null : body.promoItem);
+    static List<BuyerPromotionItem> items(List<BuyerPromotion> promotions) {
+        List<BuyerPromotionItem> all = new ArrayList<>();
+        if (promotions == null) {
+            return all;
+        }
+        for (BuyerPromotion promotion : promotions) {
+            if (promotion == null || promotion.items == null) {
+                continue;
+            }
+            for (BuyerPromotionItem item : promotion.items) {
+                if (item != null) {
+                    item.promotionName = promotion.name;
+                    all.add(item);
+                }
+            }
+        }
+        return all;
     }
 }
