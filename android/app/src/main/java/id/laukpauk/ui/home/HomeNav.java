@@ -45,10 +45,10 @@ public final class HomeNav {
         NavHostFragment.findNavController(f).navigate(R.id.productListFragment, args);
     }
 
-    /** A konten block's "Lihat Semua": fetch every item, then the list screen. */
+    /** A section's "Lihat Semua": fetch every item, then the list screen. */
     public static void openContentAll(Fragment f, Content content) {
         HomeRepository home = AppContainer.from(f.requireContext()).homeRepository;
-        home.getContentItem(content.id, null, result -> {
+        home.getContentItems(content.id, result -> {
             if (!f.isAdded()) {
                 return;
             }
@@ -62,9 +62,9 @@ public final class HomeNav {
         });
     }
 
-    /** Legacy KontenItemBanner tap: pushNamed("/" + route, {route: pilihan}). */
+    /** A banner tap: the section's route with the banner's target (legacy pushNamed("/" + route, {route: pilihan})). */
     public static void openBanner(Fragment f, Content content, ContentItem item) {
-        if (content == null || item == null || content.route == null) {
+        if (content == null || item == null || content.route == null || item.choice == null) {
             return;
         }
         Map<String, String> args = new HashMap<>();

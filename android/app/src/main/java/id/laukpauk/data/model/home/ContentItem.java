@@ -1,14 +1,14 @@
 package id.laukpauk.data.model.home;
 
-import com.squareup.moshi.Json;
-
-/** An item of a konten block: a product (HomeProduct fields) or a banner ({@code item}, {@code pilihan}, {@code keterangan}). */
+/**
+ * An item of a section: a product (its {@link HomeProduct} fields) or a banner ({@link #item}, {@link #choice},
+ * {@link #remarks}). Built from {@link HomeResponses.ContentItemData}.
+ */
 public class ContentItem extends HomeProduct {
-    /** Banner: the id passed to the banner's route. */
-    @Json(name = "pilihan")
+    /** Banner: the id passed to the section's route; null when it opens nothing in particular. */
     public String choice;
-    /** Banner: the image file. */
+    /** Banner: the picture's full URL. */
     public String item;
-    @Json(name = "keterangan")
+    /** The caption. */
     public String remarks;
 }
