@@ -83,7 +83,7 @@ public class BuyerTransaction {
     /** What the seller's revisions took off the payment, credited to the wallet when the order completes. */
     @Json(name = "revision_refund")
     public long revisionRefund;
-    /** What a cancellation gave back, from the order's own wallet and points history rows; 0 otherwise. */
+    /** What a cancellation gave back to the wallet and points (saved with those history rows); 0 otherwise. */
     @Json(name = "cancellation_refund")
     public long cancellationRefund;
     @Json(name = "points_refund")
