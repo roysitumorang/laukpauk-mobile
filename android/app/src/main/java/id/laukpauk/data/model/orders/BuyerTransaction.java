@@ -67,10 +67,31 @@ public class BuyerTransaction {
     @Nullable public String paymentChannelId;
     @Json(name = "payment_channel_name")
     @Nullable public String paymentChannelName;
-    @Json(name = "payment_virtual_account_number")
-    @Nullable public String paymentVirtualAccountNumber;
-    @Json(name = "payment_virtual_account_expired_at")
-    @Nullable public String paymentVirtualAccountExpiredAt;
+    /** How the buyer pays: {@link #PAYMENT_TYPE_CODE}, {@link #PAYMENT_TYPE_QR} or {@link #PAYMENT_TYPE_REDIRECT}. */
+    @Json(name = "payment_type")
+    @Nullable public Integer paymentType;
+    /** A virtual account number or store payment code to copy, or the QRIS string to draw. */
+    @Json(name = "payment_code")
+    @Nullable public String paymentCode;
+    /** A page to pay on (or the gateway's "how to pay" page). */
+    @Json(name = "payment_url")
+    @Nullable public String paymentUrl;
+    /** The gateway's steps to pay; null when it gives none. */
+    @Json(name = "payment_instructions")
+    @Nullable public PaymentInstructions paymentInstructions;
+    /** 0 pending, 1 paid, 2 failed, 3 expired, 4 cancelled; null without a gateway payment. */
+    @Json(name = "payment_status")
+    @Nullable public Integer paymentStatus;
+
+    public static final int PAYMENT_TYPE_CODE = 0;
+    public static final int PAYMENT_TYPE_QR = 1;
+    public static final int PAYMENT_TYPE_REDIRECT = 2;
+
+    /** {@code payment_instructions}: a title and the steps, shown as they are. */
+    public static class PaymentInstructions {
+        @Nullable public String title;
+        @Nullable public java.util.List<String> steps;
+    }
     @Json(name = "created_at")
     @Nullable public String createdAt;
     @Json(name = "cancellation_reason")

@@ -108,7 +108,5 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Xendit card tokenization / 3-D Secure (same as the Flutter manifest) -->
-        <activity android:name="com.xendit.XenditActivity" android:exported="true" />
     </application>
 </manifest>
