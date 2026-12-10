@@ -13,7 +13,6 @@ import id.laukpauk.data.model.voucher.Voucher;
 import id.laukpauk.databinding.ItemCheckoutVoucherBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
-import id.laukpauk.util.ServerPath;
 
 /** Vouchers in the "Voucher Kamu" sheet (legacy VoucherItemCheckout). */
 final class VoucherAdapter extends ListAdapter<Voucher, VoucherAdapter.Holder> {

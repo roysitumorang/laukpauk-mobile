@@ -16,7 +16,6 @@ import id.laukpauk.data.model.voucher.Voucher;
 import id.laukpauk.databinding.ItemVoucherBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
-import id.laukpauk.util.ServerPath;
 
 /** VoucherItem.dart: ticket-like cards. */
 public class VoucherAdapter extends ListAdapter<Voucher, VoucherAdapter.Holder> {
