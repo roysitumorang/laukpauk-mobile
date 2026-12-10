@@ -14,7 +14,7 @@ import id.laukpauk.data.model.home.HomeProduct;
 import id.laukpauk.databinding.ItemSearchProductRowBinding;
 import id.laukpauk.ui.common.Images;
 
-/** The dense product rows of a "headersearch" konten block (photo, name, category). */
+/** The dense product rows of a search screen section (photo, name, category). */
 public class SearchProductRowAdapter extends ListAdapter<HomeProduct, SearchProductRowAdapter.Holder> {
 
     public interface OnClick {
