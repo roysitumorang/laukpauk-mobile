@@ -77,7 +77,8 @@ public final class PaymentPanel {
             return "";
         }
         StringBuilder sb = new StringBuilder();
-        if (!TextUtils.isEmpty(i.title)) {
+        // plain Java (no TextUtils), so unit tests can run it
+        if (i.title != null && !i.title.isEmpty()) {
             sb.append(i.title).append('\n');
         }
         for (int n = 0; n < i.steps.size(); n++) {
