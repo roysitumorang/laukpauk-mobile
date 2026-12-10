@@ -8,11 +8,10 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.RequestOptions;
 
 import id.laukpauk.R;
-import id.laukpauk.util.ServerPath;
 
 /**
  * Image loading with Glide. Bundled images live in {@code assets/img/} (the Flutter app's
- * {@code assets/img/}); server images are {@code BASE_URL/<upload folder>/<file>} (see {@link ServerPath}).
+ * {@code assets/img/}); server images are the full URLs the API sends.
  */
 public final class Images {
     private Images() {}
@@ -36,78 +35,37 @@ public final class Images {
                 .into(view);
     }
 
-    /** {@code BASE_URL/<folder>/<file>}, e.g. {@code Images.server(ServerPath.uploadImageProduct, foto)}. */
-    public static String server(String folder, String file) {
-        return ServerPath.baseURL + "/" + folder + "/" + file;
+    /** A full image URL from the API, {@code http://} upgraded to {@code https://} (the app allows no cleartext). */
+    private static String https(@Nullable String photo) {
+        String p = photo == null ? "" : photo.trim();
+        if (p.regionMatches(true, 0, "http://", 0, 7)) {
+            return "https://" + p.substring(7);
+        }
+        return p;
     }
 
-    /**
-     * A user photo ({@code photo} of {@code GET buyer/users/me}): a full URL is used as is ({@code http://} loaded
-     * over {@code https://}); a bare file name is a legacy photo in the user upload folder.
-     */
+    /** A user photo: the full URL {@code GET buyer/users/me} sends. */
     public static String user(@Nullable String photo) {
-        String p = photo == null ? "" : photo.trim();
-        if (p.regionMatches(true, 0, "http://", 0, 7)) {
-            return "https://" + p.substring(7);
-        }
-        if (p.regionMatches(true, 0, "https://", 0, 8)) {
-            return p;
-        }
-        return ServerPath.baseURL + "/" + ServerPath.uploadImageUser + "/" + p;
+        return https(photo);
     }
 
-    /**
-     * A voucher picture: a full URL (as {@code GET buyer/vouchers} sends it) is used as is, {@code http://}
-     * upgraded to {@code https://}; a bare file name is a legacy picture in the voucher folder.
-     */
+    /** A voucher picture: the full URL {@code GET buyer/vouchers} sends. */
     public static String voucher(@Nullable String photo) {
-        String p = photo == null ? "" : photo.trim();
-        if (p.regionMatches(true, 0, "http://", 0, 7)) {
-            return "https://" + p.substring(7);
-        }
-        if (p.regionMatches(true, 0, "https://", 0, 8)) {
-            return p;
-        }
-        return server(ServerPath.uploadImageVoucher + "/compress", p);
+        return https(photo);
     }
 
-    /**
-     * A recipe photo: the full URL {@code buyer/recipes} sends, used as is ({@code http://} upgraded to
-     * {@code https://} because the app allows no cleartext traffic).
-     */
+    /** A recipe photo: the full URL {@code buyer/recipes} sends. */
     public static String recipe(@Nullable String photo) {
-        String p = photo == null ? "" : photo.trim();
-        if (p.regionMatches(true, 0, "http://", 0, 7)) {
-            return "https://" + p.substring(7);
-        }
-        return p;
+        return https(photo);
     }
 
-    /**
-     * A product category photo: the full URL {@code buyer/product_categories} sends, used as is ({@code http://}
-     * upgraded to {@code https://} because the app allows no cleartext traffic).
-     */
+    /** A product category photo: the full URL {@code buyer/product_categories} sends. */
     public static String productCategory(@Nullable String photo) {
-        String p = photo == null ? "" : photo.trim();
-        if (p.regionMatches(true, 0, "http://", 0, 7)) {
-            return "https://" + p.substring(7);
-        }
-        return p;
+        return https(photo);
     }
 
-    /**
-     * A product photo: a full URL (as {@code GET buyer/products} sends it) is used as is, {@code http://} upgraded
-     * to {@code https://} because the app allows no cleartext traffic; a bare file name is a legacy photo in the
-     * compressed product folder.
-     */
+    /** A product photo: the full URL {@code GET buyer/products} (and the sections, cart, ...) sends. */
     public static String product(@Nullable String photo) {
-        String p = photo == null ? "" : photo.trim();
-        if (p.regionMatches(true, 0, "http://", 0, 7)) {
-            return "https://" + p.substring(7);
-        }
-        if (p.regionMatches(true, 0, "https://", 0, 8)) {
-            return p;
-        }
-        return server(ServerPath.uploadImageProduct, "compress/" + p);
+        return https(photo);
     }
 }

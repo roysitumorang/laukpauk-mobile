@@ -16,7 +16,6 @@ import id.laukpauk.databinding.ItemHomeProductListBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
 import id.laukpauk.util.DefaultImage;
-import id.laukpauk.util.ServerPath;
 
 /** Product cards of the ListProduk grid (legacy ListProdukItem). */
 public class ProductListAdapter extends ListAdapter<HomeProduct, ProductListAdapter.Holder> {
@@ -43,7 +42,7 @@ public class ProductListAdapter extends ListAdapter<HomeProduct, ProductListAdap
         h.boundId = p.id;
         b.photo.setScaleType(DefaultImage.defaultProduct.equals(p.photo)
                 ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
-        Images.url(b.photo, Images.server(ServerPath.uploadImageProduct, "compress/" + p.photo));
+        Images.url(b.photo, Images.product(p.photo));
         b.name.setText(p.name);
         b.root.setOnClickListener(v -> listener.onProduct(p));
         b.buy.setOnClickListener(v -> listener.onBuy(p));
