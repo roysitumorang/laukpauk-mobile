@@ -96,6 +96,16 @@ public class PushRepository extends BaseRepository {
                 });
     }
 
+    /**
+     * The backend refused the session (its JWT is gone), so this device's FID can't be removed from the buyer's
+     * notification targets: the FID is deleted on the device instead, as when sign-out's removal fails.
+     */
+    public void onSessionExpired() {
+        if (isEnabled()) {
+            deleteInstallation();
+        }
+    }
+
     private void deleteInstallation() {
         FirebaseInstallations.getInstance().delete()
                 .addOnFailureListener(e -> Log.w(TAG, "delete installation", e))
