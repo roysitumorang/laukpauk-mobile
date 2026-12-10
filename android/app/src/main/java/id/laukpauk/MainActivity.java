@@ -81,6 +81,13 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** Back in the foreground: the badge is read from the profile again (pushes may have been missed or blocked). */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        id.laukpauk.di.AppContainer.from(this).notificationRepository.refreshUnreadCount();
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
