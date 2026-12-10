@@ -27,21 +27,20 @@ public class HomeViewModel extends ViewModel {
     private LiveData<Resource<List<Banner>>> bannerSource;
     private LiveData<Resource<WalletInfo>> walletSource;
     private LiveData<Resource<List<Content>>> contentSource;
-    private final List<LiveData<?>> itemSources = new ArrayList<>();
     private boolean started;
     private int contentGeneration;
 
-    private final String contentPage;
+    private final int contentScreen;
     private final Integer itemLimit;
 
     public HomeViewModel(HomeRepository home) {
-        this(home, HomeRepository.PAGE_HOMEPAGE, 8);
+        this(home, HomeRepository.SCREEN_HOME, 8);
     }
 
-    /** @param contentPage the konten page to show; @param itemLimit items per block (null = all) */
-    public HomeViewModel(HomeRepository home, String contentPage, Integer itemLimit) {
+    /** @param contentScreen the screen whose sections to show; @param itemLimit items per section (null = all) */
+    public HomeViewModel(HomeRepository home, int contentScreen, Integer itemLimit) {
         this.home = home;
-        this.contentPage = contentPage;
+        this.contentScreen = contentScreen;
         this.itemLimit = itemLimit;
     }
 
@@ -121,11 +120,7 @@ public class HomeViewModel extends ViewModel {
         if (contentSource != null) {
             content.removeSource(contentSource);
         }
-        for (LiveData<?> s : itemSources) {
-            content.removeSource(s);
-        }
-        itemSources.clear();
-        contentSource = home.getContent(contentPage);
+        contentSource = home.getContents(contentScreen, itemLimit);
         final LiveData<Resource<List<Content>>> source = contentSource;
         content.addSource(source, res -> {
             if (mine != contentGeneration) {
@@ -136,31 +131,13 @@ public class HomeViewModel extends ViewModel {
                 return;
             }
             content.removeSource(source);
-            List<Content> list = res.isSuccess() && res.data != null ? res.data : new ArrayList<Content>();
-            final List<ContentSection> sections = new ArrayList<>();
-            for (Content k : list) {
-                sections.add(new ContentSection(k, null));
+            List<ContentSection> sections = new ArrayList<>();
+            if (res.isSuccess() && res.data != null) {
+                for (Content k : res.data) {
+                    sections.add(new ContentSection(k, k.items));
+                }
             }
-            content.setValue(Resource.success(new ArrayList<>(sections)));
-            for (int i = 0; i < list.size(); i++) {
-                loadItems(sections, i, mine);
-            }
-        });
-    }
-
-    private void loadItems(final List<ContentSection> sections, final int index, final int mine) {
-        final Content k = sections.get(index).content;
-        final LiveData<Resource<List<id.laukpauk.data.model.home.ContentItem>>> source = home.getContentItem(k.id, itemLimit);
-        itemSources.add(source);
-        content.addSource(source, res -> {
-            if (mine != contentGeneration || res.isLoading()) {
-                return;
-            }
-            content.removeSource(source);
-            itemSources.remove(source);
-            sections.set(index, new ContentSection(k, res.isSuccess() && res.data != null ? res.data
-                    : new ArrayList<id.laukpauk.data.model.home.ContentItem>()));
-            content.setValue(Resource.success(new ArrayList<>(sections)));
+            content.setValue(Resource.success(sections));
         });
     }
 }

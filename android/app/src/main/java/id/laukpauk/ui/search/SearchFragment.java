@@ -28,6 +28,7 @@ import id.laukpauk.data.model.home.Content;
 import id.laukpauk.data.model.home.ContentItem;
 import id.laukpauk.data.model.search.SearchHistory;
 import id.laukpauk.data.model.search.SearchSuggestion;
+import id.laukpauk.data.repository.HomeRepository;
 import id.laukpauk.databinding.FragmentSearchBinding;
 import id.laukpauk.databinding.ItemSearchHistoryBinding;
 import id.laukpauk.di.AppContainer;
@@ -41,7 +42,7 @@ import id.laukpauk.ui.home.ProductSectionViewModel;
 
 /**
  * HeaderSearch.dart + SearchResult.dart + SearchHistory.dart: the full screen search. Unfocused and empty it
- * browses (the first products, "headersearch" konten, search history); focused or with text it shows the
+ * browses (the first products, the search screen's sections, search history); focused or with text it shows the
  * live suggestions. Opening a suggestion replaces this screen.
  */
 public class SearchFragment extends Fragment {
@@ -67,7 +68,7 @@ public class SearchFragment extends Fragment {
                 () -> new ProductSectionViewModel(c.homeRepository, c.deliveryRepository)))
                 .get(ProductSectionViewModel.class);
         HomeViewModel contentVm = new ViewModelProvider(this, ViewModelFactory.of(
-                () -> new HomeViewModel(c.homeRepository, "headersearch", null))).get(HomeViewModel.class);
+                () -> new HomeViewModel(c.homeRepository, HomeRepository.SCREEN_SEARCH, null))).get(HomeViewModel.class);
 
         binding.back.setOnClickListener(v -> NavHostFragment.findNavController(this).navigateUp());
         setupField();

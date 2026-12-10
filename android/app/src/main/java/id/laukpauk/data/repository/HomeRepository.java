@@ -35,8 +35,12 @@ import id.laukpauk.data.remote.UserApi;
  */
 public class HomeRepository extends BaseRepository {
 
-    public static final String PAGE_HOMEPAGE = "homepage";
-    public static final String PAGE_HEADERSEARCH = "headersearch";
+    /** {@code screen} of the home screen's sections. */
+    public static final int SCREEN_HOME = 0;
+    /** {@code screen} of the search screen's sections. */
+    public static final int SCREEN_SEARCH = 1;
+    /** Items per section that {@code GET buyer/contents} returns at most. */
+    public static final int CONTENT_MAX_ITEMS = 100;
 
     private final HomeApi api;
     private final ProductApi productApi;
@@ -118,18 +122,45 @@ public class HomeRepository extends BaseRepository {
         });
     }
 
-    public LiveData<Resource<List<Content>>> getContent(String page) {
-        return load(api.getContent(page), body -> nonNull(body == null ? null : body.contentData));
+    /**
+     * A screen's visible sections with their items, in one request; {@code limit} items per section (null = as many
+     * as the API gives, {@link #CONTENT_MAX_ITEMS}).
+     */
+    public LiveData<Resource<List<Content>>> getContents(int screen, @Nullable Integer limit) {
+        return load(api.getContents(screen, limit == null ? CONTENT_MAX_ITEMS : limit), body -> {
+            List<Content> list = new ArrayList<>();
+            for (HomeResponses.ContentData d : nonNull(body == null ? null : body.data)) {
+                cachePrices(d);
+                list.add(d.toContent());
+            }
+            return list;
+        });
     }
 
-    /** Items of a konten block; {@code limit} null = all. */
-    public LiveData<Resource<List<ContentItem>>> getContentItem(String contentId, @Nullable Integer limit) {
-        return load(api.getContentItem(contentId, limit), body -> nonNull(body == null ? null : body.contentItem));
+    /** Products' {@code lowest_selling_price} go into the price cache, so their tiles need no price request. */
+    private void cachePrices(HomeResponses.ContentData d) {
+        if (d.items == null) {
+            return;
+        }
+        for (HomeResponses.ContentItemData item : d.items) {
+            if (item.product != null) {
+                LowestPrice price = item.product.tilePrice();
+                priceCache.put(item.product.id, price == null ? NO_PRICE : price);
+            }
+        }
     }
 
-    /** One-shot variant of {@link #getContentItem} ("Lihat Semua"). */
-    public void getContentItem(String contentId, @Nullable Integer limit, ResultCallback<List<ContentItem>> callback) {
-        enqueue(api.getContentItem(contentId, limit), body -> nonNull(body == null ? null : body.contentItem), callback);
+    /** All the items of a section ("Lihat Semua"). */
+    public void getContentItems(String contentId, ResultCallback<List<ContentItem>> callback) {
+        enqueue(api.getContent(contentId),
+                body -> {
+                    if (body == null || body.data == null) {
+                        return new ArrayList<ContentItem>();
+                    }
+                    cachePrices(body.data);
+                    return body.data.toContent().items;
+                },
+                callback);
     }
 
     /** Rows per page when a screen needs every category or every product of a category. */
