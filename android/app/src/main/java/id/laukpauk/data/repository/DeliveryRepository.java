@@ -117,29 +117,27 @@ public class DeliveryRepository extends BaseRepository {
      * when there is none; ERROR when the request failed.
      */
     public void reverseGeocode(String latitude, String longitude, ResultCallback<String> callback) {
-        enqueue(api.reverseGeocode(latitude + "," + longitude, session.getGoogleMapsApiKey()), body -> {
-            if (body != null && body.results != null && !body.results.isEmpty()
-                    && body.results.get(0) != null && body.results.get(0).formattedAddress != null) {
-                return body.results.get(0).formattedAddress;
+        enqueue(api.reverseGeocode(latitude, longitude), body -> {
+            if (body != null && body.data != null && body.data.address != null && !body.data.address.isEmpty()) {
+                return body.data.address;
             }
             return "Alamat Tidak diketahui";
         }, callback);
     }
 
-    /** Legacy CariGoogleMaps.getWilayahFromGMaps: Google Places text search (empty list for an empty query). */
+    /** Legacy CariGoogleMaps.getWilayahFromGMaps: the backend's place search (empty list for an empty query). */
     public void searchPlaces(String query, ResultCallback<List<PlaceSuggestion>> callback) {
         if (query == null || query.isEmpty()) {
             callback.onResult(Resource.success(new ArrayList<>()));
             return;
         }
-        enqueue(api.searchPlaces(query, session.getGoogleMapsApiKey()), body -> {
+        enqueue(api.searchPlaces(query), body -> {
             List<PlaceSuggestion> list = new ArrayList<>();
-            if (body != null && body.results != null) {
-                for (DeliveryResponses.PlaceResult r : body.results) {
-                    if (r != null && r.geometry != null && r.geometry.location != null) {
+            if (body != null && body.data != null) {
+                for (DeliveryResponses.PlaceResult r : body.data) {
+                    if (r != null) {
                         list.add(new PlaceSuggestion(r.name != null ? r.name : "",
-                                r.formattedAddress != null ? r.formattedAddress : "",
-                                r.geometry.location.lat, r.geometry.location.lng));
+                                r.address != null ? r.address : "", r.latitude, r.longitude));
                     }
                 }
             }

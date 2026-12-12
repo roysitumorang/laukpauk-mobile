@@ -6,7 +6,7 @@ import com.squareup.moshi.Json;
 
 import java.util.List;
 
-/** Response wrappers of the delivery endpoints and of the Google geocoding / places web services. */
+/** Response wrappers of the delivery endpoints, including the backend's geocoding / place search. */
 public final class DeliveryResponses {
     private DeliveryResponses() {}
 
@@ -15,34 +15,24 @@ public final class DeliveryResponses {
         @androidx.annotation.Nullable public DeliveryPlan data;
     }
 
-    /** Google Geocoding API. */
+    /** {@code GET buyer/geocode}: the address at a point, "" when unknown. */
     public static class Geocode {
-        public List<GeocodeResult> results;
+        @androidx.annotation.Nullable public GeocodeData data;
     }
 
-    public static class GeocodeResult {
-        @Json(name = "formatted_address")
-        public String formattedAddress;
+    public static class GeocodeData {
+        @androidx.annotation.Nullable public String address;
     }
 
-    /** Google Places Text Search API. */
+    /** {@code GET buyer/places}: up to 10 places matching the query. */
     public static class PlaceSearch {
-        public List<PlaceResult> results;
+        @androidx.annotation.Nullable public List<PlaceResult> data;
     }
 
     public static class PlaceResult {
         public String name;
-        @Json(name = "formatted_address")
-        public String formattedAddress;
-        public Geometry geometry;
-    }
-
-    public static class Geometry {
-        public LatLng location;
-    }
-
-    public static class LatLng {
-        public double lat;
-        public double lng;
+        public String address;
+        public double latitude;
+        public double longitude;
     }
 }
