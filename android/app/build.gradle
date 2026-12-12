@@ -56,9 +56,8 @@ android {
         buildConfigField 'String', 'FIREBASE_SENDER_ID', q(cfg('FIREBASE_SENDER_ID', ''))
         // Topic every install subscribes to, for broadcast ("Info") notifications.
         buildConfigField 'String', 'FCM_BROADCAST_TOPIC', q(cfg('FCM_BROADCAST_TOPIC', 'info'))
-        // Also used by LocalStorage.getGoogleMapsApiKey() for the Geocoding / Places web-service calls.
-        buildConfigField 'String', 'MAPS_API_KEY', q(cfg('MAPS_API_KEY', 'CHANGE_ME'))
-
+        // The Maps SDK's key (the location screen's map) only: restrict it to the app's package + SHA-1 and the Maps
+        // SDK for Android. Geocoding and place search go through the backend (buyer/geocode, buyer/places).
         manifestPlaceholders = [
             MAPS_API_KEY: cfg('MAPS_API_KEY', 'CHANGE_ME')
         ]

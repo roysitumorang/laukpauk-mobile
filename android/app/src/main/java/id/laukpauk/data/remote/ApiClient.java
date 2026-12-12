@@ -32,7 +32,7 @@ import retrofit2.converter.moshi.MoshiConverterFactory;
  *   <li>{@code X-Request-Id}: a random UUID v4, new for each request;</li>
  *   <li>{@code Authorization: Bearer <JWT>}: the stored session token, when signed in.</li>
  * </ul>
- * Requests to other hosts (the Google Maps web services) get none of them.
+ * Requests to other hosts get none of them.
  *
  * When the backend answers {@code 401} (its JWT check: "missing or invalid API key", "JWT is expired", ...) to a
  * signed-in request, the stored session is forgotten and {@link #sessionExpired()} tells MainActivity, which sends
