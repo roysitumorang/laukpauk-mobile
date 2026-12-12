@@ -5,4 +5,8 @@
         android:id="@+id/actionLogout"
         android:title="@string/account_logout"
         app:showAsAction="always" />
+    <item
+        android:id="@+id/actionDeleteAccount"
+        android:title="@string/account_delete"
+        app:showAsAction="never" />
 </menu>

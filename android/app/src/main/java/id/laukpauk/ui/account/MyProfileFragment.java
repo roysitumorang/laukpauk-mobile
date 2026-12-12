@@ -1,5 +1,8 @@
 package id.laukpauk.ui.account;
 
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -12,12 +15,15 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import java.util.Locale;
 
 import id.laukpauk.R;
 import id.laukpauk.data.model.account.UserDetail;
 import id.laukpauk.data.repository.AccountRepository;
 import id.laukpauk.data.repository.UserRepository;
+import id.laukpauk.databinding.DialogAccountDeleteBinding;
 import id.laukpauk.databinding.FragmentMyProfileBinding;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
@@ -27,6 +33,7 @@ import id.laukpauk.ui.common.ImagePicker;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.ui.common.WhatsappCodePanel;
+import id.laukpauk.util.ServerPath;
 
 /**
  * ProfilSaya.dart: photo, profile data, phone number and password changes, and logout. A new number is confirmed by
@@ -69,6 +76,10 @@ public class MyProfileFragment extends Fragment {
                 logout();
                 return true;
             }
+            if (item.getItemId() == R.id.actionDeleteAccount) {
+                confirmDeleteAccount();
+                return true;
+            }
             return false;
         });
         started = false;
@@ -93,6 +104,82 @@ public class MyProfileFragment extends Fragment {
                 AccountNav.toHome(this);
             }
         });
+    }
+
+    /**
+     * "Hapus Akun": what deletion does and needs, then the password. Deleted: the session is cleared and Home opens;
+     * a refusal (open order, pending payout, wallet not empty, wrong password) is explained and the dialog closes.
+     * "Hapus lewat situs" opens the web page (an account without a password deletes itself there, with a WhatsApp
+     * code).
+     */
+    private void confirmDeleteAccount() {
+        if (!isAdded()) {
+            return;
+        }
+        DialogAccountDeleteBinding b = DialogAccountDeleteBinding.inflate(getLayoutInflater());
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.account_delete)
+                .setView(b.getRoot())
+                .setNegativeButton(R.string.cancel, null)
+                .setNeutralButton(R.string.account_delete_web, (d, w) -> openDeletionPage())
+                .setPositiveButton(R.string.account_delete_confirm, null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String password = text(b.password);
+            if (password.isEmpty()) {
+                b.passwordLayout.setError(getString(R.string.account_delete_password_required));
+                return;
+            }
+            v.setEnabled(false);
+            viewModel.deleteAccount(password, result -> {
+                dialog.dismiss();
+                if (!isAdded()) {
+                    return;
+                }
+                if (result.isSuccess() && Boolean.TRUE.equals(result.data)) {
+                    Messages.info(this, getString(R.string.account_delete), getString(R.string.account_delete_done),
+                            () -> {
+                                if (isAdded()) {
+                                    AccountNav.toHome(this);
+                                }
+                            });
+                    return;
+                }
+                Messages.info(this, getString(R.string.account_delete), getString(deleteRefusal(result.message)), null);
+            });
+        }));
+        dialog.show();
+    }
+
+    private static int deleteRefusal(@Nullable String message) {
+        if (AccountRepository.DELETE_WRONG_PASSWORD.equals(message)) {
+            return R.string.account_delete_wrong_password;
+        }
+        if (AccountRepository.DELETE_NO_PASSWORD.equals(message)) {
+            return R.string.account_delete_no_password;
+        }
+        if (AccountRepository.DELETE_OPEN_ORDER.equals(message)) {
+            return R.string.account_delete_open_order;
+        }
+        if (AccountRepository.DELETE_PENDING_PAYOUT.equals(message)) {
+            return R.string.account_delete_pending_payout;
+        }
+        if (AccountRepository.DELETE_WALLET_NOT_EMPTY.equals(message)) {
+            return R.string.account_delete_wallet;
+        }
+        return R.string.account_delete_failed;
+    }
+
+    /** The backend's account deletion page: {@code <API host>/hapus-akun}. */
+    private void openDeletionPage() {
+        Uri api = Uri.parse(ServerPath.apiBaseURL);
+        Uri page = new Uri.Builder().scheme(api.getScheme()).encodedAuthority(api.getEncodedAuthority())
+                .path("/hapus-akun").build();
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, page));
+        } catch (RuntimeException e) {
+            // no browser
+        }
     }
 
     private abstract static class SimpleWatcher implements TextWatcher {
