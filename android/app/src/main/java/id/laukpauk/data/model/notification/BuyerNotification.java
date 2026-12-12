@@ -18,7 +18,8 @@ public class BuyerNotification {
     public String notificationType;
     public String subject;
     @Nullable public String body;
-    /** Full URL of its picture; null when it has none. */
+    /** Full URL of its picture ({@code photo_url}); null when it has none. */
+    @Json(name = "photo_url")
     @Nullable public String photo;
     @Nullable public Map<String, String> params;
     @Json(name = "created_at")

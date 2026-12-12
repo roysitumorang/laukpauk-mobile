@@ -20,11 +20,11 @@ public class BuyerNotificationsTest {
         BuyerNotification.Envelope e = ApiClient.createMoshi().adapter(BuyerNotification.Envelope.class).fromJson(
                 "{\"data\":{\"links\":{\"next\":\"\"},\"info\":{\"total\":2},\"rows\":["
                         + "{\"id\":\"n1\",\"notification_type\":\"transaction\",\"subject\":\"Pesanan dikirim\","
-                        + "\"body\":\"Pesanan LP1 sedang dikirim.\",\"photo\":null,"
+                        + "\"body\":\"Pesanan LP1 sedang dikirim.\",\"photo\":null,\"photo_url\":null,"
                         + "\"params\":{\"id\":\"t1\",\"event\":\"shipped\",\"link\":\"/transactions/t1\"},"
                         + "\"created_at\":\"2026-12-10T10:00:00+07:00\",\"read_at\":null},"
                         + "{\"id\":\"n2\",\"notification_type\":\"other\",\"subject\":\"Promo\",\"body\":\"Diskon\","
-                        + "\"photo\":\"https://api.laukpauk.id/photos/p.jpg\",\"params\":null,"
+                        + "\"photo\":\"p.jpg\",\"photo_url\":\"https://api.laukpauk.id/photos/p.jpg\",\"params\":null,"
                         + "\"created_at\":\"2026-12-09T10:00:00+07:00\",\"read_at\":\"2026-12-09T11:00:00+07:00\"}]}}");
         BuyerNotification order = e.data.rows.get(0);
         BuyerNotification message = e.data.rows.get(1);

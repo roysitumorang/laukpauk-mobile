@@ -78,7 +78,7 @@ public class BuyerCartTest {
     public void items_carryProductAndPrices() throws Exception {
         BuyerCart cart = parse("{\"data\":{\"id\":\"c1\",\"quantity\":4,\"items\":["
                 + "{\"id\":\"i1\",\"product_variant_id\":\"v1\",\"product_id\":\"p1\","
-                + "\"product_name\":\"Bayam\",\"product_photo\":\"https://sadia.id/images/bayam.webp\","
+                + "\"product_name\":\"Bayam\",\"product_photo\":\"bayam.webp\",\"product_photo_url\":\"https://sadia.id/images/bayam.webp\","
                 + "\"product_ready_stock\":true,\"stock_unit\":\"ikat\",\"selling_price\":5000,"
                 + "\"discount_type\":1,\"discount_rate\":10,\"discount_minimum_quantity\":3,"
                 + "\"discount_amount\":500,\"sale_price\":4500,\"quantity\":3},"

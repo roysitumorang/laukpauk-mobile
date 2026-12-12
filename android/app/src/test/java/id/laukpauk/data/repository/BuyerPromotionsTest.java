@@ -21,7 +21,7 @@ public class BuyerPromotionsTest {
         BuyerPromotionResponses.Many many = ApiClient.createMoshi().adapter(BuyerPromotionResponses.Many.class).fromJson(
                 "{\"data\":[{\"id\":\"p1\",\"promotion_type\":1,\"name\":\"Promo Gajian\",\"code\":null,\"items\":["
                         + "{\"id\":\"i1\",\"promotion_id\":\"p1\",\"product_id\":\"pr1\",\"product_name\":\"Ayam Potong\","
-                        + "\"product_photo\":\"https://api.laukpauk.id/photos/a.jpg\",\"stock_unit\":\"1 kg\","
+                        + "\"product_photo\":\"a.jpg\",\"product_photo_url\":\"https://api.laukpauk.id/photos/a.jpg\",\"stock_unit\":\"1 kg\","
                         + "\"selling_price\":42000,\"sale_price\":40000,\"promotion_discount\":5000,\"promo_price\":35000,"
                         + "\"max_quantity_per_buyer\":2,\"total_quantity\":10,\"sold_quantity\":3,\"bought\":false},"
                         + "{\"id\":\"i2\",\"promotion_id\":\"p1\",\"product_name\":\"Telur\",\"selling_price\":28000,"

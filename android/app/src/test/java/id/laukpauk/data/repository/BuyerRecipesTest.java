@@ -17,7 +17,7 @@ public class BuyerRecipesTest {
     public void pageHasTheRecipesAndTheNextUrl() throws Exception {
         String json = "{\"status_code\":200,\"data\":{\"links\":{\"next\":\"https://sadia.id/v1/buyer/recipes?limit=25&page=2\"},"
                 + "\"info\":{\"limit\":25,\"page\":1,\"pages\":2,\"total\":30},\"rows\":[{\"id\":\"r1\",\"record_status\":1,"
-                + "\"photo\":\"https://sadia.id/photos/r1.jpg\",\"name\":\"Sayur Asem\",\"deleted_name\":null,"
+                + "\"photo\":\"r1.jpg\",\"photo_url\":\"https://sadia.id/photos/r1.jpg\",\"name\":\"Sayur Asem\",\"deleted_name\":null,"
                 + "\"description\":\"Segar\",\"instagram_link\":\"https://instagram.com/p/x\","
                 + "\"facebook_link\":\"\",\"created_at\":\"2026-11-25T21:00:00+07:00\"}]}}";
         Paged<BuyerRecipe> page = RecipeRepository.page(ApiClient.createMoshi()
@@ -48,7 +48,7 @@ public class BuyerRecipesTest {
                 + "\"name\":\"Sayur Asem\",\"description\":\"Segar\",\"instagram_link\":\"\",\"facebook_link\":\"\","
                 + "\"guides\":[{\"id\":\"g1\",\"record_status\":1,\"recipe_id\":\"r1\",\"instruction\":\"Rebus air\"}],"
                 + "\"items\":[{\"id\":\"i1\",\"record_status\":1,\"recipe_id\":\"r1\",\"product_id\":\"p1\","
-                + "\"product_name\":\"Asam Jawa\",\"product_photo\":\"p1.jpg\",\"product_ready_stock\":true,"
+                + "\"product_name\":\"Asam Jawa\",\"product_photo\":\"p1.jpg\",\"product_photo_url\":\"https://api.laukpauk.id/images/p1.jpg\",\"product_ready_stock\":true,"
                 + "\"product_variant_id\":\"v1\",\"product_variant_stock_unit\":\"gram\",\"quantity\":2,"
                 + "\"note\":\"secukupnya\"}]}}";
         BuyerRecipe r = ApiClient.createMoshi().adapter(BuyerRecipeResponses.One.class).fromJson(json).data;
@@ -58,6 +58,8 @@ public class BuyerRecipesTest {
         BuyerRecipe.Item item = r.items.get(0);
         assertEquals("p1", item.productId);
         assertEquals("Asam Jawa", item.productName);
+        // the photo to show is product_photo_url, not the stored file name
+        assertEquals("https://api.laukpauk.id/images/p1.jpg", item.productPhoto);
         assertEquals(true, item.productReadyStock);
         assertEquals("v1", item.productVariantId);
         assertEquals("gram", item.productVariantStockUnit);

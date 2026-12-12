@@ -18,7 +18,7 @@ public class BuyerPromotionItem {
     @Json(name = "product_name")
     @Nullable public String productName;
     /** Full URL of the product photo. */
-    @Json(name = "product_photo")
+    @Json(name = "product_photo_url")
     @Nullable public String productPhoto;
     @Json(name = "product_category_name")
     @Nullable public String productCategoryName;

@@ -28,11 +28,11 @@ public class BuyerProductsTest {
             + "{\"id\":\"01a1f1aa-c5ff-73dc-9618-01b224bed65f\",\"record_status\":0,"
             + "\"category_id\":\"01a1f1a9-ec59-7f0c-ab72-6be87c24cc24\",\"category_name\":\"Paket\","
             + "\"product_type\":1,\"product_type_name\":\"paket\",\"name\":\"Belanja hemat 2 Hari\","
-            + "\"photo\":\"https://sadia.id/images/bundle-default.png\",\"description\":\"Lele, kangkung\","
+            + "\"photo\":\"bundle-default.png\",\"photo_url\":\"https://sadia.id/images/bundle-default.png\",\"description\":\"Lele, kangkung\","
             + "\"ready_stock\":true,\"pinned\":false,\"hits\":0,\"lowest_selling_price\":37000,"
             + "\"created_at\":\"2021-11-25T10:15:48+07:00\",\"deleted_by\":null,\"variants\":[]},"
             + "{\"id\":\"p2\",\"product_type\":0,\"product_type_name\":\"\",\"name\":\"Bayam\","
-            + "\"photo\":\"http://sadia.id/images/bayam.webp\",\"ready_stock\":true,\"lowest_selling_price\":0}"
+            + "\"photo\":\"bayam.webp\",\"photo_url\":\"http://sadia.id/images/bayam.webp\",\"ready_stock\":true,\"lowest_selling_price\":0}"
             + "]},\"app\":\"laukpauk\"}";
 
     private static ProductResponses.BuyerProducts parse(String json) throws Exception {
@@ -92,7 +92,7 @@ public class BuyerProductsTest {
     public void detail_readsProductAndVariants() throws Exception {
         String json = "{\"status_code\":200,\"data\":{\"id\":\"p1\",\"category_name\":\"Sayur\","
                 + "\"product_type\":0,\"product_type_name\":\"non paket\",\"name\":\"Bayam\","
-                + "\"photo\":\"https://sadia.id/images/bayam.webp\",\"description\":\"Segar\","
+                + "\"photo\":\"bayam.webp\",\"photo_url\":\"https://sadia.id/images/bayam.webp\",\"description\":\"Segar\","
                 + "\"ready_stock\":true,\"lowest_selling_price\":5000,\"variants\":["
                 + "{\"id\":\"v1\",\"product_id\":\"p1\",\"stock_unit\":\"ikat\",\"selling_price\":5000,"
                 + "\"discount_type\":1,\"discount_type_name\":\"persentase\",\"discount_rate\":10,"

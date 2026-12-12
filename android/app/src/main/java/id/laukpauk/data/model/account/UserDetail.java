@@ -17,7 +17,8 @@ public class UserDetail {
     public String phoneNumber;
     @Json(name = "mobile_phone_confirmed_at")
     @Nullable public String mobilePhoneConfirmedAt;
-    /** A full URL, or a legacy file name in the user upload folder; empty when none. */
+    /** Full URL of the photo ({@code photo_url}; {@code photo} is its file name). */
+    @Json(name = "photo_url")
     @Nullable public String photo;
     @Json(name = "referral_code")
     @Nullable public String referralCode;

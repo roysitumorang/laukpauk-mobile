@@ -78,7 +78,8 @@ public final class HomeResponses {
         public String id;
         /** Products sections: the product. */
         public id.laukpauk.data.model.product.BuyerProduct product;
-        /** Banner sections: the picture's full URL. */
+        /** Banner sections: the picture's full URL ({@code photo_url}). */
+        @Json(name = "photo_url")
         public String photo;
         @Json(name = "link_id")
         public String linkId;
