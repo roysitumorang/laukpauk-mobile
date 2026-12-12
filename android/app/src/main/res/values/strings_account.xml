@@ -79,7 +79,7 @@
     <string name="account_my_profile_title">Profil Saya</string>
     <string name="account_logout">Keluar</string>
     <string name="account_delete">Hapus Akun</string>
-    <string name="account_delete_message">Akun Anda akan dihapus dan tidak bisa dikembalikan. Nama, nomor HP, username, foto, alamat tersimpan dan sesi masuk Anda dihapus. Riwayat pesanan, dompet, poin dan penarikan dana disimpan tanpa data diri Anda sebagai catatan transaksi.\n\nSyarat: tidak ada pesanan yang masih berjalan, tidak ada penarikan dana yang menunggu, dan saldo dompet Rp0 (tarik dulu saldo Anda).\n\nNomor HP Anda tidak bisa dipakai mendaftar lagi untuk sementara waktu.</string>
+    <string name="account_delete_message">Akun Anda akan dihapus dan tidak bisa dikembalikan. Nama, nomor HP, username, foto, alamat tersimpan dan sesi masuk Anda dihapus.\n\nYang disimpan sebagai catatan transaksi, sesuai ketentuan perpajakan dan perdagangan elektronik: riwayat pesanan, dompet, poin dan penarikan dana, selama 10 tahun. Nama penerima, nomor HP, catatan dan alamat pengiriman pada pesanan ikut disimpan lalu dihapus setelah itu. Notifikasi dan pesan WhatsApp disimpan 5 tahun lalu dihapus.\n\nSyarat: tidak ada pesanan yang masih berjalan, tidak ada penarikan dana yang menunggu, dan saldo dompet Rp0 (tarik dulu saldo Anda).\n\nNomor HP Anda tidak bisa dipakai mendaftar lagi untuk sementara waktu.</string>
     <string name="account_delete_password_hint">Password Anda</string>
     <string name="account_delete_confirm">Hapus Akun Saya</string>
     <string name="account_delete_web">Hapus lewat situs</string>
