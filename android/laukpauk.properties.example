@@ -12,7 +12,8 @@ API_BASE_URL=https://CHANGE-ME.invalid/api
 BASE_URL=https://CHANGE-ME.invalid
 
 # --- Third-party keys (use your own; the old ones are public in the Flutter repo) ---
-# Google Maps SDK for Android key (restrict it to id.laukpauk + your signing SHA-1).
+# Google Maps SDK for Android key, for the location screen's map only: restrict it to id.laukpauk + your signing
+# SHA-1, and to the Maps SDK for Android API. Geocoding and place search go through the backend (its GOOGLE_API_KEY).
 MAPS_API_KEY=CHANGE_ME
 # Environment: development | testing | production
 ENVIRONMENT=production

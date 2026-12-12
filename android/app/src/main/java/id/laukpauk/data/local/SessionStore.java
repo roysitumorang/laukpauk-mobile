@@ -51,11 +51,6 @@ public final class SessionStore {
         return o;
     }
 
-    /** Used for Geocoding / Places web-service calls. */
-    public String getGoogleMapsApiKey() {
-        return BuildConfig.MAPS_API_KEY;
-    }
-
     /** The session JWT; "" when signed out or when the token has passed its expiry. */
     public String getAuthToken() {
         Instant expiredAt = getAuthTokenExpiredAt();
