@@ -17,7 +17,8 @@ public class Voucher {
 
     public String id;
     @Nullable public String name;
-    /** Full URL of the picture (or a legacy file name). */
+    /** Full URL of the picture ({@code photo_url}; {@code photo} is its file name). */
+    @Json(name = "photo_url")
     @Nullable public String photo;
     @Json(name = "minimum_purchase")
     public long minimumShopping;

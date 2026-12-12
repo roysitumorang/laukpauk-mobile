@@ -19,7 +19,7 @@ public class BuyerCartItem {
     @Json(name = "product_name")
     public String productName;
     /** Full image URL. */
-    @Json(name = "product_photo")
+    @Json(name = "product_photo_url")
     public String productPhoto;
     @Json(name = "product_category_name")
     public String productCategoryName;

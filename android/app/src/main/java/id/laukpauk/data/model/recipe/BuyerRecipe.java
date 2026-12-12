@@ -10,7 +10,8 @@ import java.util.List;
 public class BuyerRecipe {
     @Nullable public String id;
     @Nullable public String name;
-    /** A full URL, or a file name as stored. */
+    /** Full URL of the picture ({@code photo_url}). */
+    @Json(name = "photo_url")
     @Nullable public String photo;
     @Nullable public String description;
     @Json(name = "instagram_link")
@@ -35,7 +36,7 @@ public class BuyerRecipe {
         @Nullable public String productId;
         @Json(name = "product_name")
         @Nullable public String productName;
-        @Json(name = "product_photo")
+        @Json(name = "product_photo_url")
         @Nullable public String productPhoto;
         @Json(name = "product_ready_stock")
         public boolean productReadyStock;

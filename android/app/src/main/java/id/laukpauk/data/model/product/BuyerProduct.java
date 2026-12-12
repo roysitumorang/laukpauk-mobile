@@ -27,7 +27,8 @@ public class BuyerProduct {
     @Json(name = "product_type_name")
     public String productTypeName;
     public String name;
-    /** Full image URL. */
+    /** Full image URL ({@code photo_url}; {@code photo} is its file name). */
+    @Json(name = "photo_url")
     public String photo;
     public String description;
     @Json(name = "ready_stock")

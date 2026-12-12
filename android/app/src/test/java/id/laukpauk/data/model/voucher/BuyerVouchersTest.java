@@ -15,7 +15,7 @@ public class BuyerVouchersTest {
     private static final String JSON = "{\"status_code\":200,\"status\":\"OK\",\"message\":\"\",\"data\":[{"
             + "\"id\":\"v1\",\"record_status\":1,\"voucher_type\":0,\"voucher_type_name\":\"delivery cost\","
             + "\"target_audience\":0,\"target_audience_name\":\"all buyers\",\"code\":\"ONGKIRHEMAT\","
-            + "\"deleted_code\":null,\"photo\":\"https://sadia.id/photos/v1.jpg\",\"name\":\"Gratis Ongkir\","
+            + "\"deleted_code\":null,\"photo\":\"v1.jpg\",\"photo_url\":\"https://sadia.id/photos/v1.jpg\",\"name\":\"Gratis Ongkir\","
             + "\"discount\":10000,\"minimum_purchase\":50000,\"quota_per_buyer\":1,"
             + "\"effective_start_time\":\"0001-01-01T00:00:00Z\",\"effective_end_time\":\"0001-01-01T23:59:59Z\","
             + "\"effective_start_date\":\"2026-11-01T00:00:00Z\",\"effective_end_date\":\"2026-11-30T00:00:00Z\","

@@ -12,7 +12,7 @@ public class BuyerTransactionItem {
     @Nullable public String productVariantId;
     @Json(name = "product_name")
     @Nullable public String productName;
-    @Json(name = "product_photo")
+    @Json(name = "product_photo_url")
     @Nullable public String productPhoto;
     @Json(name = "stock_unit")
     @Nullable public String stockUnit;
