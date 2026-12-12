@@ -135,9 +135,15 @@ public class DeliveryRepository extends BaseRepository {
             List<PlaceSuggestion> list = new ArrayList<>();
             if (body != null && body.data != null) {
                 for (DeliveryResponses.PlaceResult r : body.data) {
-                    if (r != null) {
-                        list.add(new PlaceSuggestion(r.name != null ? r.name : "",
-                                r.address != null ? r.address : "", r.latitude, r.longitude));
+                    if (r == null || r.latitude == null || r.longitude == null) {
+                        continue;
+                    }
+                    // the suggestion only moves the map: the saved point is where the buyer leaves the pin
+                    try {
+                        list.add(new PlaceSuggestion(r.name != null ? r.name : "", r.address != null ? r.address : "",
+                                Double.parseDouble(r.latitude), Double.parseDouble(r.longitude)));
+                    } catch (NumberFormatException e) {
+                        // an unreadable coordinate: left out
                     }
                 }
             }

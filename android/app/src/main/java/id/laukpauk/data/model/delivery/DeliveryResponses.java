@@ -29,10 +29,11 @@ public final class DeliveryResponses {
         @androidx.annotation.Nullable public List<PlaceResult> data;
     }
 
+    /** Coordinates are decimal strings ({@code "-6.1659849"}), like a delivery address's. */
     public static class PlaceResult {
         public String name;
         public String address;
-        public double latitude;
-        public double longitude;
+        @androidx.annotation.Nullable public String latitude;
+        @androidx.annotation.Nullable public String longitude;
     }
 }
