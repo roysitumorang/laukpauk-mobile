@@ -82,6 +82,36 @@ public class AccountRepository extends BaseRepository {
         }));
     }
 
+    // ------------------------------------------------------------------ account deletion
+
+    /** The messages of {@code DELETE buyer/users/me} the screen explains. */
+    public static final String DELETE_WRONG_PASSWORD = "password: invalid";
+    public static final String DELETE_NO_PASSWORD = "password: not set";
+    public static final String DELETE_OPEN_ORDER = "transactions: an order is still open";
+    public static final String DELETE_PENDING_PAYOUT = "payouts: a payout is still pending";
+    public static final String DELETE_WALLET_NOT_EMPTY = "wallet: not empty, request a payout first";
+
+    /**
+     * {@code DELETE buyer/users/me} with the password (base64-encoded). The backend deletes every JWT of the account,
+     * and with them the device's push target. On success the stored session is cleared like on sign-out and the
+     * callback gets true; a refusal carries the backend's message ({@link #DELETE_WRONG_PASSWORD}, ...).
+     */
+    public void deleteAccount(String password, ResultCallback<Boolean> callback) {
+        enqueue(api.deleteAccount(body("password", AuthRepository.base64(password))), body -> true,
+                (Resource<Boolean> deleted) -> {
+                    if (!deleted.isSuccess()) {
+                        callback.onResult(deleted);
+                        return;
+                    }
+                    session.clearSignIn();
+                    cart.clearTransactionSession(done -> {
+                        cart.refreshCartCount();
+                        notification.refreshUnreadCount();
+                        callback.onResult(Resource.success(true));
+                    });
+                });
+    }
+
     // ------------------------------------------------------------------ phone number change
 
     /** The messages of {@code POST buyer/users/mobile_phone/change} the screen explains. */

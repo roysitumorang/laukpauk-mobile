@@ -110,6 +110,10 @@ public class MyProfileViewModel extends ViewModel {
         account.logout(callback);
     }
 
+    public void deleteAccount(String password, BaseRepository.ResultCallback<Boolean> callback) {
+        account.deleteAccount(password, callback);
+    }
+
     public void changePassword(String currentPassword, String newPassword,
                               BaseRepository.ResultCallback<Boolean> callback) {
         account.changePassword(currentPassword, newPassword, callback);

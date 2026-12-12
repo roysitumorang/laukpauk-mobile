@@ -6,6 +6,7 @@ import java.util.Map;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.DELETE;
+import retrofit2.http.HTTP;
 import retrofit2.http.POST;
 import retrofit2.http.PUT;
 
@@ -15,6 +16,15 @@ public interface AccountApi {
     /** Sign-out: deletes the signed-in buyer's JWT on the backend; answers 204. */
     @DELETE("buyer/users/sign_out")
     Call<Void> signOut();
+
+    /**
+     * Deletes the signed-in buyer's account. Body: {@code password} (base64 of the UTF-8 password). Answers 204: the
+     * account is anonymized and every JWT of it deleted. 422 "password: invalid", "password: not set" (an account
+     * without a password: the web page instead), "transactions: an order is still open", "payouts: a payout is still
+     * pending" or "wallet: not empty, request a payout first".
+     */
+    @HTTP(method = "DELETE", path = "buyer/users/me", hasBody = true)
+    Call<Void> deleteAccount(@Body Map<String, Object> body);
 
     /**
      * Changes the signed-in buyer's password. Body: {@code current_password} and {@code new_password} (base64 of
