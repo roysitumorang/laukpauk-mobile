@@ -43,6 +43,10 @@ public interface ProductApi {
     @GET("buyer/products/bought_together")
     Call<ProductResponses.BuyerProducts> boughtTogether(@Query("product_ids") String productIds);
 
+    /** "Untuk Anda": products for the signed-in buyer from what they bought and viewed ({@code data.rows}). */
+    @GET("buyer/products/for_you")
+    Call<ProductResponses.BuyerProducts> forYou(@Query("limit") int limit);
+
     /** Counts a view of a product's detail by the signed-in buyer (204). */
     @POST("buyer/products/{id}/views")
     Call<Void> view(@Path("id") String id);
