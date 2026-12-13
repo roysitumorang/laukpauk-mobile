@@ -41,7 +41,7 @@ public class ProductDetailFragment extends Fragment {
 
     private FragmentProductDetailBinding binding;
     private ProductDetailViewModel viewModel;
-    /** "Produk Lainnya" tiles, filled from the detail's {@code other_products}. */
+    /** "Produk Serupa" tiles, filled from the detail's {@code other_products}. */
     private OthersAdapter othersAdapter;
     /** The variant chosen in "Pilihan Satuan" (kept across reloads). */
     @Nullable private String selectedVariantId;
@@ -121,7 +121,7 @@ public class ProductDetailFragment extends Fragment {
         binding.description.setTypeface(null, has ? Typeface.NORMAL : Typeface.ITALIC);
 
         renderVariants(p.variants);
-        // "Produk Lainnya": other_products of the detail
+        // "Produk Serupa": other_products of the detail
         boolean noOthers = p.otherProducts == null || p.otherProducts.isEmpty();
         othersAdapter.submitList(noOthers ? null : new ArrayList<>(p.otherProducts));
         binding.othersEmpty.setVisibility(noOthers ? View.VISIBLE : View.GONE);
