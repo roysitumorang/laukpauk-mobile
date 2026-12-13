@@ -134,6 +134,16 @@ public class TransactionDetailFragment extends Fragment {
         binding.noteGroup.setVisibility(note.isEmpty() ? View.GONE : View.VISIBLE);
         binding.note.setText(note);
 
+        String giftName = OrderUi.nz(t.giftName);
+        binding.giftGroup.setVisibility(giftName.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.giftName.setText(giftName);
+        binding.giftDescription.setText(OrderUi.nz(t.giftDescription));
+        if (t.giftPhoto != null && !t.giftPhoto.isEmpty()) {
+            id.laukpauk.ui.common.Images.url(binding.giftPhoto, t.giftPhoto);
+        } else {
+            binding.giftPhoto.setImageResource(R.drawable.ic_gift);
+        }
+
         String complaint = OrderUi.nz(t.complaint);
         binding.complaintBox.setVisibility(complaint.isEmpty() ? View.GONE : View.VISIBLE);
         binding.complaint.setText(complaint);

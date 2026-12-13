@@ -25,6 +25,7 @@ import id.laukpauk.R;
 import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.cart.BuyerCart;
 import id.laukpauk.data.model.cart.BuyerCartItem;
+import id.laukpauk.data.model.gift.Gift;
 import id.laukpauk.databinding.FragmentCartBinding;
 import id.laukpauk.data.repository.CheckoutRepository;
 import id.laukpauk.di.AppContainer;
@@ -167,8 +168,25 @@ public class CartFragment extends Fragment {
             binding.productsCard.setVisibility(any ? View.VISIBLE : View.GONE);
             binding.summaryGroup.setVisibility(any ? View.VISIBLE : View.GONE);
             binding.emptyGroup.setVisibility(any ? View.GONE : View.VISIBLE);
+            renderGift(any && cart != null ? cart.gift : null);
             loadTogether(items);
         });
+    }
+
+    /** The gift the cart reached (it goes with the order); hidden without one. */
+    private void renderGift(@Nullable Gift gift) {
+        binding.giftCard.setVisibility(gift == null ? View.GONE : View.VISIBLE);
+        if (gift == null) {
+            return;
+        }
+        binding.giftName.setText(gift.name);
+        binding.giftDescription.setText(gift.description);
+        binding.giftDescription.setVisibility(gift.description == null || gift.description.isEmpty() ? View.GONE : View.VISIBLE);
+        if (gift.photo != null && !gift.photo.isEmpty()) {
+            Images.url(binding.giftPhoto, gift.photo);
+        } else {
+            binding.giftPhoto.setImageResource(R.drawable.ic_gift);
+        }
     }
 
     /** "Sering dibeli bersamaan": products often bought with the cart's (none for an empty cart). */

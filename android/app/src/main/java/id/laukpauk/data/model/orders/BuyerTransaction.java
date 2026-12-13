@@ -36,6 +36,13 @@ public class BuyerTransaction {
     @Nullable public String recipientMobilePhone;
     @Json(name = "buyer_note")
     @Nullable public String buyerNote;
+    /** The gift that came with the order (a copy of its name, description and picture); null without one. */
+    @Json(name = "gift_name")
+    @Nullable public String giftName;
+    @Json(name = "gift_description")
+    @Nullable public String giftDescription;
+    @Json(name = "gift_photo_url")
+    @Nullable public String giftPhoto;
     /** The items' total. */
     @Json(name = "shopping_cost")
     public long shoppingCost;
