@@ -147,6 +147,18 @@
                             android:visibility="gone" />
                     </LinearLayout>
 
+                    <!-- orders_30_days: shown when the product sold lately -->
+                    <TextView
+                        android:id="@+id/sold"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:paddingBottom="3dp"
+                        android:singleLine="true"
+                        android:textColor="@color/text_muted"
+                        android:textSize="8sp"
+                        android:visibility="gone" />
+
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/buy"
                         style="@style/ProductButton.Sm"

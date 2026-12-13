@@ -35,6 +35,10 @@ public class AllProductsViewModel extends ViewModel {
     /** The search: its term (null = not searching) and the URL of its next page. */
     @Nullable private String search;
     @Nullable private String searchNext;
+    /** The order ({@code sort_by}, null = the backend's), kept by the search and its pages ({@code data.next}). */
+    @Nullable private String sortBy;
+    /** The unfiltered list must load again once the search is cleared (the order changed while searching). */
+    private boolean allStale;
     /** Answers of superseded requests are dropped. */
     private int generation;
 
@@ -67,7 +71,7 @@ public class AllProductsViewModel extends ViewModel {
     private void loadFirstPage() {
         final int gen = ++generation;
         fetchingMore.setValue(false);
-        repository.getBuyerProducts(null, ProductRepository.DEFAULT_LIMIT, result -> {
+        repository.getBuyerProducts(null, sortBy, ProductRepository.DEFAULT_LIMIT, result -> {
             if (gen != generation) {
                 return;
             }
@@ -81,8 +85,32 @@ public class AllProductsViewModel extends ViewModel {
         });
     }
 
+    @Nullable
+    public String getSortBy() {
+        return sortBy;
+    }
+
+    /** Another order chosen: the list (and the search, when searching) loads again from its first page. */
+    public void setSortBy(@Nullable String value) {
+        if (java.util.Objects.equals(value, sortBy)) {
+            return;
+        }
+        sortBy = value;
+        all = new ArrayList<>();
+        allNext = null;
+        if (search != null) {
+            // one request at a time (a newer one drops the older's answer): the unfiltered list reloads when the
+            // search is cleared
+            allStale = true;
+            search(search);
+        } else {
+            loadFirstPage();
+        }
+    }
+
     /** Pull-to-refresh: reloads the first page. */
     public void refresh() {
+        allStale = false;
         search = null;
         searchNext = null;
         searchTyped.setValue(false);
@@ -98,7 +126,7 @@ public class AllProductsViewModel extends ViewModel {
         }
         final int gen = ++generation;
         fetchingMore.setValue(false);
-        repository.getBuyerProducts(term, ProductRepository.DEFAULT_LIMIT, result -> {
+        repository.getBuyerProducts(term, sortBy, ProductRepository.DEFAULT_LIMIT, result -> {
             if (gen != generation) {
                 return;
             }
@@ -117,6 +145,10 @@ public class AllProductsViewModel extends ViewModel {
         searchTyped.setValue(false);
         fetchingMore.setValue(false);
         products.setValue(all);
+        if (allStale) {
+            allStale = false;
+            loadFirstPage();
+        }
     }
 
     /** The grid reached its end: loads the page at {@code data.next} (of the search when searching). */

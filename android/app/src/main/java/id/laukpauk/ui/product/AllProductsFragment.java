@@ -90,6 +90,24 @@ public class AllProductsFragment extends Fragment {
                     viewModel.search(text);
                 }, viewModel::clearSearch);
 
+        // the order: the chip of the view model's sort_by checked, a new chip reloads in its order
+        int checked = R.id.sortDefault;
+        String sort = viewModel.getSortBy();
+        if ("orders_30_days:desc".equals(sort)) {
+            checked = R.id.sortPopular;
+        } else if ("lowest_selling_price:asc".equals(sort)) {
+            checked = R.id.sortCheapest;
+        } else if ("id:desc".equals(sort)) {
+            checked = R.id.sortNewest;
+        }
+        binding.sortGroup.check(checked);
+        binding.sortGroup.setOnCheckedStateChangeListener((group, ids) -> {
+            int id = ids.isEmpty() ? R.id.sortDefault : ids.get(0);
+            viewModel.setSortBy(id == R.id.sortPopular ? "orders_30_days:desc"
+                    : id == R.id.sortCheapest ? "lowest_selling_price:asc"
+                    : id == R.id.sortNewest ? "id:desc" : null);
+        });
+
         binding.refresh.setColorSchemeResources(R.color.green);
         binding.refresh.setOnRefreshListener(() -> {
             viewModel.refresh();
