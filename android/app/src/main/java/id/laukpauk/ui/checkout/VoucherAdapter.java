@@ -55,8 +55,12 @@ final class VoucherAdapter extends ListAdapter<Voucher, VoucherAdapter.Holder> {
         Images.circle(b.photo, Images.voucher(v.photo));
         b.name.setText(v.name);
         b.voucherFor.setText(b.getRoot().getContext().getString(R.string.checkout_voucher_for, v.type()));
-        b.deduction.setText(b.getRoot().getContext().getString(R.string.checkout_voucher_deduction,
-                Currency.formatRupiah(v.value, 0), Currency.formatRupiah(v.minimumShopping, 0)));
+        String deduction = b.getRoot().getContext().getString(R.string.checkout_voucher_deduction,
+                Currency.formatRupiah(v.value, 0), Currency.formatRupiah(v.minimumShopping, 0));
+        b.deduction.setText(v.excludedProductsCount > 0
+                ? deduction + " · " + b.getRoot().getContext().getString(R.string.voucher_excluded_count,
+                        v.excludedProductsCount)
+                : deduction);
         b.tile.setOnClickListener(x -> listener.onVoucher(v));
     }
 

@@ -24,6 +24,8 @@ public final class CheckoutSummary {
     public String shippingFeeExplanation = "";
     @Nullable public Voucher usedVoucher;
     @Nullable public String statusVoucher;
+    /** How many cart items the used voucher doesn't apply to (its excluded products). */
+    public int voucherExcludedItems;
     /** The promo code's discount off the shopping cost (0 when there is no valid code). */
     public long promoCodeDiscount;
     /** The promo code field: empty, being checked, valid or not valid. */

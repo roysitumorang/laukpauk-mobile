@@ -222,9 +222,18 @@ public class CheckoutViewModel extends ViewModel {
         return checkout.getVouchers(init != null ? init.shoppingTotal : 0);
     }
 
-    /** A voucher was picked in the sheet: used when the shopping cost reaches its minimum_purchase. */
+    /**
+     * What the cart items a voucher applies to cost (its excluded products' items left out): what counts toward its
+     * minimum purchase and caps a shopping cost discount.
+     */
+    public long eligibleShoppingCost(Voucher voucher) {
+        return init == null ? 0 : voucher.eligibleShoppingCost(init.cartItems, init.shoppingTotal);
+    }
+
+    /** A voucher was picked in the sheet: used when the items it applies to reach its minimum_purchase. */
     public void chooseVoucher(final Voucher voucher) {
-        if (!voucher.canUse(init != null ? init.shoppingTotal : 0)) {
+        long eligible = eligibleShoppingCost(voucher);
+        if (eligible <= 0 || !voucher.canUse(eligible)) {
             voucherRejected.setValue(new Event<>(voucher));
             return;
         }
@@ -302,10 +311,14 @@ public class CheckoutViewModel extends ViewModel {
             checkout.clearUsedVoucher();
             usedVoucher = null;
         }
+        int voucherExcludedItems = 0;
         if (usedVoucher != null) {
-            boolean usable = usedVoucher.canUse(shoppingTotal);
+            // the items of the voucher's excluded products count toward neither its minimum nor its discount
+            long eligible = eligibleShoppingCost(usedVoucher);
+            boolean usable = eligible > 0 && usedVoucher.canUse(eligible);
             statusVoucher = usable ? "aktif" : "tidak berlaku";
-            voucherValue = usable ? usedVoucher.deduction(shoppingTotal, totalShippingFee) : 0;
+            voucherValue = usable ? usedVoucher.deduction(eligible, totalShippingFee) : 0;
+            voucherExcludedItems = usedVoucher.excludedItemCount(init.cartItems);
         }
         long shoppingVoucher = usedVoucher != null && usedVoucher.voucherType != Voucher.TYPE_DELIVERY_COST
                 ? voucherValue : 0;
@@ -333,6 +346,7 @@ public class CheckoutViewModel extends ViewModel {
         s.shippingFeeExplanation = init.shippingFeeExplanation;
         s.usedVoucher = usedVoucher;
         s.statusVoucher = statusVoucher;
+        s.voucherExcludedItems = voucherExcludedItems;
         s.promoCodeDiscount = promoCodeDiscount;
         s.promoCodeState = promoCodeState;
         s.promoCodeMessage = promoCodeMessage;

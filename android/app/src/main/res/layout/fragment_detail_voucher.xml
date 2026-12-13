@@ -173,6 +173,27 @@
                 android:textSize="12sp" />
 
             <TextView
+                android:id="@+id/labelExcluded"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/voucher_label_excluded"
+                android:textColor="@color/voucher_text"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/excluded"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:lineSpacingExtra="2dp"
+                android:textColor="@color/voucher_text"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/labelDesc"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

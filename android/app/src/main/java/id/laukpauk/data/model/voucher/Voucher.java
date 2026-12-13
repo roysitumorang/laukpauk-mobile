@@ -4,9 +4,14 @@ import androidx.annotation.Nullable;
 
 import com.squareup.moshi.Json;
 
+import id.laukpauk.data.model.cart.BuyerCartItem;
+
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /** A buyer voucher ({@code GET buyer/vouchers} -> {@code data[]}). */
 public class Voucher {
@@ -44,6 +49,27 @@ public class Voucher {
     @Nullable public String effectiveStartTime;
     @Json(name = "effective_end_time")
     @Nullable public String effectiveEndTime;
+    /**
+     * The products the voucher doesn't apply to, with all their variants: their cart items count toward neither the
+     * minimum purchase nor the discount. The list ({@code GET buyer/vouchers}) answers their ids, the detail also
+     * their names and photos.
+     */
+    @Json(name = "excluded_products_count")
+    public long excludedProductsCount;
+    @Json(name = "excluded_product_ids")
+    @Nullable public List<String> excludedProductIds;
+    @Json(name = "excluded_products")
+    @Nullable public List<ExcludedProduct> excludedProducts;
+
+    /** A product the voucher doesn't apply to ({@code excluded_products[]} of the detail). */
+    public static class ExcludedProduct {
+        @Json(name = "product_id")
+        public String productId;
+        @Json(name = "product_name")
+        @Nullable public String productName;
+        @Json(name = "product_photo_url")
+        @Nullable public String productPhoto;
+    }
 
     /** What the voucher reduces, as the checkout shows it: "ongkir" or "belanja". */
     public String type() {
@@ -96,9 +122,45 @@ public class Voucher {
         return shoppingCost >= minimumShopping;
     }
 
+    /** Whether a product is excluded from the voucher. */
+    public boolean excludes(@Nullable String productId) {
+        return productId != null && excludedProductIds != null && excludedProductIds.contains(productId);
+    }
+
+    /**
+     * What the cart items the voucher applies to cost: what counts toward {@code minimum_purchase} and caps a
+     * shopping cost discount. Without the items, the whole shopping cost.
+     */
+    public long eligibleShoppingCost(@Nullable List<BuyerCartItem> items, long shoppingCost) {
+        if (items == null) {
+            return shoppingCost;
+        }
+        Set<String> excluded = excludedProductIds == null ? new HashSet<>() : new HashSet<>(excludedProductIds);
+        long sum = 0;
+        for (BuyerCartItem item : items) {
+            if (item != null && !excluded.contains(item.productId)) {
+                sum += item.lineTotal();
+            }
+        }
+        return sum;
+    }
+
+    /** How many cart items the voucher doesn't apply to. */
+    public int excludedItemCount(@Nullable List<BuyerCartItem> items) {
+        int n = 0;
+        if (items != null) {
+            for (BuyerCartItem item : items) {
+                if (item != null && excludes(item.productId)) {
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
     /**
      * The deduction: {@code discount}, up to the delivery cost when {@code voucher_type} is 0, otherwise up to the
-     * shopping cost.
+     * shopping cost (pass the eligible one, {@link #eligibleShoppingCost}).
      */
     public long deduction(long shoppingCost, long deliveryCost) {
         long cost = voucherType == TYPE_DELIVERY_COST ? deliveryCost : shoppingCost;

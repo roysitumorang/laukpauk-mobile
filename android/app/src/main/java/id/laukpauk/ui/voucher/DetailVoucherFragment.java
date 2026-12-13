@@ -90,6 +90,10 @@ public class DetailVoucherFragment extends Fragment {
         binding.maxUsage.setText(getString(R.string.voucher_times_used, Currency.formatUnit(v.quotaPerBuyer)));
         binding.valid.setText(getString(R.string.voucher_valid_range_time, v.validFrom(), v.validUntil(), v.timeFrom(), v.timeUntil(), v.zone()).trim());
         binding.description.setText(v.description);
+        String excluded = excludedProductsText(v);
+        binding.labelExcluded.setVisibility(excluded.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.excluded.setVisibility(excluded.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.excluded.setText(excluded);
 
         binding.toggle.setText(used ? R.string.voucher_cancel_use : R.string.voucher_use);
         binding.toggle.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(requireContext(),
@@ -106,5 +110,22 @@ public class DetailVoucherFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
+    }
+
+    /** The products the voucher doesn't apply to, one "• name" per line (empty when none). */
+    static String excludedProductsText(Voucher v) {
+        StringBuilder sb = new StringBuilder();
+        if (v.excludedProducts != null) {
+            for (Voucher.ExcludedProduct p : v.excludedProducts) {
+                if (p == null || p.productName == null || p.productName.trim().isEmpty()) {
+                    continue;
+                }
+                if (sb.length() > 0) {
+                    sb.append('\n');
+                }
+                sb.append("• ").append(p.productName.trim());
+            }
+        }
+        return sb.toString();
     }
 }

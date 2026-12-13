@@ -143,9 +143,14 @@ public class CheckoutFragment extends Fragment {
         vm.voucherRejected().observe(getViewLifecycleOwner(), e -> {
             Voucher v = e == null ? null : e.consume();
             if (v != null) {
+                // none of the cart's products count for it, or not enough of them
+                String message = vm.eligibleShoppingCost(v) <= 0
+                        ? getString(R.string.checkout_voucher_no_eligible_products)
+                        : getString(v.excludedProductsCount > 0 ? R.string.checkout_voucher_not_eligible
+                                : R.string.checkout_voucher_not, Currency.formatRupiah(v.minimumShopping, 0));
                 new MaterialAlertDialogBuilder(requireContext())
                         .setTitle(R.string.checkout_voucher_not_title)
-                        .setMessage(getString(R.string.checkout_voucher_not, Currency.formatRupiah(v.minimumShopping, 0)))
+                        .setMessage(message)
                         .setPositiveButton(R.string.checkout_ok, null)
                         .show();
             }
