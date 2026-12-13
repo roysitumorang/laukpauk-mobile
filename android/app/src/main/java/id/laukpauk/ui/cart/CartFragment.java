@@ -50,6 +50,9 @@ public class CartFragment extends Fragment {
     private FragmentCartBinding binding;
     private CartViewModel viewModel;
     private CartProductAdapter adapter;
+    /** "Sering dibeli bersamaan" tiles, and the generation of their request (a newer cart wins). */
+    private id.laukpauk.ui.product.OthersAdapter togetherAdapter;
+    private int togetherGeneration;
 
     @Nullable
     @Override
@@ -93,6 +96,13 @@ public class CartFragment extends Fragment {
         });
         binding.products.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.products.setAdapter(adapter);
+        togetherAdapter = new id.laukpauk.ui.product.OthersAdapter(false, 10f, 7, item -> {
+            Bundle args = new Bundle();
+            args.putString("idProduk", item.id);
+            NavHostFragment.findNavController(this).navigate(R.id.productDetailFragment, args);
+        });
+        binding.togetherList.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        binding.togetherList.setAdapter(togetherAdapter);
         Images.asset(binding.emptyImage, "empty-cart.png");
 
         binding.refresh.setColorSchemeResources(R.color.green);
@@ -157,6 +167,30 @@ public class CartFragment extends Fragment {
             binding.productsCard.setVisibility(any ? View.VISIBLE : View.GONE);
             binding.summaryGroup.setVisibility(any ? View.VISIBLE : View.GONE);
             binding.emptyGroup.setVisibility(any ? View.GONE : View.VISIBLE);
+            loadTogether(items);
+        });
+    }
+
+    /** "Sering dibeli bersamaan": products often bought with the cart's (none for an empty cart). */
+    private void loadTogether(List<BuyerCartItem> items) {
+        final int mine = ++togetherGeneration;
+        List<String> productIds = new ArrayList<>();
+        for (BuyerCartItem item : items) {
+            if (item.productId != null && !productIds.contains(item.productId)) {
+                productIds.add(item.productId);
+            }
+        }
+        if (productIds.isEmpty()) {
+            binding.together.setVisibility(View.GONE);
+            return;
+        }
+        AppContainer.from(requireContext()).productRepository.getBoughtTogether(productIds, result -> {
+            if (binding == null || mine != togetherGeneration) {
+                return;
+            }
+            boolean has = result.isSuccess() && result.data != null && !result.data.isEmpty();
+            togetherAdapter.submitList(has ? new ArrayList<>(result.data) : null);
+            binding.together.setVisibility(has ? View.VISIBLE : View.GONE);
         });
     }
 

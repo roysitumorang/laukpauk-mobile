@@ -15,6 +15,7 @@
     <string name="product_product_description">Deskripsi Produk</string>
     <string name="product_description_empty">Deskripsi tidak ada</string>
     <string name="product_other_products">Produk Serupa</string>
+    <string name="product_bought_together">Sering dibeli bersamaan</string>
     <string name="product_other_products_empty">Maaf mak, tidak ada produk serupa…</string>
     <string name="product_discount">Diskon %1$s %%</string>
     <!-- product detail variants: a fixed-amount discount, and the quantity it starts from -->

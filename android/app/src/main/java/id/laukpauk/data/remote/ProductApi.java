@@ -39,6 +39,10 @@ public interface ProductApi {
     @GET("buyer/products/buy_again")
     Call<ProductResponses.BuyerProducts> buyAgain(@Query("limit") int limit);
 
+    /** "Sering dibeli bersamaan" of the cart: products often bought with {@code product_ids} (comma-separated). */
+    @GET("buyer/products/bought_together")
+    Call<ProductResponses.BuyerProducts> boughtTogether(@Query("product_ids") String productIds);
+
     /** Counts a view of a product's detail by the signed-in buyer (204). */
     @POST("buyer/products/{id}/views")
     Call<Void> view(@Path("id") String id);

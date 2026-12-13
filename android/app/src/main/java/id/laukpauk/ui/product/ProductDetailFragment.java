@@ -43,6 +43,8 @@ public class ProductDetailFragment extends Fragment {
     private ProductDetailViewModel viewModel;
     /** "Produk Serupa" tiles, filled from the detail's {@code other_products}. */
     private OthersAdapter othersAdapter;
+    /** "Sering dibeli bersamaan" tiles, filled from the detail's {@code bought_together}. */
+    private OthersAdapter togetherAdapter;
     /** The variant chosen in "Pilihan Satuan" (kept across reloads). */
     @Nullable private String selectedVariantId;
 
@@ -68,15 +70,12 @@ public class ProductDetailFragment extends Fragment {
         binding.refresh.setColorSchemeResources(R.color.green);
         binding.refresh.setOnRefreshListener(viewModel::load);
 
-        othersAdapter = new OthersAdapter(false, 10f, 7,
-                item -> {
-                    Bundle args = new Bundle();
-                    args.putString("idProduk", item.id);
-                    NavHostFragment.findNavController(this).navigate(R.id.productDetailFragment, args,
-                            new NavOptions.Builder().setPopUpTo(R.id.productDetailFragment, true).build());
-                });
+        othersAdapter = new OthersAdapter(false, 10f, 7, this::openProduct);
         binding.others.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         binding.others.setAdapter(othersAdapter);
+        togetherAdapter = new OthersAdapter(false, 10f, 7, this::openProduct);
+        binding.together.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        binding.together.setAdapter(togetherAdapter);
 
         viewModel.getDetail().observe(getViewLifecycleOwner(), this::render);
         // Back from Login after "Beli": add the variant that was chosen then.
@@ -125,6 +124,11 @@ public class ProductDetailFragment extends Fragment {
         boolean noOthers = p.otherProducts == null || p.otherProducts.isEmpty();
         othersAdapter.submitList(noOthers ? null : new ArrayList<>(p.otherProducts));
         binding.othersEmpty.setVisibility(noOthers ? View.VISIBLE : View.GONE);
+        // "Sering dibeli bersamaan": bought_together of the detail, hidden when empty
+        boolean together = p.boughtTogether != null && !p.boughtTogether.isEmpty();
+        togetherAdapter.submitList(together ? new ArrayList<>(p.boughtTogether) : null);
+        binding.togetherTitle.setVisibility(together ? View.VISIBLE : View.GONE);
+        binding.together.setVisibility(together ? View.VISIBLE : View.GONE);
 
         binding.outOfStock.setVisibility(p.readyStock ? View.GONE : View.VISIBLE);
         binding.buy.setVisibility(p.readyStock ? View.VISIBLE : View.GONE);
@@ -133,6 +137,14 @@ public class ProductDetailFragment extends Fragment {
                 ContextCompat.getColor(requireContext(), R.color.green)));
         binding.buy.setEnabled(!viewModel.adding);
         binding.buy.setOnClickListener(v -> onBuy());
+    }
+
+    /** Another product's detail, in place of this one. */
+    private void openProduct(BuyerProduct item) {
+        Bundle args = new Bundle();
+        args.putString("idProduk", item.id);
+        NavHostFragment.findNavController(this).navigate(R.id.productDetailFragment, args,
+                new NavOptions.Builder().setPopUpTo(R.id.productDetailFragment, true).build());
     }
 
     /** "Beli": the chosen variant goes to the cart; a signed-out buyer logs in first. */

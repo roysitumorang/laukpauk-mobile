@@ -45,6 +45,12 @@ public class BuyerProduct {
      */
     @Json(name = "other_products")
     @Nullable public List<BuyerProduct> otherProducts;
+    /**
+     * Up to 10 ready-stock products most often in the same completed orders ("Sering dibeli bersamaan"); only in
+     * {@code GET buyer/products/:id}, missing when there are none.
+     */
+    @Json(name = "bought_together")
+    @Nullable public List<BuyerProduct> boughtTogether;
 
     public boolean isPack() {
         return productType == TYPE_PACK;
