@@ -45,8 +45,14 @@ public class ProductRepository extends BaseRepository {
 
     /** The first page of {@code GET buyer/products}; {@code q} (trimmed, null or blank = no filter) searches. */
     public void getBuyerProducts(@Nullable String q, int limit, ResultCallback<Paged<BuyerProduct>> callback) {
+        getBuyerProducts(q, null, limit, callback);
+    }
+
+    /** As {@link #getBuyerProducts(String, int, ResultCallback)}, in the order {@code sortBy} (see ProductApi). */
+    public void getBuyerProducts(@Nullable String q, @Nullable String sortBy, int limit,
+                                 ResultCallback<Paged<BuyerProduct>> callback) {
         String query = q == null || q.trim().isEmpty() ? null : q.trim();
-        enqueue(api.buyerProducts(limit, query), ProductRepository::page, callback);
+        enqueue(api.buyerProducts(limit, query, sortBy), ProductRepository::page, callback);
     }
 
     /** The page at {@code next} ({@code data.next} of the previous page). */

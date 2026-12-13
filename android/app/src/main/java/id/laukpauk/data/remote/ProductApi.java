@@ -18,6 +18,15 @@ public interface ProductApi {
     @GET("buyer/products")
     Call<ProductResponses.BuyerProducts> buyerProducts(@Query("limit") int limit, @Nullable @Query("q") String q);
 
+    /**
+     * The first page of products in an order: {@code sort_by} is {@code orders_30_days:desc} ("Terlaris"),
+     * {@code lowest_selling_price:asc} ("Termurah") or {@code id:desc} ("Terbaru"); null is the backend's order
+     * (relevance: a search's best matches and the buyer's familiar products first).
+     */
+    @GET("buyer/products")
+    Call<ProductResponses.BuyerProducts> buyerProducts(@Query("limit") int limit, @Nullable @Query("q") String q,
+                                                       @Nullable @Query("sort_by") String sortBy);
+
     /** The first page of one category's products ({@code limit} per page). */
     @GET("buyer/products")
     Call<ProductResponses.BuyerProducts> buyerProductsInCategory(@Query("limit") int limit,

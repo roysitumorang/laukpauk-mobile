@@ -131,6 +131,11 @@ public class ProductGridAdapter extends ListAdapter<Product, ProductGridAdapter.
             }
             boolean stock = p.isStockAvailable();
             b.priceRow.setVisibility(hasPrice ? View.VISIBLE : View.GONE);
+            b.sold.setVisibility(p.orders30Days > 0 ? View.VISIBLE : View.GONE);
+            if (p.orders30Days > 0) {
+                b.sold.setText(b.getRoot().getContext().getString(R.string.product_sold_recently,
+                        Currency.formatUnit(p.orders30Days)));
+            }
             b.buy.setVisibility(stock && hasPrice ? View.VISIBLE : View.GONE);
             b.noPrice.setVisibility(stock && !hasPrice ? View.VISIBLE : View.GONE);
             b.outOfStock.setVisibility(stock ? View.GONE : View.VISIBLE);

@@ -23,6 +23,8 @@ public class Product {
     /** null when the endpoint doesn't send it (= available). */
     @Json(name = "stokAvailable")
     @Nullable public Boolean stockAvailable;
+    /** The completed orders of the last 30 days holding the product ("N pesanan dalam 30 hari"). */
+    public long orders30Days;
     /** Active promos; only the size matters (dynamic payload). */
     @Nullable public List<Object> promo;
 

@@ -37,6 +37,9 @@ public class BuyerProduct {
     /** Cheapest selling price of the product's variants (0 = no price). */
     @Json(name = "lowest_selling_price")
     public long lowestSellingPrice;
+    /** The completed orders of the last 30 days holding the product (popularity, refreshed daily). */
+    @Json(name = "orders_30_days")
+    public long orders30Days;
     /** Selling units with their prices; filled by {@code GET buyer/products/:id} (empty in the lists). */
     @Nullable public List<BuyerProductVariant> variants;
     /**
@@ -78,6 +81,7 @@ public class BuyerProduct {
         p.remarks = description;
         p.shortDescription = description;
         p.stockAvailable = readyStock;
+        p.orders30Days = orders30Days;
         return p;
     }
 
