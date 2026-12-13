@@ -21,6 +21,8 @@ public class ProductDetailViewModel extends ViewModel {
         this.repository = repository;
         this.productId = productId;
         load();
+        // once per opening of the detail (not on reloads or rotation)
+        repository.recordView(productId);
     }
 
     /** The variant "Beli" was tapped for while signed out; added to the cart once the login succeeds. */

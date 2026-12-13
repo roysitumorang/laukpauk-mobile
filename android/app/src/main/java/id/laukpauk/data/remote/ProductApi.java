@@ -4,7 +4,9 @@ import androidx.annotation.Nullable;
 
 import id.laukpauk.data.model.product.ProductResponses;
 import retrofit2.Call;
+import retrofit2.http.DELETE;
 import retrofit2.http.GET;
+import retrofit2.http.POST;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
 import retrofit2.http.Url;
@@ -24,6 +26,22 @@ public interface ProductApi {
     /** One product with its variants; 404 when it does not exist or is not active. */
     @GET("buyer/products/{id}")
     Call<ProductResponses.BuyerProductDetail> buyerProduct(@Path("id") String id);
+
+    /** "Terakhir dilihat": the signed-in buyer's viewed products, last viewed first ({@code data.rows}). */
+    @GET("buyer/products/recently_viewed")
+    Call<ProductResponses.BuyerProducts> recentlyViewed(@Query("limit") int limit);
+
+    /** Forgets the signed-in buyer's viewed products. */
+    @DELETE("buyer/products/recently_viewed")
+    Call<Void> clearRecentlyViewed();
+
+    /** "Beli lagi": the products of the signed-in buyer's completed orders, last bought first ({@code data.rows}). */
+    @GET("buyer/products/buy_again")
+    Call<ProductResponses.BuyerProducts> buyAgain(@Query("limit") int limit);
+
+    /** Counts a view of a product's detail by the signed-in buyer (204). */
+    @POST("buyer/products/{id}/views")
+    Call<Void> view(@Path("id") String id);
 
     /** A next page: {@code data.next} of the previous page, a full URL. */
     @GET
