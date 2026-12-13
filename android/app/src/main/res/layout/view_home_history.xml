@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A history block of a signed-in buyer ("Terakhir dilihat", "Beli lagi"): title, an optional action and the
+     products as horizontal tiles; hidden while empty. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:visibility="gone">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:paddingBottom="15dp">
+        <TextView android:id="@+id/title" style="@style/Home.SectionTitle" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1" />
+        <TextView android:id="@+id/action" style="@style/Home.SectionLink" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:visibility="gone" />
+    </LinearLayout>
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/productList" android:layout_width="match_parent"
+        android:layout_height="275dp" android:orientation="horizontal"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+</LinearLayout>

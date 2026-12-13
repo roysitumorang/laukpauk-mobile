@@ -24,6 +24,17 @@ public class ProductRepository extends BaseRepository {
         this.api = api(ProductApi.class);
     }
 
+    /**
+     * Counts a view of the product's detail for "Terakhir dilihat"; only when signed in, and a failure is ignored
+     * (the detail doesn't depend on it).
+     */
+    public void recordView(String productId) {
+        if (authToken().isEmpty()) {
+            return;
+        }
+        enqueue(api.view(productId), body -> null, result -> { });
+    }
+
     /** Products per page of {@code GET buyer/products} unless a screen asks for another count. */
     public static final int DEFAULT_LIMIT = 10;
 

@@ -24,12 +24,13 @@ import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.delivery.DeliveryFlow;
 import id.laukpauk.util.Currency;
 
-/** HomePage.dart: header, hero slider, wallet, the first products and konten blocks. */
+/** HomePage.dart: header, hero slider, wallet, "Beli lagi", the first products, "Terakhir dilihat" and konten blocks. */
 public class HomePageFragment extends Fragment {
 
     private FragmentHomePageBinding binding;
     private HomeViewModel viewModel;
     private ProductSectionViewModel productViewModel;
+    private HistoryViewModel historyViewModel;
     private AppContainer c;
 
     @Nullable
@@ -48,6 +49,8 @@ public class HomePageFragment extends Fragment {
         productViewModel = new ViewModelProvider(this, ViewModelFactory.of(
                 () -> new ProductSectionViewModel(c.homeRepository, c.deliveryRepository)))
                 .get("produk", ProductSectionViewModel.class);
+        historyViewModel = new ViewModelProvider(this,
+                ViewModelFactory.of(() -> new HistoryViewModel(c.homeRepository))).get(HistoryViewModel.class);
 
         binding.header.bind(this);
 
@@ -55,12 +58,23 @@ public class HomePageFragment extends Fragment {
         binding.refresh.setOnRefreshListener(() -> {
             viewModel.refresh();
             productViewModel.reload();
+            historyViewModel.reload();
             binding.refresh.setRefreshing(false);
         });
 
         setupHero();
         setupWallet();
         new ProductSection(this, binding.product, productViewModel);
+        new HistorySection(this, binding.buyAgain, R.string.home_buy_again_title, historyViewModel.getBuyAgain(),
+                0, null);
+        new HistorySection(this, binding.recentlyViewed, R.string.home_recently_viewed_title,
+                historyViewModel.getRecentlyViewed(), R.string.home_recently_viewed_clear,
+                v -> historyViewModel.clearRecentlyViewed(() -> {
+                    if (isAdded()) {
+                        android.widget.Toast.makeText(requireContext(), R.string.home_recently_viewed_clear_failed,
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }));
         setupContent();
         viewModel.start();
     }
@@ -70,6 +84,10 @@ public class HomePageFragment extends Fragment {
         super.onResume();
         if (viewModel != null) {
             viewModel.checkLogin();
+        }
+        // a product viewed, an order completed or a sign-in/out since the page last showed
+        if (historyViewModel != null) {
+            historyViewModel.reload();
         }
     }
 

@@ -122,6 +122,38 @@ public class HomeRepository extends BaseRepository {
         });
     }
 
+    /** "Terakhir dilihat" of the signed-in buyer (empty when signed out): tiles priced like {@link #getProduct()}. */
+    public LiveData<Resource<List<HomeProduct>>> getRecentlyViewed() {
+        if (!isLoggedIn()) {
+            return new MutableLiveData<>(Resource.success(new ArrayList<>()));
+        }
+        return load(productApi.recentlyViewed(ProductRepository.DEFAULT_LIMIT), this::tiles);
+    }
+
+    /** "Beli lagi" of the signed-in buyer (empty when signed out). */
+    public LiveData<Resource<List<HomeProduct>>> getBuyAgain() {
+        if (!isLoggedIn()) {
+            return new MutableLiveData<>(Resource.success(new ArrayList<>()));
+        }
+        return load(productApi.buyAgain(ProductRepository.DEFAULT_LIMIT), this::tiles);
+    }
+
+    /** Forgets "Terakhir dilihat". */
+    public void clearRecentlyViewed(ResultCallback<Void> callback) {
+        enqueue(productApi.clearRecentlyViewed(), body -> null, callback);
+    }
+
+    /** Tiles of a product list, their prices put in the price cache. */
+    private List<HomeProduct> tiles(@Nullable ProductResponses.BuyerProducts body) {
+        List<HomeProduct> list = new ArrayList<>();
+        for (BuyerProduct p : ProductRepository.page(body).items) {
+            LowestPrice price = p.tilePrice();
+            priceCache.put(p.id, price == null ? NO_PRICE : price);
+            list.add(p.toHomeProduct());
+        }
+        return list;
+    }
+
     /**
      * A screen's visible sections with their items, in one request; {@code limit} items per section (null = as many
      * as the API gives, {@link #CONTENT_MAX_ITEMS}).
