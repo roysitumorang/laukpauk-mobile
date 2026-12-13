@@ -51,8 +51,12 @@ public class VoucherAdapter extends ListAdapter<Voucher, VoucherAdapter.Holder> 
         }
         Images.url(b.photo, Images.voucher(v.photo));
         b.valid.setText(b.getRoot().getContext().getString(R.string.voucher_valid_until, v.validUntil()));
-        b.minimum.setText(b.getRoot().getContext().getString(R.string.voucher_min_purchase_short,
-                Currency.formatRupiah(v.minimumShopping, 0)));
+        String minimum = b.getRoot().getContext().getString(R.string.voucher_min_purchase_short,
+                Currency.formatRupiah(v.minimumShopping, 0));
+        b.minimum.setText(v.excludedProductsCount > 0
+                ? minimum + " · " + b.getRoot().getContext().getString(R.string.voucher_excluded_count,
+                        v.excludedProductsCount)
+                : minimum);
         b.photo.setOnClickListener(view -> onClick.onClick(v));
     }
 

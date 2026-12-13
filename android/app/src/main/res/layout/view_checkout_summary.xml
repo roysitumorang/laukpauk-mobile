@@ -80,6 +80,15 @@
                 android:visibility="gone" />
 
             <TextView
+                android:id="@+id/tvVoucherExcluded"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/text_muted"
+                android:textSize="10sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/tvCancelVoucher"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

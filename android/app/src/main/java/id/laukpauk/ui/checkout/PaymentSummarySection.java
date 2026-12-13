@@ -77,6 +77,8 @@ final class PaymentSummarySection {
         show(b.tvVoucherInfo, v != null);
         show(b.tvCancelVoucher, v != null);
         b.tvVoucherInfo.setText(code + "  " + name);
+        show(b.tvVoucherExcluded, v != null && s.voucherExcludedItems > 0);
+        b.tvVoucherExcluded.setText(ctx.getString(R.string.checkout_voucher_excluded_items, s.voucherExcludedItems));
         b.tvUseVoucher.setText(code.length() >= 1 && name.length() >= 1
                 ? R.string.checkout_change : R.string.checkout_use_voucher);
 

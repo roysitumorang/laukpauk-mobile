@@ -40,6 +40,9 @@
     <string name="checkout_normal_shipping_fee">Ongkir Normal </string>
     <string name="checkout_voucher_not_title">Voucher Tidak Dapat Digunakan</string>
     <string name="checkout_voucher_not">Voucher ini hanya bisa digunakan untuk belanja minimal %1$s.</string>
+    <string name="checkout_voucher_not_eligible">Voucher ini hanya bisa digunakan untuk belanja minimal %1$s dari produk yang termasuk voucher ini.</string>
+    <string name="checkout_voucher_no_eligible_products">Produk di keranjangmu tidak termasuk voucher ini.</string>
+    <string name="checkout_voucher_excluded_items">%1$d produk di keranjang tidak termasuk voucher ini</string>
     <string name="checkout_voucher_discount">Potongan Voucher</string>
     <string name="checkout_voucher_discount_remark">Potongan %1$s (Voucher %2$s)</string>
     <string name="checkout_total_shipping_fee">Total Ongkos Kirim</string>

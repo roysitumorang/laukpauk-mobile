@@ -4,6 +4,8 @@
     <string name="voucher_empty">Anda tidak memiliki voucher aktif apapun</string>
     <string name="voucher_valid_until">Berlaku hingga %1$s</string>
     <string name="voucher_min_purchase_short">Min. Belanja %1$s</string>
+    <string name="voucher_excluded_count">Tidak berlaku untuk %1$d produk</string>
+    <string name="voucher_label_excluded">Tidak Berlaku untuk Produk</string>
     <string name="voucher_detail_title">Detail Voucher</string>
     <string name="voucher_not_found">Detail Voucher Tidak Ditemukan</string>
     <string name="voucher_shipping_type">Voucher untuk mengurangi ongkos kirim</string>
