@@ -19,6 +19,7 @@
     <string name="home_wallet_voucher_count">%1$s Voucher</string>
     <string name="home_product_title">Produk</string>
     <string name="home_buy_again_title">Beli lagi</string>
+    <string name="home_for_you_title">Untuk Anda</string>
     <string name="home_recently_viewed_title">Terakhir dilihat</string>
     <string name="home_recently_viewed_clear">Hapus</string>
     <string name="home_recently_viewed_clear_failed">Gagal menghapus riwayat, coba lagi.</string>

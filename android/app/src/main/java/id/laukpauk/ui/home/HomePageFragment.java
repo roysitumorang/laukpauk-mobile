@@ -24,7 +24,7 @@ import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.delivery.DeliveryFlow;
 import id.laukpauk.util.Currency;
 
-/** HomePage.dart: header, hero slider, wallet, "Beli lagi", the first products, "Terakhir dilihat" and konten blocks. */
+/** HomePage.dart: header, hero slider, wallet, "Beli lagi", "Untuk Anda", the first products, "Terakhir dilihat" and konten blocks. */
 public class HomePageFragment extends Fragment {
 
     private FragmentHomePageBinding binding;
@@ -67,6 +67,7 @@ public class HomePageFragment extends Fragment {
         new ProductSection(this, binding.product, productViewModel);
         new HistorySection(this, binding.buyAgain, R.string.home_buy_again_title, historyViewModel.getBuyAgain(),
                 0, null);
+        new HistorySection(this, binding.forYou, R.string.home_for_you_title, historyViewModel.getForYou(), 0, null);
         new HistorySection(this, binding.recentlyViewed, R.string.home_recently_viewed_title,
                 historyViewModel.getRecentlyViewed(), R.string.home_recently_viewed_clear,
                 v -> historyViewModel.clearRecentlyViewed(() -> {

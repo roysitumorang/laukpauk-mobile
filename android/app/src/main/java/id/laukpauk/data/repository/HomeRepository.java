@@ -138,6 +138,14 @@ public class HomeRepository extends BaseRepository {
         return load(productApi.buyAgain(ProductRepository.DEFAULT_LIMIT), this::tiles);
     }
 
+    /** "Untuk Anda" of the signed-in buyer (empty when signed out). */
+    public LiveData<Resource<List<HomeProduct>>> getForYou() {
+        if (!isLoggedIn()) {
+            return new MutableLiveData<>(Resource.success(new ArrayList<>()));
+        }
+        return load(productApi.forYou(ProductRepository.DEFAULT_LIMIT), this::tiles);
+    }
+
     /** Forgets "Terakhir dilihat". */
     public void clearRecentlyViewed(ResultCallback<Void> callback) {
         enqueue(productApi.clearRecentlyViewed(), body -> null, callback);

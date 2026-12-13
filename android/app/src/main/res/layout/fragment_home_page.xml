@@ -17,6 +17,8 @@
                     <include android:id="@+id/wallet" layout="@layout/view_home_wallet" />
                     <include android:id="@+id/buyAgain" layout="@layout/view_home_history" android:layout_marginTop="20dp"
                         android:layout_width="match_parent" android:layout_height="wrap_content" />
+                    <include android:id="@+id/forYou" layout="@layout/view_home_history" android:layout_marginTop="20dp"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" />
                     <include android:id="@+id/product" layout="@layout/view_home_product" android:layout_marginTop="20dp"
                         android:layout_width="match_parent" android:layout_height="wrap_content" />
                     <include android:id="@+id/recentlyViewed" layout="@layout/view_home_history" android:layout_marginTop="20dp"
