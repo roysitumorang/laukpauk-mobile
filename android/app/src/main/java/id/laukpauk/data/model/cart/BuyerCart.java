@@ -15,6 +15,8 @@ public class BuyerCart {
     /** Total quantity of all items. */
     public long quantity;
     @Nullable public List<BuyerCartItem> items;
+    /** The gift the cart reached (it goes with the order); null without one or while gifts are off. */
+    @Nullable public id.laukpauk.data.model.gift.Gift gift;
     /** The variants a save with {@code skip_unavailable} left out (gone or out of stock); null otherwise. */
     @Json(name = "skipped_product_variant_ids")
     @Nullable public List<String> skippedProductVariantIds;

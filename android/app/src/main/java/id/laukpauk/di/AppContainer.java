@@ -16,6 +16,7 @@ import id.laukpauk.data.repository.AuthRepository;
 import id.laukpauk.data.repository.CartRepository;
 import id.laukpauk.data.repository.CheckoutRepository;
 import id.laukpauk.data.repository.DeliveryRepository;
+import id.laukpauk.data.repository.GiftRepository;
 import id.laukpauk.data.repository.HomeRepository;
 import id.laukpauk.data.repository.NotificationRepository;
 import id.laukpauk.data.repository.PaymentRepository;
@@ -53,6 +54,7 @@ public final class AppContainer {
     public final CartRepository cartRepository;
     public final CheckoutRepository checkoutRepository;
     public final DeliveryRepository deliveryRepository;
+    public final GiftRepository giftRepository;
     public final HomeRepository homeRepository;
     public final NotificationRepository notificationRepository;
     public final PaymentRepository paymentRepository;
@@ -83,6 +85,7 @@ public final class AppContainer {
         this.authRepository = new AuthRepository(repositoryDeps, this.cartRepository, this.notificationRepository, this.pushRepository);
         this.settingRepository = new SettingRepository(repositoryDeps);
         this.checkoutRepository = new CheckoutRepository(repositoryDeps, this.settingRepository, this.addressRepository);
+        this.giftRepository = new GiftRepository(repositoryDeps);
         this.voucherRepository = new VoucherRepository(repositoryDeps);
         this.homeRepository = new HomeRepository(repositoryDeps, this.deliveryRepository, this.voucherRepository);
         this.paymentRepository = new PaymentRepository(repositoryDeps);

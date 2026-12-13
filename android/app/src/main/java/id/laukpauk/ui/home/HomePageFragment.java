@@ -78,6 +78,7 @@ public class HomePageFragment extends Fragment {
                 }));
         setupContent();
         viewModel.start();
+        GiftAlert.maybeShow(this);
     }
 
     @Override
