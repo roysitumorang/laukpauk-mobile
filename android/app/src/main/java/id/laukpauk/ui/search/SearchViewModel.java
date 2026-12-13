@@ -107,16 +107,31 @@ public class SearchViewModel extends ViewModel {
         });
     }
 
+    /** A search was submitted: kept in the history (the server's when signed in). */
     public void addHistory(String search) {
         if (search.trim().isEmpty()) {
             return;
         }
-        repository.addSearchHistory(search);
-        loadHistory();
+        repository.addHistory(search, this::showHistory);
     }
 
-    private void loadHistory() {
-        history.setValue(repository.getSearchHistory());
+    public void removeHistory(SearchHistory item) {
+        repository.removeHistory(item, this::showHistory);
+    }
+
+    public void clearHistory() {
+        repository.clearHistory(this::showHistory);
+    }
+
+    /** Reloads the history (the screen shows again: signed in or out meanwhile). */
+    public void loadHistory() {
+        repository.loadHistory(this::showHistory);
+    }
+
+    private void showHistory(id.laukpauk.data.Resource<List<SearchHistory>> result) {
+        if (result.isSuccess()) {
+            history.setValue(result.data == null ? new ArrayList<SearchHistory>() : result.data);
+        }
     }
 
     @Override

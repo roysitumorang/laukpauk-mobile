@@ -11,9 +11,15 @@ import androidx.annotation.Nullable;
 import id.laukpauk.data.model.product.BuyerProduct;
 import id.laukpauk.data.Paged;
 import id.laukpauk.data.model.product.ProductResponses;
+import id.laukpauk.data.model.search.SearchResponses;
 import id.laukpauk.data.remote.ProductApi;
+import id.laukpauk.data.remote.SearchApi;
 
-/** Product search ({@code GET buyer/products?q=}) and the saved search history (legacy HistoriPencarianModel). */
+/**
+ * Product search ({@code GET buyer/products?q=}) and the search history: a signed-in buyer's on the server
+ * ({@code buyer/search_histories}, on every device), a guest's on the phone (legacy HistoriPencarianModel). Both are
+ * listed last first, at most {@link #HISTORY_LIMIT}.
+ */
 public class SearchRepository extends BaseRepository {
 
     private static final java.lang.reflect.Type HISTORY_TYPE =
@@ -21,11 +27,90 @@ public class SearchRepository extends BaseRepository {
 
     private static final String HISTORY_KEY = "historiPencarian";
 
+    /** Searches the history lists (the server keeps as many). */
+    public static final int HISTORY_LIMIT = 20;
+
     private final ProductApi api;
+    private final SearchApi searchApi;
 
     public SearchRepository(RepositoryDeps deps) {
         super(deps);
         this.api = api(ProductApi.class);
+        this.searchApi = api(SearchApi.class);
+    }
+
+    private boolean signedIn() {
+        return !authToken().isEmpty();
+    }
+
+    /** The history, last first: the server's when signed in (empty when it fails), else the phone's. */
+    public void loadHistory(ResultCallback<List<SearchHistory>> callback) {
+        if (signedIn()) {
+            enqueue(searchApi.histories(), SearchRepository::histories, callback);
+        } else {
+            callback.onResult(id.laukpauk.data.Resource.success(localHistory()));
+        }
+    }
+
+    /** Keeps a submitted search, then answers the history. */
+    public void addHistory(String search, ResultCallback<List<SearchHistory>> callback) {
+        if (signedIn()) {
+            enqueue(searchApi.keep(body("keyword", search.trim())), SearchRepository::histories, callback);
+            return;
+        }
+        addSearchHistory(search);
+        callback.onResult(id.laukpauk.data.Resource.success(localHistory()));
+    }
+
+    /** Forgets one search, then answers the history. */
+    public void removeHistory(SearchHistory item, ResultCallback<List<SearchHistory>> callback) {
+        if (item.id != null) {
+            enqueue(searchApi.remove(item.id), body -> null, r -> loadHistory(callback));
+            return;
+        }
+        List<SearchHistory> list = getSearchHistory();
+        for (int i = list.size() - 1; i >= 0; i--) {
+            SearchHistory h = list.get(i);
+            if (java.util.Objects.equals(h.title, item.title) && java.util.Objects.equals(h.onTime, item.onTime)) {
+                list.remove(i);
+                break;
+            }
+        }
+        prefs.setString(HISTORY_KEY, deps.apiClient.toJson(list, HISTORY_TYPE));
+        callback.onResult(id.laukpauk.data.Resource.success(localHistory()));
+    }
+
+    /** Forgets every search, then answers the (empty, unless it failed) history. */
+    public void clearHistory(ResultCallback<List<SearchHistory>> callback) {
+        if (signedIn()) {
+            enqueue(searchApi.clear(), body -> null, r -> loadHistory(callback));
+            return;
+        }
+        prefs.setString(HISTORY_KEY, deps.apiClient.toJson(new ArrayList<SearchHistory>(), HISTORY_TYPE));
+        callback.onResult(id.laukpauk.data.Resource.success(localHistory()));
+    }
+
+    /** The phone's history, last first, at most {@link #HISTORY_LIMIT}. */
+    private List<SearchHistory> localHistory() {
+        List<SearchHistory> all = getSearchHistory();
+        List<SearchHistory> list = new ArrayList<>();
+        for (int i = all.size() - 1; i >= 0 && list.size() < HISTORY_LIMIT; i--) {
+            list.add(all.get(i));
+        }
+        return list;
+    }
+
+    private static List<SearchHistory> histories(@Nullable SearchResponses.Histories body) {
+        List<SearchHistory> list = new ArrayList<>();
+        if (body == null || body.data == null || body.data.rows == null) {
+            return list;
+        }
+        for (SearchResponses.Row row : body.data.rows) {
+            if (row != null && row.keyword != null) {
+                list.add(new SearchHistory(row.id, row.keyword, row.lastSearchedAt));
+            }
+        }
+        return list;
     }
 
     /** The first page of products matching {@code term} ({@code GET buyer/products?q=}). */
@@ -47,7 +132,7 @@ public class SearchRepository extends BaseRepository {
         return new Paged<>(list, page.next);
     }
 
-    /** Saved searches, oldest first. */
+    /** The phone's saved searches, oldest first. */
     public List<SearchHistory> getSearchHistory() {
         String json = prefs.getString(HISTORY_KEY);
         if (json == null) {

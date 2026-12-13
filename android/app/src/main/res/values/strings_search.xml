@@ -8,4 +8,6 @@
     <string name="search_product_heading_empty">Nama Produk Belum ditentukan</string>
     <string name="search_history_title">Histori Pencarian</string>
     <string name="search_history_empty">Belum ada pencarian ..</string>
+    <string name="search_history_clear">Hapus</string>
+    <string name="search_history_remove">Hapus pencarian ini</string>
 </resources>
