@@ -9,7 +9,7 @@ import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.product.BuyerProduct;
 import id.laukpauk.data.repository.ProductRepository;
 
-/** State of ProductDetail: the product ({@code GET buyer/products/:id}), with "Produk Lainnya" in it. */
+/** State of ProductDetail: the product ({@code GET buyer/products/:id}), with "Produk Serupa" in it. */
 public class ProductDetailViewModel extends ViewModel {
 
     private final ProductRepository repository;

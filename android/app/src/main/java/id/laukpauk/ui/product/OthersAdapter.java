@@ -15,7 +15,7 @@ import id.laukpauk.data.model.product.BuyerProduct;
 import id.laukpauk.databinding.ItemProductOthersBinding;
 import id.laukpauk.ui.common.Images;
 
-/** "Produk Lainnya" horizontal tiles: {@code other_products} of {@code GET buyer/products/:id}. */
+/** "Produk Serupa" horizontal tiles: {@code other_products} of {@code GET buyer/products/:id}. */
 public class OthersAdapter extends ListAdapter<BuyerProduct, OthersAdapter.Holder> {
 
     public interface Listener {

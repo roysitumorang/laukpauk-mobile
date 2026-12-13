@@ -40,7 +40,7 @@ public class BuyerProduct {
     /** Selling units with their prices; filled by {@code GET buyer/products/:id} (empty in the lists). */
     @Nullable public List<BuyerProductVariant> variants;
     /**
-     * Up to 10 other ready-stock products of the same category ("Produk Lainnya"); only in
+     * Up to 10 ready-stock products most similar to this one, then of its category ("Produk Serupa"); only in
      * {@code GET buyer/products/:id}, missing when there are none.
      */
     @Json(name = "other_products")
