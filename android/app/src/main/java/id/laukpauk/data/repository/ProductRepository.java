@@ -35,6 +35,11 @@ public class ProductRepository extends BaseRepository {
         enqueue(api.view(productId), body -> null, result -> { });
     }
 
+    /** "Sering dibeli bersamaan" of a cart: the products often bought with {@code productIds}, best first. */
+    public void getBoughtTogether(List<String> productIds, ResultCallback<List<BuyerProduct>> callback) {
+        enqueue(api.boughtTogether(android.text.TextUtils.join(",", productIds)), body -> page(body).items, callback);
+    }
+
     /** Products per page of {@code GET buyer/products} unless a screen asks for another count. */
     public static final int DEFAULT_LIMIT = 10;
 
