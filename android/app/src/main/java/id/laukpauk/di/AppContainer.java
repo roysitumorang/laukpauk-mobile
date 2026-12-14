@@ -55,6 +55,7 @@ public final class AppContainer {
     public final CartRepository cartRepository;
     public final CheckoutRepository checkoutRepository;
     public final DeliveryRepository deliveryRepository;
+    public final EventRepository eventRepository;
     public final GiftRepository giftRepository;
     public final HomeRepository homeRepository;
     public final NotificationRepository notificationRepository;
@@ -67,7 +68,6 @@ public final class AppContainer {
     public final SettingRepository settingRepository;
     public final StartupRepository startupRepository;
     public final TransactionRepository transactionRepository;
-    public final EventRepository eventRepository;
     public final UserRepository userRepository;
     public final VoucherRepository voucherRepository;
 
@@ -87,6 +87,7 @@ public final class AppContainer {
         this.authRepository = new AuthRepository(repositoryDeps, this.cartRepository, this.notificationRepository, this.pushRepository);
         this.settingRepository = new SettingRepository(repositoryDeps);
         this.checkoutRepository = new CheckoutRepository(repositoryDeps, this.settingRepository, this.addressRepository);
+        this.eventRepository = new EventRepository(repositoryDeps, this.notificationRepository);
         this.giftRepository = new GiftRepository(repositoryDeps);
         this.voucherRepository = new VoucherRepository(repositoryDeps);
         this.homeRepository = new HomeRepository(repositoryDeps, this.deliveryRepository, this.voucherRepository);
@@ -97,7 +98,6 @@ public final class AppContainer {
         this.searchRepository = new SearchRepository(repositoryDeps);
         this.startupRepository = new StartupRepository(repositoryDeps);
         this.transactionRepository = new TransactionRepository(repositoryDeps);
-        this.eventRepository = new EventRepository(repositoryDeps, this.notificationRepository);
         this.userRepository = new UserRepository(repositoryDeps, this.voucherRepository);
     }
 
