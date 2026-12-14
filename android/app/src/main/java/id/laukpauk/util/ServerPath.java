@@ -1,5 +1,7 @@
 package id.laukpauk.util;
 
+import android.net.Uri;
+
 import id.laukpauk.BuildConfig;
 
 /**
@@ -12,6 +14,11 @@ public final class ServerPath {
     private ServerPath() {}
 
     public static final String apiBaseURL = BuildConfig.API_BASE_URL;
-    public static final String baseURL = BuildConfig.BASE_URL;
+
+    /** The backend's site, the scheme and host of {@link #apiBaseURL} ({@code https://host}): its web pages. */
+    public static String baseURL() {
+        Uri api = Uri.parse(apiBaseURL);
+        return api.getScheme() + "://" + api.getEncodedAuthority();
+    }
 
 }

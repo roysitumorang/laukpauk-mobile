@@ -82,7 +82,7 @@ public class InvoiceFragment extends Fragment {
                 binding.error.setText(R.string.orders_invoice_failed);
                 return;
             }
-            binding.page.loadDataWithBaseURL(ServerPath.baseURL, result.data, "text/html", "utf-8", null);
+            binding.page.loadDataWithBaseURL(ServerPath.baseURL(), result.data, "text/html", "utf-8", null);
         });
     }
 

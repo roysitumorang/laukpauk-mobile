@@ -46,7 +46,6 @@ android {
         versionName = '5.0.6'
 
         buildConfigField 'String', 'API_BASE_URL', q(cfg('API_BASE_URL', 'https://CHANGE-ME.invalid/api'))
-        buildConfigField 'String', 'BASE_URL', q(cfg('BASE_URL', 'https://CHANGE-ME.invalid'))
         buildConfigField 'String', 'ENVIRONMENT', q(cfg('ENVIRONMENT', 'production'))
         // Firebase Cloud Messaging: the values of google-services.json ("Project settings > Your apps"), read from
         // laukpauk.properties so no Firebase file is committed. Empty -> push notifications are disabled.
