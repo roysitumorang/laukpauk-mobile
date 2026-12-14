@@ -172,9 +172,7 @@ public class MyProfileFragment extends Fragment {
 
     /** The backend's account deletion page: {@code <API host>/hapus-akun}. */
     private void openDeletionPage() {
-        Uri api = Uri.parse(ServerPath.apiBaseURL);
-        Uri page = new Uri.Builder().scheme(api.getScheme()).encodedAuthority(api.getEncodedAuthority())
-                .path("/hapus-akun").build();
+        Uri page = Uri.parse(ServerPath.baseURL() + "/hapus-akun");
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, page));
         } catch (RuntimeException e) {

@@ -6,10 +6,8 @@
 # app/build.gradle and exposed to the code through BuildConfig / manifest placeholders.
 
 # --- Backend (required) ---------------------------------------------------
-# What ServerPath.apiBaseURL was in Dart, e.g. https://api.example.com/index.php/api
+# the API, e.g. https://api.example.com/api; its scheme and host are the backend's site (invoices, /hapus-akun)
 API_BASE_URL=https://CHANGE-ME.invalid/api
-# What ServerPath.baseURL was in Dart, e.g. https://www.example.com
-BASE_URL=https://CHANGE-ME.invalid
 
 # --- Third-party keys (use your own; the old ones are public in the Flutter repo) ---
 # Google Maps SDK for Android key, for the location screen's map only: restrict it to id.laukpauk + your signing
