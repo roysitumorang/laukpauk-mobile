@@ -84,10 +84,10 @@ public class TransactionDetailFragment extends Fragment {
             return;
         }
         if (res.isLoading()) {
-            binding.progress.setVisibility(binding.refresh.isRefreshing() ? View.GONE : View.VISIBLE);
+            binding.loading.setVisibility(binding.refresh.isRefreshing() ? View.GONE : View.VISIBLE);
             return;
         }
-        binding.progress.setVisibility(View.GONE);
+        binding.loading.setVisibility(View.GONE);
         binding.refresh.setRefreshing(false);
         current = res.isSuccess() ? res.data : null;
         binding.content.setVisibility(current != null ? View.VISIBLE : View.GONE);
