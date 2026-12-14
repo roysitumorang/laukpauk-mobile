@@ -35,9 +35,8 @@ public final class EventStream {
     private volatile boolean closed;
 
     private EventStream(@NonNull OkHttpClient client, @NonNull String path, @NonNull Listener listener) {
-        String base = ServerPath.apiBaseURL.endsWith("/")
-                ? ServerPath.apiBaseURL.substring(0, ServerPath.apiBaseURL.length() - 1)
-                : ServerPath.apiBaseURL;
+        // like the Retrofit APIs: path is relative to API_BASE_URL, which already holds the version (.../v1)
+        String base = ServerPath.apiBaseURL.endsWith("/") ? ServerPath.apiBaseURL : ServerPath.apiBaseURL + "/";
         Request request = new Request.Builder()
                 .url(base + path)
                 .header("Accept", "text/event-stream")
@@ -67,7 +66,7 @@ public final class EventStream {
         });
     }
 
-    /** Opens the stream at path (from the API's base, e.g. {@code /v1/events/codes/...}). */
+    /** Opens the stream at path, relative to the API's base like the Retrofit APIs (e.g. {@code events/codes/...}). */
     @NonNull
     public static EventStream open(@NonNull OkHttpClient client, @NonNull String path, @NonNull Listener listener) {
         return new EventStream(client, path, listener);
