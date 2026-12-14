@@ -1,6 +1,9 @@
 package id.laukpauk.ui.orders;
 
 import android.app.DatePickerDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -8,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -111,14 +115,24 @@ public class MyOrdersFragment extends Fragment {
 
             @Override
             public void onConfirmPayment(BuyerTransaction t) {
-                viewModel.contactWhatsapp(result -> {
+                viewModel.confirmationContact(result -> {
                     if (!isAdded() || !result.isSuccess() || result.data == null) {
                         return;
                     }
                     String text = getString(R.string.orders_wa_confirmation_format, OrderUi.nz(t.referenceNumber),
                             OrderUi.nz(t.paymentChannelName));
-                    OrderUi.openUrl(MyOrdersFragment.this,
-                            "https://wa.me/" + result.data + "?text=" + Uri.encode(text));
+                    if (!result.data.telegram) {
+                        OrderUi.openUrl(MyOrdersFragment.this, result.data.url + "?text=" + Uri.encode(text));
+                        return;
+                    }
+                    // a t.me link to a number can't carry a message: copied, for the buyer to paste in the chat
+                    ClipboardManager clipboard = (ClipboardManager) requireContext()
+                            .getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.messaging_app_telegram), text));
+                        Toast.makeText(requireContext(), R.string.orders_confirmation_copied, Toast.LENGTH_LONG).show();
+                    }
+                    OrderUi.openUrl(MyOrdersFragment.this, result.data.url);
                 });
             }
         });

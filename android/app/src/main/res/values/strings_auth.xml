@@ -61,6 +61,7 @@
     <string name="whatsapp_code_note">Kirim kode ini dari %1$s nomor HP akun anda:</string>
     <string name="whatsapp_code_send">Kirim lewat %1$s</string>
     <string name="whatsapp_code_waiting">Menunggu pesan %1$s anda. Kode berlaku sampai %2$s.</string>
+    <string name="whatsapp_code_copied">Kode disalin. Jika bot tidak membalas, tempel kodenya di chat.</string>
     <string name="whatsapp_code_no_app">%1$s tidak ditemukan di HP ini.</string>
     <string name="whatsapp_code_expired">Kode sudah kedaluwarsa sebelum pesan anda kami terima. Pastikan dikirim dari nomor HP akun, lalu minta kode baru.</string>
     <string name="whatsapp_code_request">Minta Kode</string>
