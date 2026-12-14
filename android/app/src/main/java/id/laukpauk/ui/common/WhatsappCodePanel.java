@@ -9,8 +9,6 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
-import androidx.annotation.StringRes;
-import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 
 import java.text.SimpleDateFormat;
@@ -58,26 +56,10 @@ public final class WhatsappCodePanel {
     /** the text above the code, with the app's name as %1$s */
     @StringRes
     private int note = R.string.whatsapp_code_note;
-    /** the text above the code, with the app's name as %1$s */
-    @StringRes
-    private int note = R.string.whatsapp_code_note;
-    /** the text above the code, with the app's name as %1$s */
-    @StringRes
-    private int note = R.string.whatsapp_code_note;
 
     public WhatsappCodePanel(@NonNull Fragment fragment, @NonNull ViewWhatsappCodeBinding binding) {
         this.fragment = fragment;
         this.binding = binding;
-    }
-
-    /** Replaces the text above the code; note takes the app's name as %1$s. */
-    public void setNote(@StringRes int note) {
-        this.note = note;
-    }
-
-    /** Replaces the text above the code; note takes the app's name as %1$s. */
-    public void setNote(@StringRes int note) {
-        this.note = note;
     }
 
     /** Replaces the text above the code; note takes the app's name as %1$s. */
