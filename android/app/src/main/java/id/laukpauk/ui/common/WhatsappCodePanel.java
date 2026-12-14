@@ -131,7 +131,7 @@ public final class WhatsappCodePanel {
     private <T> void listen(int shown, WhatsappCode otp, Poll<T> poll, Listener<T> listener) {
         closeEvents();
         events = EventStream.open(AppContainer.from(fragment.requireContext()).apiClient.okHttp(),
-                "/v1/events/codes/" + Uri.encode(otp.challenge), new EventStream.Listener() {
+                "events/codes/" + Uri.encode(otp.challenge), new EventStream.Listener() {
                     @Override
                     public void onEvent(@NonNull String name, @NonNull String data) {
                         if (shown != generation || !"code".equals(name)) {

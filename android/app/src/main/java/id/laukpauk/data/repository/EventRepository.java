@@ -118,7 +118,7 @@ public class EventRepository extends BaseRepository {
                 retry();
                 return;
             }
-            stream = EventStream.open(deps.apiClient.okHttp(), "/v1/buyer/events?ticket=" + Uri.encode(r.data),
+            stream = EventStream.open(deps.apiClient.okHttp(), "buyer/events?ticket=" + Uri.encode(r.data),
                     new EventStream.Listener() {
                         @Override
                         public void onEvent(@NonNull String name, @NonNull String data) {
