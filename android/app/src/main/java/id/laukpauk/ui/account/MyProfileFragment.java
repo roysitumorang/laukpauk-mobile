@@ -69,7 +69,7 @@ public class MyProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppBars.setup(this, binding.appBar, getString(R.string.account_my_profile_title));
         numberCode = new WhatsappCodePanel(this, binding.whatsappCode);
-        binding.whatsappCode.whatsappCodeNote.setText(R.string.account_number_code_note);
+        numberCode.setNote(R.string.account_number_code_note);
         binding.appBar.toolbar.inflateMenu(R.menu.menu_account_profile);
         binding.appBar.toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.actionLogout) {

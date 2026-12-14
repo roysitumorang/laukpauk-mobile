@@ -8,23 +8,38 @@ import java.util.Map;
 import id.laukpauk.util.Json;
 
 /**
- * A code for the user to send from the account's WhatsApp, as the backend answers it: the code, a wa.me link that
- * opens WhatsApp with a message holding it, the challenge to poll with, and when it expires.
+ * A code for the user to send from the account's WhatsApp or Telegram, as the backend answers it: the code, the
+ * channel ({@link #CHANNEL_WHATSAPP} or {@link #CHANNEL_TELEGRAM}, the backend's MESSAGING_CHANNEL), a link that
+ * opens the app with it (a wa.me message, or the store's bot started with the code), the challenge to poll with,
+ * and when it expires.
  */
 public final class WhatsappCode {
+    public static final String CHANNEL_WHATSAPP = "whatsapp";
+    public static final String CHANNEL_TELEGRAM = "telegram";
+
     public final String code;
     public final String challenge;
-    public final String whatsapp;
+    public final String channel;
+    public final String link;
     public final long expiresAtMillis;
 
-    public WhatsappCode(String code, String challenge, String whatsapp, long expiresAtMillis) {
+    public WhatsappCode(String code, String challenge, String channel, String link, long expiresAtMillis) {
         this.code = code;
         this.challenge = challenge;
-        this.whatsapp = whatsapp;
+        this.channel = channel;
+        this.link = link;
         this.expiresAtMillis = expiresAtMillis;
     }
 
-    /** From the backend's data ({@code code, challenge, whatsapp, expired_at}); null when it isn't one. */
+    /** The code goes through Telegram rather than WhatsApp. */
+    public boolean isTelegram() {
+        return CHANNEL_TELEGRAM.equals(channel);
+    }
+
+    /**
+     * From the backend's data ({@code code, challenge, channel, link, expired_at}); an older backend answers only
+     * {@code whatsapp} for the link, meaning WhatsApp. Null when it isn't one.
+     */
     @Nullable
     public static WhatsappCode from(@Nullable Map<String, Object> data) {
         if (data == null) {
@@ -32,9 +47,13 @@ public final class WhatsappCode {
         }
         String code = Json.str(data, "code", "");
         String challenge = Json.str(data, "challenge", "");
-        String whatsapp = Json.str(data, "whatsapp", "");
+        String link = Json.str(data, "link", "");
+        if (link.isEmpty()) {
+            link = Json.str(data, "whatsapp", "");
+        }
+        String channel = CHANNEL_TELEGRAM.equals(Json.str(data, "channel", "")) ? CHANNEL_TELEGRAM : CHANNEL_WHATSAPP;
         String expiredAt = Json.str(data, "expired_at", "");
-        if (code.isEmpty() || challenge.isEmpty() || whatsapp.isEmpty() || expiredAt.isEmpty()) {
+        if (code.isEmpty() || challenge.isEmpty() || link.isEmpty() || expiredAt.isEmpty()) {
             return null;
         }
         long expires;
@@ -43,6 +62,6 @@ public final class WhatsappCode {
         } catch (RuntimeException e) {
             return null;
         }
-        return new WhatsappCode(code, challenge, whatsapp, expires);
+        return new WhatsappCode(code, challenge, channel, link, expires);
     }
 }
