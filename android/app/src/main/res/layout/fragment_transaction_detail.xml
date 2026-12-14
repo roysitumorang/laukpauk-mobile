@@ -524,7 +524,7 @@
             android:visibility="gone" />
 
         <ProgressBar
-            android:id="@+id/progress"
+            android:id="@+id/loading"
             android:layout_width="25dp"
             android:layout_height="25dp"
             android:layout_gravity="center" />
