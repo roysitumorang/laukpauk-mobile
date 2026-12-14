@@ -192,7 +192,9 @@ public final class WhatsappCodePanel {
             return;
         }
         if (!r.isSuccess() || r.data == null || r.data.state == CodeWait.State.WAITING) {
-            schedule(shown, otp, poll, listener, live ? STREAM_POLL_MILLIS : POLL_MILLIS);
+            // not past the code's expiry, which is told at once
+            long untilExpiry = Math.max(0, otp.expiresAtMillis - System.currentTimeMillis());
+            schedule(shown, otp, poll, listener, Math.min(live ? STREAM_POLL_MILLIS : POLL_MILLIS, untilExpiry));
             return;
         }
         hide();
