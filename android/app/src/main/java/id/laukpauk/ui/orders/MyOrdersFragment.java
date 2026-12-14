@@ -29,7 +29,9 @@ import java.util.List;
 
 import id.laukpauk.R;
 import id.laukpauk.data.Resource;
+import id.laukpauk.data.model.event.TransactionEvent;
 import id.laukpauk.data.model.orders.BuyerTransaction;
+import id.laukpauk.data.repository.EventRepository;
 import id.laukpauk.databinding.FragmentMyOrdersBinding;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
@@ -148,6 +150,18 @@ public class MyOrdersFragment extends Fragment {
         });
         binding.empty.emptyText.setText(R.string.orders_records_empty);
         binding.refresh.setOnRefreshListener(() -> viewModel.load());
+        // the buyer's event stream says when an order changes: the list reloads
+        AppContainer.from(requireContext()).eventRepository.listen(getViewLifecycleOwner(), new EventRepository.Listener() {
+            @Override
+            public void onTransaction(@NonNull TransactionEvent event) {
+                viewModel.load();
+            }
+
+            @Override
+            public void onReconnected() {
+                viewModel.load();
+            }
+        });
 
         setupTabs();
         setupFilter();
