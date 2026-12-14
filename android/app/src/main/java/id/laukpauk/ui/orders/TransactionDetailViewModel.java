@@ -60,6 +60,11 @@ public class TransactionDetailViewModel extends ViewModel {
         detail.addSource(detailSource, detail::setValue);
     }
 
+    /** Development builds: asks for the order's payment to be simulated (a test-mode payment gateway only). */
+    public void simulatePayment(BaseRepository.ResultCallback<Boolean> callback) {
+        repository.simulatePayment(transactionId, callback);
+    }
+
     /** "Pesanan Diterima": confirms the order arrived, with a complaint or none (empty). */
     public void orderReceived(String complaint, BaseRepository.ResultCallback<Boolean> callback) {
         repository.orderReceived(transactionId, complaint, callback);

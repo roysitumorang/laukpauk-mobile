@@ -73,6 +73,14 @@ public class TransactionRepository extends BaseRepository {
                 (BuyerTransactionResponses.One body) -> body != null && body.data != null, callback);
     }
 
+    /**
+     * Development builds: asks the backend to pay the unpaid order as if the buyer paid (a test-mode payment gateway
+     * only). SUCCESS(true) once asked; the order turns paid a little later. ERROR 422 with the backend's reason.
+     */
+    public void simulatePayment(String transactionId, ResultCallback<Boolean> callback) {
+        enqueue(api.simulatePayment(transactionId), (Void body) -> true, callback);
+    }
+
     /** The invoice page (HTML) of one of the buyer's transactions. */
     public void invoice(String transactionId, ResultCallback<String> callback) {
         enqueue(api.invoice(transactionId), body -> {

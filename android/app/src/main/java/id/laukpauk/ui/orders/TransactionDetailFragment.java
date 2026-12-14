@@ -24,6 +24,7 @@ import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.util.Currency;
+import id.laukpauk.util.Environment;
 import id.laukpauk.util.Json;
 
 /** DetailTransaksi.dart: one transaction ({@code GET buyer/transactions/:id}). Arg: idTransaksi. */
@@ -70,6 +71,7 @@ public class TransactionDetailFragment extends Fragment {
             NavHostFragment.findNavController(this).navigate(R.id.repeatOrderFragment, args);
         });
         binding.btnReceived.setOnClickListener(v -> OrderUi.confirmReceived(this, this::onReceived));
+        binding.btnSimulatePayment.setOnClickListener(v -> onSimulatePayment());
 
         viewModel.getDetail().observe(getViewLifecycleOwner(), this::onDetail);
         viewModel.getBankAccount().observe(getViewLifecycleOwner(), r -> {
@@ -223,6 +225,37 @@ public class TransactionDetailFragment extends Fragment {
             addRow(R.string.orders_revision_refund, Currency.formatRupiah(t.revisionRefund, 0), false);
         }
         PaymentPanel.bind(this, binding.paymentPanel, t);
+        // development builds only: an unpaid order at a payment gateway can be paid by simulation (the backend
+        // refuses unless the gateway is in test mode)
+        binding.btnSimulatePayment.setVisibility(Environment.isDevelopment() && t.status == BuyerTransaction.STATUS_PENDING
+                && t.paymentGateway != null && t.paymentAmount > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * Development builds: asks the backend to pay the order by simulation, then reloads it a few times, as it turns
+     * paid once the gateway's notification arrives (usually within seconds).
+     */
+    private void onSimulatePayment() {
+        binding.btnSimulatePayment.setEnabled(false);
+        viewModel.simulatePayment(result -> {
+            if (!isAdded() || binding == null) {
+                return;
+            }
+            binding.btnSimulatePayment.setEnabled(true);
+            if (!result.isSuccess()) {
+                Messages.snack(this, getString(R.string.orders_simulate_payment_failed, OrderUi.nz(result.message)));
+                return;
+            }
+            Messages.snack(this, getString(R.string.orders_simulate_payment_sent));
+            for (long delay : new long[] {2000, 5000, 10000}) {
+                binding.getRoot().postDelayed(() -> {
+                    // stopped once the screen went or the order is no longer unpaid (current is null while loading)
+                    if (isAdded() && binding != null && (current == null || current.status == BuyerTransaction.STATUS_PENDING)) {
+                        viewModel.load();
+                    }
+                }, delay);
+            }
+        });
     }
 
     private void onReceived(String complaint) {
