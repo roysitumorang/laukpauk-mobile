@@ -15,6 +15,7 @@ import java.util.TimeZone;
 import id.laukpauk.data.Paged;
 import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.orders.BuyerTransaction;
+import id.laukpauk.data.model.setting.BuyerSetting;
 import id.laukpauk.data.repository.BaseRepository;
 import id.laukpauk.data.repository.SettingRepository;
 import id.laukpauk.data.repository.TransactionRepository;
@@ -222,11 +223,12 @@ public class MyOrdersViewModel extends ViewModel {
         repository.orderReceived(transactionId, complaint, callback);
     }
 
-    /** The store's WhatsApp number as wa.me wants it ({@code whatsapp_phone_number}); null when there is none. */
-    public void contactWhatsapp(BaseRepository.ResultCallback<String> callback) {
-        settings.getBuyerSetting(r -> {
-            String digits = r.isSuccess() && r.data != null ? r.data.whatsappDigits() : "";
-            callback.onResult(Resource.success(digits.isEmpty() ? null : digits));
-        });
+    /**
+     * Where "Konfirmasi pembayaran" goes ({@link BuyerSetting#contact()}): the store's Telegram when codes go through
+     * Telegram and it has a Telegram number, otherwise its WhatsApp; null when there is neither.
+     */
+    public void confirmationContact(BaseRepository.ResultCallback<BuyerSetting.Contact> callback) {
+        settings.getBuyerSetting(r ->
+                callback.onResult(Resource.success(r.isSuccess() && r.data != null ? r.data.contact() : null)));
     }
 }

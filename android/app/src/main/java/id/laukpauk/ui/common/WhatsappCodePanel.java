@@ -1,15 +1,22 @@
 package id.laukpauk.ui.common;
 
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -26,7 +33,10 @@ import id.laukpauk.databinding.ViewWhatsappCodeBinding;
  * Shows a code for the user to send from the account's WhatsApp or Telegram, as the code's channel says
  * ({@code view_whatsapp_code}), and polls every {@link #POLL_MILLIS} until it came, expired or the screen went.
  * "Kirim lewat WhatsApp" opens WhatsApp with the message already written; "Kirim lewat Telegram" opens the store's
- * bot started with the code. A poll that fails to connect is simply asked again.
+ * bot started with the code; that copies the code too, to paste when Telegram drops it from the link. A poll that
+ * fails to connect is simply asked again. The code usually comes while the user is still in WhatsApp or Telegram,
+ * where the screen can't navigate (Navigation ignores it once the state is saved): what became of it is told once
+ * the screen is visible again.
  */
 public final class WhatsappCodePanel {
 
@@ -79,6 +89,14 @@ public final class WhatsappCodePanel {
         binding.whatsappCodeStatus.setText(fragment.getString(R.string.whatsapp_code_waiting, app,
                 new SimpleDateFormat("HH:mm", new Locale("id", "ID")).format(new Date(otp.expiresAtMillis))));
         binding.whatsappCodeSend.setOnClickListener(v -> {
+            if (otp.isTelegram()) {
+                ClipboardManager clipboard = (ClipboardManager) fragment.requireContext()
+                        .getSystemService(Context.CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(ClipData.newPlainText(app, otp.code));
+                    Toast.makeText(fragment.requireContext(), R.string.whatsapp_code_copied, Toast.LENGTH_LONG).show();
+                }
+            }
             try {
                 fragment.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(otp.link)));
             } catch (ActivityNotFoundException e) {
@@ -107,7 +125,7 @@ public final class WhatsappCodePanel {
             }
             if (System.currentTimeMillis() >= otp.expiresAtMillis) {
                 hide();
-                listener.onExpired();
+                whenVisible(listener::onExpired);
                 return;
             }
             poll.poll(r -> answer(shown, otp, poll, listener, r));
@@ -123,15 +141,47 @@ public final class WhatsappCodePanel {
             return;
         }
         hide();
-        switch (r.data.state) {
-            case DONE:
-                listener.onDone(r.data.value);
-                break;
-            case EXPIRED:
-                listener.onExpired();
-                break;
-            default:
-                listener.onRefused(r.data.message);
+        CodeWait<T> result = r.data;
+        whenVisible(() -> {
+            switch (result.state) {
+                case DONE:
+                    listener.onDone(result.value);
+                    break;
+                case EXPIRED:
+                    listener.onExpired();
+                    break;
+                default:
+                    listener.onRefused(result.message);
+            }
+        });
+    }
+
+    /**
+     * Runs action now when the screen is started, otherwise once it starts again (the user back from WhatsApp or
+     * Telegram); dropped when the screen goes first.
+     */
+    private void whenVisible(Runnable action) {
+        if (!fragment.isAdded() || fragment.getView() == null) {
+            return;
         }
+        Lifecycle lifecycle = fragment.getViewLifecycleOwner().getLifecycle();
+        if (lifecycle.getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
+            action.run();
+            return;
+        }
+        lifecycle.addObserver(new DefaultLifecycleObserver() {
+            @Override
+            public void onStart(@NonNull LifecycleOwner owner) {
+                lifecycle.removeObserver(this);
+                if (fragment.isAdded()) {
+                    action.run();
+                }
+            }
+
+            @Override
+            public void onDestroy(@NonNull LifecycleOwner owner) {
+                lifecycle.removeObserver(this);
+            }
+        });
     }
 }
