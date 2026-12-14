@@ -8,6 +8,7 @@ import android.os.Looper;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 
 import java.text.SimpleDateFormat;
@@ -22,9 +23,10 @@ import id.laukpauk.data.repository.BaseRepository.ResultCallback;
 import id.laukpauk.databinding.ViewWhatsappCodeBinding;
 
 /**
- * Shows a code for the user to send from the account's WhatsApp ({@code view_whatsapp_code}) and polls every
- * {@link #POLL_MILLIS} until it came, expired or the screen went. "Kirim lewat WhatsApp" opens WhatsApp with the
- * message already written. A poll that fails to connect is simply asked again.
+ * Shows a code for the user to send from the account's WhatsApp or Telegram, as the code's channel says
+ * ({@code view_whatsapp_code}), and polls every {@link #POLL_MILLIS} until it came, expired or the screen went.
+ * "Kirim lewat WhatsApp" opens WhatsApp with the message already written; "Kirim lewat Telegram" opens the store's
+ * bot started with the code. A poll that fails to connect is simply asked again.
  */
 public final class WhatsappCodePanel {
 
@@ -51,10 +53,18 @@ public final class WhatsappCodePanel {
     private final Handler handler = new Handler(Looper.getMainLooper());
     /** bumped by every show and hide, so a poll answering for an older code is ignored */
     private int generation;
+    /** the text above the code, with the app's name as %1$s */
+    @StringRes
+    private int note = R.string.whatsapp_code_note;
 
     public WhatsappCodePanel(@NonNull Fragment fragment, @NonNull ViewWhatsappCodeBinding binding) {
         this.fragment = fragment;
         this.binding = binding;
+    }
+
+    /** Replaces the text above the code; note takes the app's name as %1$s. */
+    public void setNote(@StringRes int note) {
+        this.note = note;
     }
 
     /** Shows otp and polls until it came (onDone), expired (onExpired) or was refused (onRefused). */
@@ -62,14 +72,17 @@ public final class WhatsappCodePanel {
         int shown = ++generation;
         handler.removeCallbacksAndMessages(null);
         String digits = otp.code.length() == 6 ? otp.code.substring(0, 3) + " " + otp.code.substring(3) : otp.code;
+        String app = fragment.getString(otp.isTelegram() ? R.string.messaging_app_telegram : R.string.messaging_app_whatsapp);
+        binding.whatsappCodeNote.setText(fragment.getString(note, app));
         binding.whatsappCodeDigits.setText(digits);
-        binding.whatsappCodeStatus.setText(fragment.getString(R.string.whatsapp_code_waiting,
+        binding.whatsappCodeSend.setText(fragment.getString(R.string.whatsapp_code_send, app));
+        binding.whatsappCodeStatus.setText(fragment.getString(R.string.whatsapp_code_waiting, app,
                 new SimpleDateFormat("HH:mm", new Locale("id", "ID")).format(new Date(otp.expiresAtMillis))));
         binding.whatsappCodeSend.setOnClickListener(v -> {
             try {
-                fragment.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(otp.whatsapp)));
+                fragment.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(otp.link)));
             } catch (ActivityNotFoundException e) {
-                Messages.snack(fragment, fragment.getString(R.string.whatsapp_code_no_app));
+                Messages.snack(fragment, fragment.getString(R.string.whatsapp_code_no_app, app));
             }
         });
         binding.whatsappCodeRoot.setVisibility(View.VISIBLE);

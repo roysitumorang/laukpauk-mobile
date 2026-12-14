@@ -13,6 +13,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import id.laukpauk.R;
+import id.laukpauk.data.model.setting.BuyerSetting;
 import id.laukpauk.databinding.FragmentContactUsBinding;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
@@ -42,15 +43,17 @@ public class ContactUsFragment extends Fragment {
                 ViewModelFactory.of(() -> new ContactUsViewModel(c.settingRepository)))
                 .get(ContactUsViewModel.class);
 
-        viewModel.getWhatsapp().observe(getViewLifecycleOwner(), digits -> {
-            binding.progress.setVisibility(digits == null ? View.VISIBLE : View.GONE);
-            boolean ok = digits != null && !digits.isEmpty();
-            binding.contact.setVisibility(ok ? View.VISIBLE : View.GONE);
-            binding.failed.setVisibility(digits != null && !ok ? View.VISIBLE : View.GONE);
-            if (!ok) {
+        viewModel.getLoaded().observe(getViewLifecycleOwner(), loaded -> {
+            BuyerSetting.Contact contact = viewModel.getContact();
+            binding.progress.setVisibility(loaded ? View.GONE : View.VISIBLE);
+            binding.contact.setVisibility(contact != null ? View.VISIBLE : View.GONE);
+            binding.failed.setVisibility(loaded && contact == null ? View.VISIBLE : View.GONE);
+            if (contact == null) {
                 return;
             }
-            String url = "https://wa.me/" + digits;
+            String url = contact.url;
+            binding.chatWhatsapp.setText(getString(R.string.account_contact_chat,
+                    getString(contact.telegram ? R.string.messaging_app_telegram : R.string.messaging_app_whatsapp)));
             binding.chatWhatsapp.setOnClickListener(v -> {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
