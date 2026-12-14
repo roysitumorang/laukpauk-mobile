@@ -18,11 +18,16 @@ import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
 import id.laukpauk.R;
+import id.laukpauk.data.remote.EventStream;
+import id.laukpauk.di.AppContainer;
 import id.laukpauk.data.Resource;
 import id.laukpauk.data.repository.CodeWait;
 import id.laukpauk.data.repository.WhatsappCode;
@@ -32,6 +37,8 @@ import id.laukpauk.databinding.ViewWhatsappCodeBinding;
 /**
  * Shows a code for the user to send from the account's WhatsApp or Telegram, as the code's channel says
  * ({@code view_whatsapp_code}), and polls every {@link #POLL_MILLIS} until it came, expired or the screen went.
+ * The code's event stream ({@code GET /v1/events/codes/:challenge}) says at once when it came, which polls right
+ * away; while the stream is open the polls are only every {@link #STREAM_POLL_MILLIS}, in case an event is lost.
  * "Kirim lewat WhatsApp" opens WhatsApp with the message already written; "Kirim lewat Telegram" opens the store's
  * bot started with the code; that copies the code too, to paste when Telegram drops it from the link. A poll that
  * fails to connect is simply asked again. The code usually comes while the user is still in WhatsApp or Telegram,
@@ -41,6 +48,7 @@ import id.laukpauk.databinding.ViewWhatsappCodeBinding;
 public final class WhatsappCodePanel {
 
     private static final long POLL_MILLIS = 2000;
+    private static final long STREAM_POLL_MILLIS = 15000;
 
     /** Asks the backend once where the code stands. */
     public interface Poll<T> {
@@ -66,6 +74,9 @@ public final class WhatsappCodePanel {
     /** the text above the code, with the app's name as %1$s */
     @StringRes
     private int note = R.string.whatsapp_code_note;
+    /** the shown code's event stream, while it is open */
+    private EventStream events;
+    private boolean live;
 
     public WhatsappCodePanel(@NonNull Fragment fragment, @NonNull ViewWhatsappCodeBinding binding) {
         this.fragment = fragment;
@@ -104,6 +115,7 @@ public final class WhatsappCodePanel {
             }
         });
         binding.whatsappCodeRoot.setVisibility(View.VISIBLE);
+        listen(shown, otp, poll, listener);
         schedule(shown, otp, poll, listener, POLL_MILLIS);
     }
 
@@ -111,7 +123,50 @@ public final class WhatsappCodePanel {
     public void hide() {
         generation++;
         handler.removeCallbacksAndMessages(null);
+        closeEvents();
         binding.whatsappCodeRoot.setVisibility(View.GONE);
+    }
+
+    /** Opens the code's event stream: a state other than "waiting" polls at once. */
+    private <T> void listen(int shown, WhatsappCode otp, Poll<T> poll, Listener<T> listener) {
+        closeEvents();
+        events = EventStream.open(AppContainer.from(fragment.requireContext()).apiClient.okHttp(),
+                "/v1/events/codes/" + Uri.encode(otp.challenge), new EventStream.Listener() {
+                    @Override
+                    public void onEvent(@NonNull String name, @NonNull String data) {
+                        if (shown != generation || !"code".equals(name)) {
+                            return;
+                        }
+                        live = true;
+                        String state;
+                        try {
+                            state = new JSONObject(data).optString("state", "waiting");
+                        } catch (JSONException e) {
+                            state = "waiting";
+                        }
+                        if ("waiting".equals(state)) {
+                            return;
+                        }
+                        closeEvents();
+                        handler.removeCallbacksAndMessages(null);
+                        schedule(shown, otp, poll, listener, 0);
+                    }
+
+                    @Override
+                    public void onLive(boolean open) {
+                        if (shown == generation) {
+                            live = open;
+                        }
+                    }
+                });
+    }
+
+    private void closeEvents() {
+        if (events != null) {
+            events.close();
+            events = null;
+        }
+        live = false;
     }
 
     public boolean isShown() {
@@ -137,7 +192,7 @@ public final class WhatsappCodePanel {
             return;
         }
         if (!r.isSuccess() || r.data == null || r.data.state == CodeWait.State.WAITING) {
-            schedule(shown, otp, poll, listener, POLL_MILLIS);
+            schedule(shown, otp, poll, listener, live ? STREAM_POLL_MILLIS : POLL_MILLIS);
             return;
         }
         hide();

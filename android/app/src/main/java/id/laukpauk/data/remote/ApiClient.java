@@ -68,9 +68,12 @@ public final class ApiClient {
                         return chain.proceed(request);
                     }
                     Request.Builder builder = request.newBuilder()
-                            .header(HEADER_ACCEPT, JSON)
                             .header(HEADER_VERSION_CODE, versionCode)
                             .header(HEADER_REQUEST_ID, UUID.randomUUID().toString());
+                    // JSON, unless the request asks for something else (an event stream)
+                    if (request.header(HEADER_ACCEPT) == null) {
+                        builder.header(HEADER_ACCEPT, JSON);
+                    }
                     final boolean ownAuthorization = request.header(HEADER_AUTHORIZATION) != null;
                     String token = session.getAuthToken();
                     String sent = "";
