@@ -19,6 +19,8 @@ import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.orders.BuyerTransaction;
 import id.laukpauk.databinding.FragmentTransactionDetailBinding;
 import id.laukpauk.databinding.ItemOrdersBreakdownRowBinding;
+import id.laukpauk.data.model.event.TransactionEvent;
+import id.laukpauk.data.repository.EventRepository;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.AppBars;
@@ -59,6 +61,20 @@ public class TransactionDetailFragment extends Fragment {
 
         binding.empty.emptyText.setText(R.string.orders_detail_not_found);
         binding.refresh.setOnRefreshListener(() -> viewModel.load());
+        // the buyer's event stream says when this order changes (paid, processed, shipped, ...)
+        c.eventRepository.listen(getViewLifecycleOwner(), new EventRepository.Listener() {
+            @Override
+            public void onTransaction(@NonNull TransactionEvent event) {
+                if (transactionId.equals(event.id)) {
+                    viewModel.load();
+                }
+            }
+
+            @Override
+            public void onReconnected() {
+                viewModel.load();
+            }
+        });
         binding.viewInvoice.setOnClickListener(v -> {
             Bundle args = new Bundle();
             args.putString("idTransaksi", transactionId);
@@ -232,8 +248,8 @@ public class TransactionDetailFragment extends Fragment {
     }
 
     /**
-     * Development builds: asks the backend to pay the order by simulation, then reloads it a few times, as it turns
-     * paid once the gateway's notification arrives (usually within seconds).
+     * Development builds: asks the backend to pay the order by simulation. It turns paid once the gateway's
+     * notification arrives (usually within seconds), which the buyer's event stream tells, reloading the order.
      */
     private void onSimulatePayment() {
         binding.btnSimulatePayment.setEnabled(false);
@@ -247,14 +263,6 @@ public class TransactionDetailFragment extends Fragment {
                 return;
             }
             Messages.snack(this, getString(R.string.orders_simulate_payment_sent));
-            for (long delay : new long[] {2000, 5000, 10000}) {
-                binding.getRoot().postDelayed(() -> {
-                    // stopped once the screen went or the order is no longer unpaid (current is null while loading)
-                    if (isAdded() && binding != null && (current == null || current.status == BuyerTransaction.STATUS_PENDING)) {
-                        viewModel.load();
-                    }
-                }, delay);
-            }
         });
     }
 
