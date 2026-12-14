@@ -9,6 +9,7 @@ import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
+import retrofit2.http.POST;
 import retrofit2.http.PUT;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
@@ -45,4 +46,11 @@ public interface TransactionApi {
      */
     @PUT("buyer/transactions/{id}/receive")
     Call<BuyerTransactionResponses.One> receive(@Path("id") String id, @Body Map<String, Object> body);
+
+    /**
+     * Development builds: pays an unpaid order as if the buyer paid, with a payment gateway in test mode only (202;
+     * the order turns paid once the gateway's notification arrives, usually within seconds).
+     */
+    @POST("buyer/transactions/{id}/simulate_payment")
+    Call<Void> simulatePayment(@Path("id") String id);
 }

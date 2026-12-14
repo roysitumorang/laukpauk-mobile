@@ -12,4 +12,9 @@ public final class Environment {
     public static boolean isProduction() {
         return "production".equals(environment);
     }
+
+    /** A development build: shows developer tools such as the payment simulation. */
+    public static boolean isDevelopment() {
+        return "development".equals(environment);
+    }
 }

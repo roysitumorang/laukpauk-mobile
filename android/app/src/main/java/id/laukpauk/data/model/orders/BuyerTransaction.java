@@ -86,6 +86,9 @@ public class BuyerTransaction {
     /** The gateway's steps to pay; null when it gives none. */
     @Json(name = "payment_instructions")
     @Nullable public PaymentInstructions paymentInstructions;
+    /** The payment gateway: 0 Xendit, 1 Kasera Pay, 2 DOKU; null without a gateway payment. */
+    @Json(name = "payment_gateway")
+    @Nullable public Integer paymentGateway;
     /** 0 pending, 1 paid, 2 failed, 3 expired, 4 cancelled; null without a gateway payment. */
     @Json(name = "payment_status")
     @Nullable public Integer paymentStatus;

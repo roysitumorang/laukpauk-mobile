@@ -512,6 +512,21 @@
                                 android:layout_height="wrap_content"
                                 android:orientation="vertical"
                                 android:visibility="gone" />
+
+                            <!-- development builds only (ENVIRONMENT=development): pay a test-mode order -->
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnSimulatePayment"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:text="@string/orders_simulate_payment"
+                                android:textAllCaps="false"
+                                android:textColor="@color/text_danger"
+                                android:visibility="gone"
+                                app:icon="@drawable/ic_bug_report"
+                                app:iconTint="@color/text_danger"
+                                app:strokeColor="@color/text_danger" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
