@@ -44,7 +44,7 @@ public class PromoFragment extends Fragment {
                 .get(PromoViewModel.class);
 
         binding.header.bind(this);
-        Images.asset(binding.emptyImage, "tidak-ada-promo.png");
+        Images.asset(binding.emptyImage, "no-promo.png");
 
         adapter = new PromoAdapter(new PromoAdapter.Listener() {
             @Override

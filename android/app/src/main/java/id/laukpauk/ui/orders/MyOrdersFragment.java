@@ -67,7 +67,7 @@ public class MyOrdersFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer c = AppContainer.from(requireContext());
-        int initialTab = requireArguments().getInt("statusTransaksi", 0);
+        int initialTab = requireArguments().getInt("transactionStatus", 0);
         if (initialTab < 0 || initialTab >= TAB_LABELS.length) {
             initialTab = 0;
         }
@@ -87,14 +87,14 @@ public class MyOrdersFragment extends Fragment {
             @Override
             public void onOpen(BuyerTransaction t) {
                 Bundle args = new Bundle();
-                args.putString("idTransaksi", t.id);
+                args.putString("transactionId", t.id);
                 nav.navigate(R.id.transactionDetailFragment, args);
             }
 
             @Override
             public void onOrderAgain(BuyerTransaction t) {
                 Bundle args = new Bundle();
-                args.putString("idTransaksi", t.id);
+                args.putString("transactionId", t.id);
                 nav.navigate(R.id.repeatOrderFragment, args);
             }
 

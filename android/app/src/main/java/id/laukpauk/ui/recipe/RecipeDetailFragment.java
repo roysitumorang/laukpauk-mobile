@@ -24,7 +24,7 @@ import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.util.Currency;
 
-/** The recipe detail ({@code GET buyer/recipes/:id}): photo, description, guides and ingredients. Argument: idResep. */
+/** The recipe detail ({@code GET buyer/recipes/:id}): photo, description, guides and ingredients. Argument: recipeId. */
 public class RecipeDetailFragment extends Fragment {
 
     private FragmentRecipeDetailBinding binding;
@@ -42,7 +42,7 @@ public class RecipeDetailFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         container = AppContainer.from(requireContext());
-        String recipeId = requireArguments().getString("idResep", "");
+        String recipeId = requireArguments().getString("recipeId", "");
         viewModel = new ViewModelProvider(this,
                 ViewModelFactory.of(() -> new RecipeDetailViewModel(container.recipeRepository, recipeId)))
                 .get(RecipeDetailViewModel.class);

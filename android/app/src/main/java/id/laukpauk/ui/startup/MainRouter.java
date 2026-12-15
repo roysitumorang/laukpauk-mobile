@@ -10,32 +10,30 @@ import androidx.navigation.NavDestination;
 import androidx.navigation.NavOptions;
 
 
-import java.util.Locale;
 import java.util.Map;
 
 import id.laukpauk.MainActivity;
 import id.laukpauk.R;
 import id.laukpauk.ui.checkout.OrderSuccessFragment;
+import id.laukpauk.ui.promo.DetailPromoItemFragment;
 import id.laukpauk.util.Json;
 
 /**
- * Legacy ui/Routing (named routes of push notifications and deep links) on top of the navigation graph.
+ * Named routes (banner sections, deep links) and notification links on top of the navigation graph.
  *
- * {@link #handle} understands deep links (https://lp.me/&lt;route&gt;?params, lp2021.page.link) and the intent
- * push notifications open (see push/PushNotifications).
+ * {@link #handle} understands the {@code link} of the backend's notifications (see push/PushNotifications) and deep
+ * links (https://lp.me/&lt;route&gt;?id=...).
  */
 public final class MainRouter {
     private MainRouter() {}
 
-    /** Notification tap extras (see {@link AppStartup}). */
-    // The push payload's data keys, used as-is as intent extras: the system puts them there when a
-    // background notification is tapped, and push/PushNotifications does the same for the ones it shows.
-    public static final String EXTRA_NOTIFICATION = "notifikasi";
-    public static final String EXTRA_ROUTE_NAME = "routeName";
-    public static final String EXTRA_ROUTE_PARAMS = "routeParams";
-    public static final String EXTRA_NOTIFICATION_ID = "idNotifikasi";
     /** The backend's app-neutral link of a notification: a resource path such as {@code /transactions/<id>}. */
     public static final String EXTRA_LINK = "link";
+    /** The argument of a route: the ID of what it opens. */
+    public static final String ARG_ID = "id";
+    /** The wallet route's tab: {@link #WALLET_TYPE_DISCOUNT} opens the transaction discounts. */
+    public static final String ARG_WALLET_TYPE = "type";
+    public static final String WALLET_TYPE_DISCOUNT = "discount";
 
     /** The transaction ID of a {@code /transactions/<id>} link; null for any other link. */
     @Nullable
@@ -48,8 +46,8 @@ public final class MainRouter {
     }
 
     /**
-     * Deep links (VIEW intents) and notification taps that opened MainActivity, a {@code link} first (the backend's
-     * notifications), then the legacy {@code notifikasi}/{@code routeName} keys. Each intent is handled once.
+     * Deep links (VIEW intents) and notification taps that opened MainActivity: a notification's {@code link} first,
+     * then a deep link's path and query. Each intent is handled once.
      */
     public static void handle(MainActivity activity, NavController nav, Intent intent) {
         if (activity == null || nav == null || intent == null) {
@@ -58,31 +56,12 @@ public final class MainRouter {
         String link = intent.getStringExtra(EXTRA_LINK);
         if (link != null) {
             intent.removeExtra(EXTRA_LINK);
-            intent.removeExtra(EXTRA_NOTIFICATION);
             String transactionId = transactionIdOf(link);
             if (transactionId != null) {
                 leaveSplash(nav);
                 Bundle b = new Bundle();
-                b.putString("idTransaksi", transactionId);
+                b.putString("transactionId", transactionId);
                 nav.navigate(R.id.transactionDetailFragment, b);
-            }
-            return;
-        }
-        String notification = intent.getStringExtra(EXTRA_NOTIFICATION);
-        if (notification != null) {
-            String type = notification.toLowerCase(Locale.ROOT);
-            String routeName = intent.getStringExtra(EXTRA_ROUTE_NAME);
-            String routeParams = intent.getStringExtra(EXTRA_ROUTE_PARAMS);
-            String notificationId = intent.getStringExtra(EXTRA_NOTIFICATION_ID);
-            intent.removeExtra(EXTRA_NOTIFICATION);
-            if (type.equals("khususuntukkamu")) {
-                leaveSplash(nav);
-                route(nav, routeName, routeParams);
-            } else if (type.equals("update") && notificationId != null) {
-                leaveSplash(nav);
-                Bundle args = new Bundle();
-                args.putString("idNotifikasi", notificationId);
-                nav.navigate(R.id.globalNotificationDetailFragment, args);
             }
             return;
         }
@@ -106,71 +85,77 @@ public final class MainRouter {
         }
     }
 
-    /** Navigates to a named Dart route ("/orderan", "/produk", ...) with JSON-text, Map or null arguments. */
+    /**
+     * Navigates to a named route with JSON-text, Map or null arguments ({@link #ARG_ID}: the ID of what it opens):
+     * the backend's link names ({@code /products}, {@code /recipes}, {@code /promotions}, {@code /vouchers}) and
+     * {@code /transactions}, {@code /order_success}, {@code /wallet}, {@code /points}.
+     */
     public static void route(NavController nav, String routeName, Object arguments) {
         if (nav == null) {
             return;
         }
         Map<String, Object> a = toObject(arguments);
-        boolean hasArguments = arguments != null;
+        String id = Json.strOrNull(a, ARG_ID);
         String name = routeName == null ? "" : routeName;
         Bundle b = new Bundle();
 
         switch (name) {
-            case "/dompet":
-                putIfPresent(b, "jenisDompet", Json.strOrNull(a, "jenisDompet"));
+            case "/wallet":
+                putIfPresent(b, "walletType", Json.strOrNull(a, ARG_WALLET_TYPE));
                 nav.navigate(R.id.walletHistoryFragment, b);
                 break;
 
-            case "/orderan":
-                b.putString("idTransaksi", Json.str(a, "idTransaksi"));
-                nav.navigate(R.id.transactionDetailFragment, b);
+            case "/transactions":
+                if (id != null) {
+                    b.putString("transactionId", id);
+                    nav.navigate(R.id.transactionDetailFragment, b);
+                } else {
+                    nav.navigate(R.id.myOrdersFragment);
+                }
                 break;
 
-            case "/voucher":
-                if (hasArguments && !isEmptyArgument(arguments)) {
-                    b.putString("idVoucher", Json.str(a, "voucher"));
+            case "/vouchers":
+                if (id != null) {
+                    b.putString("voucherId", id);
                     nav.navigate(R.id.detailVoucherFragment, b);
                 } else {
                     nav.navigate(R.id.voucherFragment);
                 }
                 break;
 
-            case "/produk":
-                // legacy: no arguments -> an empty page
-                if (hasArguments) {
-                    b.putString("idProduk", Json.str(a, "produk"));
+            case "/products":
+                if (id != null) {
+                    b.putString("productId", id);
                     nav.navigate(R.id.productDetailFragment, b);
                 }
                 break;
 
-            case "/poin":
+            case "/points":
                 nav.navigate(R.id.pointsHistoryFragment);
                 break;
 
-            case "/promo": {
-                // a product promotion: 'promo' from a banner (its first item)
-                String promotionId = Json.strOrNull(a, "promo");
-                b.putString(id.laukpauk.ui.promo.DetailPromoItemFragment.ARG_PROMOTION_ID, promotionId == null ? "" : promotionId);
+            case "/promotions":
+                b.putString(DetailPromoItemFragment.ARG_PROMOTION_ID, id == null ? "" : id);
                 nav.navigate(R.id.detailPromoItemFragment, b);
                 break;
-            }
 
-            case "/resep":
-                b.putString("idResep", Json.str(a, "resep"));
-                nav.navigate(R.id.recipeDetailFragment, b);
+            case "/recipes":
+                if (id != null) {
+                    b.putString("recipeId", id);
+                    nav.navigate(R.id.recipeDetailFragment, b);
+                }
                 break;
 
-            case "/buatOrderBerhasil": {
+            case "/order_success": {
                 // only the transaction id is known here
-                b.putString(OrderSuccessFragment.ARG_TRANSACTION, Json.toJson(Json.of("id", Json.str(a, "idTransaksi"))));
+                b.putString(OrderSuccessFragment.ARG_TRANSACTION, Json.toJson(Json.of("id", id == null ? "" : id)));
                 b.putBoolean("removeTransactionSession", true);
                 nav.navigate(R.id.orderSuccessFragment, b);
                 break;
             }
 
             default:
-                // "/" and unknown names opened the splash screen: i.e. the app's start
+                // "/" and unknown names: the app's start
                 goHome(nav);
                 break;
         }
@@ -201,10 +186,6 @@ public final class MainRouter {
         if (value != null) {
             b.putString(key, value);
         }
-    }
-
-    private static boolean isEmptyArgument(Object arguments) {
-        return arguments instanceof String && ((String) arguments).length() < 1;
     }
 
     /** Normalizes the supported argument kinds to a Map<String, Object> (never null). */

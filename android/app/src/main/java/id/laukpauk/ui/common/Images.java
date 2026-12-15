@@ -16,7 +16,7 @@ import id.laukpauk.R;
 public final class Images {
     private Images() {}
 
-    /** A bundled image, e.g. {@code Images.asset(iv, "notifikasi/orderan.png")}. */
+    /** A bundled image, e.g. {@code Images.asset(iv, "notifications/order.png")}. */
     public static void asset(ImageView view, String pathInAssetsImg) {
         Glide.with(view).load("file:///android_asset/img/" + pathInAssetsImg).into(view);
     }

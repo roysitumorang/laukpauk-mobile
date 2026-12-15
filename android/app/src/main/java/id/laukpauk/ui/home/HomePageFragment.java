@@ -48,7 +48,7 @@ public class HomePageFragment extends Fragment {
                 ViewModelFactory.of(() -> new HomeViewModel(c.homeRepository))).get(HomeViewModel.class);
         productViewModel = new ViewModelProvider(this, ViewModelFactory.of(
                 () -> new ProductSectionViewModel(c.homeRepository, c.deliveryRepository)))
-                .get("produk", ProductSectionViewModel.class);
+                .get("products", ProductSectionViewModel.class);
         historyViewModel = new ViewModelProvider(this,
                 ViewModelFactory.of(() -> new HistoryViewModel(c.homeRepository))).get(HistoryViewModel.class);
 
@@ -109,10 +109,10 @@ public class HomePageFragment extends Fragment {
     }
 
     private void setupWallet() {
-        Images.asset(binding.wallet.walletIcon, "icons/pembeli/dompet.png");
-        Images.asset(binding.wallet.voucherIcon, "icons/pembeli/voucher.png");
-        Images.asset(binding.wallet.pointsIcon, "poin.png");
-        Images.asset(binding.wallet.referralIcon, "referal.png");
+        Images.asset(binding.wallet.walletIcon, "icons/buyer/wallet.png");
+        Images.asset(binding.wallet.voucherIcon, "icons/buyer/voucher.png");
+        Images.asset(binding.wallet.pointsIcon, "points.png");
+        Images.asset(binding.wallet.referralIcon, "referral.png");
         binding.wallet.wallet.setOnClickListener(v -> go(R.id.walletHistoryFragment));
         binding.wallet.voucher.setOnClickListener(v -> go(R.id.voucherFragment));
         binding.wallet.points.setOnClickListener(v -> go(R.id.pointsHistoryFragment));

@@ -2,13 +2,11 @@ package id.laukpauk.ui.orders;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
-import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.orders.BuyerTransaction;
 import id.laukpauk.data.repository.BaseRepository;
-import id.laukpauk.data.repository.SettingRepository;
 import id.laukpauk.data.repository.TransactionRepository;
 
 /**
@@ -18,38 +16,18 @@ import id.laukpauk.data.repository.TransactionRepository;
 public class TransactionDetailViewModel extends ViewModel {
 
     private final TransactionRepository repository;
-    private final SettingRepository settings;
     private final String transactionId;
 
     private final MediatorLiveData<Resource<BuyerTransaction>> detail = new MediatorLiveData<>();
     private LiveData<Resource<BuyerTransaction>> detailSource;
-    /** {bankAccountNumber, bankAccountOwner}; null until the settings answered. */
-    private final MutableLiveData<String[]> bankAccount = new MutableLiveData<>();
-
-    public TransactionDetailViewModel(TransactionRepository repository, SettingRepository settings,
-                                      String transactionId) {
+    public TransactionDetailViewModel(TransactionRepository repository, String transactionId) {
         this.repository = repository;
-        this.settings = settings;
         this.transactionId = transactionId;
-        loadBankAccount();
         load();
     }
 
     public LiveData<Resource<BuyerTransaction>> getDetail() {
         return detail;
-    }
-
-    public LiveData<String[]> getBankAccount() {
-        return bankAccount;
-    }
-
-    private void loadBankAccount() {
-        // bank_account_number and bank_account_holder of GET buyer/setting
-        settings.getBuyerSetting(r -> {
-            String number = r.isSuccess() && r.data != null ? r.data.bankAccountNumber : null;
-            String holder = r.isSuccess() && r.data != null ? r.data.bankAccountHolder : null;
-            bankAccount.setValue(new String[]{number, holder});
-        });
     }
 
     public void load() {

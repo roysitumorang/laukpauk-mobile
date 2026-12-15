@@ -113,13 +113,13 @@ public class AuthRepository extends BaseRepository {
                 "password", base64(password), "referral_code", referral)), body -> {
             // The backend wraps the user in "data"; a bare user object is accepted too.
             Map<String, Object> user = Json.isObject(Json.get(body, "data")) ? Json.object(body, "data") : body;
-            String idUser = Json.str(user, "id", "");
-            if (idUser.isEmpty()) {
+            String userId = Json.str(user, "id", "");
+            if (userId.isEmpty()) {
                 return new RegisterResult(false, true, "");
             }
             prefs.setBool("otpHasSent", true);
             prefs.setBool("otpHasConfirmed", false);
-            prefs.setString("idUser", idUser);
+            session.setCurrentUserID(userId);
             return new RegisterResult(true, false, "");
         }, result -> {
             boolean rejected = result.isError() && result.code >= 400 && result.code < 500;

@@ -87,12 +87,12 @@ public class UserAndDashboardFragment extends Fragment {
 
     private void bindStaticViews() {
         Images.asset(binding.notFoundImage, "empty.png");
-        Images.asset(binding.walletBalanceIcon, "icons/pembeli/dompet.png");
-        Images.asset(binding.walletVoucherIcon, "icons/pembeli/voucher.png");
-        Images.asset(binding.walletPointsIcon, "poin.png");
-        Images.asset(binding.walletReferralIcon, "referal.png");
-        Images.asset(binding.todayTrxIcon, "icons/pembeli/belanjaan-hari-ini.png");
-        Images.asset(binding.trxHistoryIcon, "icons/pembeli/histori-belanja.png");
+        Images.asset(binding.walletBalanceIcon, "icons/buyer/wallet.png");
+        Images.asset(binding.walletVoucherIcon, "icons/buyer/voucher.png");
+        Images.asset(binding.walletPointsIcon, "points.png");
+        Images.asset(binding.walletReferralIcon, "referral.png");
+        Images.asset(binding.todayTrxIcon, "icons/buyer/todays-shopping.png");
+        Images.asset(binding.trxHistoryIcon, "icons/buyer/shopping-history.png");
         Images.asset(binding.trxAccountIcon, "user-icon.png");
 
         NavController nav = NavHostFragment.findNavController(this);
@@ -104,7 +104,7 @@ public class UserAndDashboardFragment extends Fragment {
         binding.todayTrx.setOnClickListener(v -> nav.navigate(R.id.myOrdersFragment));
         binding.trxHistory.setOnClickListener(v -> {
             Bundle args = new Bundle();
-            args.putInt("statusTransaksi", 4); // "Diproses"
+            args.putInt("transactionStatus", 4); // "Diproses"
             nav.navigate(R.id.myOrdersFragment, args);
         });
         binding.trxAccount.setOnClickListener(v -> nav.navigate(R.id.myProfileFragment));

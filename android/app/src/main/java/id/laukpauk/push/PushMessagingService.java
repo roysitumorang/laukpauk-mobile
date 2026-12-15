@@ -53,9 +53,9 @@ public class PushMessagingService extends FirebaseMessagingService {
             return;
         }
         RemoteMessage.Notification n = message.getNotification();
-        String title = n != null && n.getTitle() != null ? n.getTitle() : first(data, "title", "judul");
-        String body = n != null && n.getBody() != null ? n.getBody() : first(data, "body", "pesan", "isi");
-        String imageUrl = n != null && n.getImageUrl() != null ? n.getImageUrl().toString() : first(data, "image", "foto");
+        String title = n != null && n.getTitle() != null ? n.getTitle() : first(data, "title");
+        String body = n != null && n.getBody() != null ? n.getBody() : first(data, "body");
+        String imageUrl = n != null && n.getImageUrl() != null ? n.getImageUrl().toString() : first(data, "image");
 
         PushNotifications.show(this, notificationId(message), title, body, loadImage(imageUrl), data);
     }

@@ -44,7 +44,7 @@ public class VoucherFragment extends Fragment {
 
         final VoucherAdapter adapter = new VoucherAdapter(voucher -> {
             Bundle args = new Bundle();
-            args.putString("idVoucher", voucher.id);
+            args.putString("voucherId", voucher.id);
             NavHostFragment.findNavController(this).navigate(R.id.detailVoucherFragment, args);
         });
         binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));

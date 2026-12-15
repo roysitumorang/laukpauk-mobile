@@ -12,7 +12,7 @@ public class Content {
     /** The section's title. */
     public String divisionName;
     public boolean product;
-    /** Banner sections: the {@link id.laukpauk.ui.MainRouter} route a banner opens ("produk", "resep", ...). */
+    /** Banner sections: the {@link id.laukpauk.ui.startup.MainRouter} route a banner opens ("products", "recipes", ...). */
     public String route;
     /** The section's items (its newest ones on the home screen). */
     public List<ContentItem> items = new ArrayList<>();

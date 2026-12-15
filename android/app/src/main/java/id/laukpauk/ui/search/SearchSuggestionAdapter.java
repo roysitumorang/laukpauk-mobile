@@ -16,7 +16,7 @@ import id.laukpauk.data.model.search.SearchSuggestion;
 import id.laukpauk.databinding.ItemSearchSuggestionBinding;
 import id.laukpauk.ui.common.Images;
 
-/** Rows of the suggestion list: photo, PRODUK tag and title (legacy SearchResult). */
+/** Rows of the suggestion list: photo, product type tag and title (legacy SearchResult). */
 public class SearchSuggestionAdapter extends ListAdapter<SearchSuggestion, SearchSuggestionAdapter.Holder> {
 
     public interface OnClick {
@@ -60,7 +60,9 @@ public class SearchSuggestionAdapter extends ListAdapter<SearchSuggestion, Searc
         } else {
             Images.circle(b.photo, Images.product(leading));
         }
-        b.type.setText(s.itemType == null ? "" : s.itemType.toUpperCase(Locale.ROOT));
+        String type = s.typeName != null ? s.typeName
+                : b.getRoot().getContext().getString(s.isPackage ? R.string.search_type_package : R.string.search_type_product);
+        b.type.setText(type.toUpperCase(Locale.ROOT));
         b.type.setBackgroundResource(R.drawable.bg_home_product_tag);
         b.heading.setText(title);
         b.getRoot().setOnClickListener(v -> onClick.onClick(s));

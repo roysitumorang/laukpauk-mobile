@@ -88,11 +88,11 @@ public class NotificationFragment extends Fragment {
         String transactionId = MainRouter.transactionIdOf(item.link());
         Bundle args = new Bundle();
         if (transactionId != null) {
-            args.putString("idTransaksi", transactionId);
+            args.putString("transactionId", transactionId);
             nav.navigate(R.id.transactionDetailFragment, args);
             return;
         }
-        args.putString("idNotifikasi", item.id);
+        args.putString("notificationId", item.id);
         nav.navigate(R.id.globalNotificationDetailFragment, args);
     }
 

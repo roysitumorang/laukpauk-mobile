@@ -14,12 +14,12 @@ import id.laukpauk.data.repository.VoucherRepository;
 public class DetailVoucherViewModel extends ViewModel {
 
     private final VoucherRepository repository;
-    private final String idVoucher;
+    private final String voucherId;
     private final MediatorLiveData<Resource<Voucher>> detail = new MediatorLiveData<>();
     private final MutableLiveData<String> usedVoucherId = new MutableLiveData<>();
     private LiveData<Resource<Voucher>> source;
 
-    public DetailVoucherViewModel(VoucherRepository repository, String idVoucher) {
+    public DetailVoucherViewModel(VoucherRepository repository, String voucherId) {
         this.repository = repository;
         this.idVoucher = idVoucher;
     }

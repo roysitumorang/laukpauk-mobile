@@ -32,7 +32,7 @@ public class PushBadgeTest {
         assertEquals(Integer.valueOf(0), PushNotifications.unreadNotifications(badge));
         assertTrue(PushNotifications.isBadgeOnly(badge));
 
-        assertNull(PushNotifications.unreadNotifications(data("notifikasi", "update")));
+        assertNull(PushNotifications.unreadNotifications(data("title", "Info")));
         assertNull(PushNotifications.unreadNotifications(data("unread_notifications", "x")));
     }
 }

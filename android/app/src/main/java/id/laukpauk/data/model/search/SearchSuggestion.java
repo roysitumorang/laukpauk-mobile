@@ -1,14 +1,14 @@
 package id.laukpauk.data.model.search;
 
-import com.squareup.moshi.Json;
+import androidx.annotation.Nullable;
 
-/** One search result: a product of {@code GET buyer/products?q=} ({@code itemType} "produk" or "paket"). */
+/** One search result: a product of {@code GET buyer/products?q=}. */
 public class SearchSuggestion {
     public String id;
-    @Json(name = "jenisItem")
-    public String itemType;
-    @Json(name = "fotoProduk")
+    /** A pack (several products); otherwise a single product. */
+    public boolean isPackage;
+    /** The product type's name ({@code product_type_name}), shown instead of "Produk"/"Paket" when set. */
+    @Nullable public String typeName;
     public String productPhoto;
-    @Json(name = "namaProduk")
     public String productName;
 }

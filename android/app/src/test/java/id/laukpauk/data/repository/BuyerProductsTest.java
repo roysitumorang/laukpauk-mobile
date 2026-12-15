@@ -83,9 +83,10 @@ public class BuyerProductsTest {
         assertNull(page.items.get(1).tilePrice());
 
         SearchSuggestion s = pack.toSuggestion();
-        assertEquals("paket", s.itemType);
+        assertTrue(s.isPackage);
+        assertNull(s.typeName);
         assertEquals("Belanja hemat 2 Hari", s.productName);
-        assertEquals("produk", page.items.get(1).toSuggestion().itemType);
+        assertFalse(page.items.get(1).toSuggestion().isPackage);
     }
 
     @Test

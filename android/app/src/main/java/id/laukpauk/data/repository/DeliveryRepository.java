@@ -10,10 +10,10 @@ import androidx.annotation.Nullable;
 
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.List;
 
 import id.laukpauk.data.Resource;
+import id.laukpauk.data.local.SessionStore;
 import id.laukpauk.data.model.delivery.DeliveryPlans;
 import id.laukpauk.data.model.delivery.DeliveryResponses;
 import id.laukpauk.data.model.delivery.DeliverySelection;
@@ -62,31 +62,30 @@ public class DeliveryRepository extends BaseRepository {
     }
 
     /**
-     * Legacy ADJDModel.deleteAlamatDanJadwalDelivery(): moves the saved address/schedule into the "coppied*"
-     * keys (restorable if the buyer abandons choosing a new one), removes the saved ones, marks ADJD unset.
+     * Moves the saved address/schedule into the "copied*" keys (restorable if the buyer abandons choosing a new one), removes the saved ones, marks ADJD unset.
      */
     public void clear() {
-        copy("savedLatitude", "coppiedLatitude");
-        copy("savedLongitude", "coppiedLongitude");
-        copy("savedJadwalDeliveryCode", "coppiedJadwalDeliveryCode");
-        copy("savedJadwalDeliveryMap", "coppiedJadwalDeliveryMap");
-        copy("savedAlamat", "coppiedAlamat");
-        prefs.remove("savedLatitude");
-        prefs.remove("savedLongitude");
-        prefs.remove("savedJadwalDeliveryCode");
-        prefs.remove("savedJadwalDeliveryMap");
-        prefs.remove("savedAlamat");
-        prefs.setBool("isAlamatDeliveryDanJadwalDeliverySet", false);
+        copy(SessionStore.KEY_SAVED_LATITUDE, SessionStore.KEY_COPIED_LATITUDE);
+        copy(SessionStore.KEY_SAVED_LONGITUDE, SessionStore.KEY_COPIED_LONGITUDE);
+        copy(SessionStore.KEY_SAVED_SCHEDULE_CODE, SessionStore.KEY_COPIED_SCHEDULE_CODE);
+        copy(SessionStore.KEY_SAVED_SCHEDULE, SessionStore.KEY_COPIED_SCHEDULE);
+        copy(SessionStore.KEY_SAVED_ADDRESS, SessionStore.KEY_COPIED_ADDRESS);
+        prefs.remove(SessionStore.KEY_SAVED_LATITUDE);
+        prefs.remove(SessionStore.KEY_SAVED_LONGITUDE);
+        prefs.remove(SessionStore.KEY_SAVED_SCHEDULE_CODE);
+        prefs.remove(SessionStore.KEY_SAVED_SCHEDULE);
+        prefs.remove(SessionStore.KEY_SAVED_ADDRESS);
+        prefs.setBool(SessionStore.KEY_DELIVERY_SET, false);
         reload();
     }
 
-    /** Legacy ADJDModel.deleteCoppiedADJD(). */
+    /** Forgets the copied address/schedule. */
     public void clearCopied() {
-        prefs.remove("coppiedLatitude");
-        prefs.remove("coppiedLongitude");
-        prefs.remove("coppiedJadwalDeliveryCode");
-        prefs.remove("coppiedJadwalDeliveryMap");
-        prefs.remove("coppiedAlamat");
+        prefs.remove(SessionStore.KEY_COPIED_LATITUDE);
+        prefs.remove(SessionStore.KEY_COPIED_LONGITUDE);
+        prefs.remove(SessionStore.KEY_COPIED_SCHEDULE_CODE);
+        prefs.remove(SessionStore.KEY_COPIED_SCHEDULE);
+        prefs.remove(SessionStore.KEY_COPIED_ADDRESS);
     }
 
 
@@ -154,23 +153,23 @@ public class DeliveryRepository extends BaseRepository {
     // ------------------------------------------------------------------ save (legacy HeaderModel.setNewADJD)
 
     /**
-     * Legacy HeaderModel.setNewADJD. {@code completed} = the buyer chose address + schedule: saves them (the schedule
-     * object gets a {@code setOn} timestamp), marks ADJD set and empties the server cart. Not completed: restores
-     * the copied selection when it is complete, otherwise leaves ADJD unset. Calls {@link #reload()}; the callback
+     * Legacy HeaderModel.setNewADJD. {@code completed} = the buyer chose address + schedule: saves them, marks ADJD
+     * set and empties the server cart. Not completed: restores the copied selection when it is complete, otherwise
+     * leaves ADJD unset. Calls {@link #reload()}; the callback
      * (main thread) gets true when a selection is set afterwards.
      */
     public void save(boolean completed, @Nullable String latitude, @Nullable String longitude,
                      @Nullable String deliveryScheduleCode, @Nullable String address, @Nullable Map<String, Object> deliveryScheduleMap,
                      ResultCallback<Boolean> callback) {
-        String cLat = prefs.getString("coppiedLatitude");
-        String cLng = prefs.getString("coppiedLongitude");
-        String cCode = prefs.getString("coppiedJadwalDeliveryCode");
-        String cAddress = prefs.getString("coppiedAlamat");
-        String cMap = prefs.getString("coppiedJadwalDeliveryMap");
+        String cLat = prefs.getString(SessionStore.KEY_COPIED_LATITUDE);
+        String cLng = prefs.getString(SessionStore.KEY_COPIED_LONGITUDE);
+        String cCode = prefs.getString(SessionStore.KEY_COPIED_SCHEDULE_CODE);
+        String cAddress = prefs.getString(SessionStore.KEY_COPIED_ADDRESS);
+        String cMap = prefs.getString(SessionStore.KEY_COPIED_SCHEDULE);
         boolean copiedComplete = cLat != null && cLng != null && cCode != null && cAddress != null && cMap != null;
 
         boolean isSet = completed || copiedComplete;
-        String mapText = deliveryScheduleMap != null ? Json.toJson(deliveryScheduleMap) : "null";
+        String mapText = deliveryScheduleMap != null ? Json.toJson(deliveryScheduleMap) : null;
         if (!completed) {
             latitude = cLat;
             longitude = cLng;
@@ -179,34 +178,25 @@ public class DeliveryRepository extends BaseRepository {
             mapText = cMap;
         }
         if (isSet) {
-            prefs.setBool("isAlamatDeliveryDanJadwalDeliverySet", true);
+            prefs.setBool(SessionStore.KEY_DELIVERY_SET, true);
             if (latitude != null) {
-                prefs.setString("savedLatitude", latitude);
+                prefs.setString(SessionStore.KEY_SAVED_LATITUDE, latitude);
             }
             if (longitude != null) {
-                prefs.setString("savedLongitude", longitude);
+                prefs.setString(SessionStore.KEY_SAVED_LONGITUDE, longitude);
             }
             if (deliveryScheduleCode != null) {
-                prefs.setString("savedJadwalDeliveryCode", deliveryScheduleCode);
+                prefs.setString(SessionStore.KEY_SAVED_SCHEDULE_CODE, deliveryScheduleCode);
             }
             if (mapText != null) {
-                Map<String, Object> map = Json.parseObject(mapText);
-                map.put("setOn", nowText());
-                prefs.setString("savedJadwalDeliveryMap", Json.toJson(map));
+                prefs.setString(SessionStore.KEY_SAVED_SCHEDULE, mapText);
             }
             if (address != null) {
-                prefs.setString("savedAlamat", address);
+                prefs.setString(SessionStore.KEY_SAVED_ADDRESS, address);
             }
         }
         reload();
         callback.onResult(Resource.success(current().isSet));
-    }
-
-    /** Dart DateTime parts without padding: "2026-11-2 9:5:7" (legacy format, parsed by the server side as is). */
-    private static String nowText() {
-        Calendar now = Calendar.getInstance();
-        return now.get(Calendar.YEAR) + "-" + (now.get(Calendar.MONTH) + 1) + "-" + now.get(Calendar.DAY_OF_MONTH)
-                + " " + now.get(Calendar.HOUR_OF_DAY) + ":" + now.get(Calendar.MINUTE) + ":" + now.get(Calendar.SECOND);
     }
 
     // ------------------------------------------------------------------ expiry (legacy MainModel.checkExpiry rules)
@@ -214,7 +204,7 @@ public class DeliveryRepository extends BaseRepository {
     /** The raw saved schedule text (savedDeliveryScheduleMap) or null; lets a watcher remember what it handled. */
     @Nullable
     public String savedScheduleText() {
-        return prefs.getString("savedJadwalDeliveryMap");
+        return prefs.getString(SessionStore.KEY_SAVED_SCHEDULE);
     }
 
     /** True when the saved delivery schedule has expired (rules of MyIntentService / MainModel.isExpired). */
@@ -242,13 +232,13 @@ public class DeliveryRepository extends BaseRepository {
 
     private DeliverySelection read() {
         boolean isSet = session.isDeliveryAddressAndScheduleSet();
-        String address = prefs.getString("savedAlamat");
+        String address = prefs.getString(SessionStore.KEY_SAVED_ADDRESS);
         Map<String, Object> schedule = session.savedDeliveryScheduleMap();
-        String day = schedule != null ? Json.strOrNull(schedule, "day") : null;
+        String day = schedule != null ? Json.strOrNull(schedule, DeliverySchedule.KEY_DAY) : null;
         if (!isSet && address == null) {
             return DeliverySelection.NOT_SET;
         }
-        return new DeliverySelection(isSet, prefs.getString("savedLatitude"), prefs.getString("savedLongitude"),
-                address != null ? address : DEFAULT_ADDRESS, prefs.getString("savedJadwalDeliveryCode"), day);
+        return new DeliverySelection(isSet, prefs.getString(SessionStore.KEY_SAVED_LATITUDE), prefs.getString(SessionStore.KEY_SAVED_LONGITUDE),
+                address != null ? address : DEFAULT_ADDRESS, prefs.getString(SessionStore.KEY_SAVED_SCHEDULE_CODE), day);
     }
 }

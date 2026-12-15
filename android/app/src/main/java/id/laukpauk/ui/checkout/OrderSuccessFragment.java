@@ -65,12 +65,12 @@ public class OrderSuccessFragment extends Fragment {
         if (savedInstanceState == null && requireArguments().getBoolean("removeTransactionSession", false)) {
             c.cartRepository.clearTransactionSession(res -> { });
         }
-        Images.asset(binding.image, "buatOrderanBerhasil.png");
+        Images.asset(binding.image, "order-success.png");
         binding.btnShopAgain.setOnClickListener(v -> CheckoutNav.goHome(this, false));
         binding.btnDetail.setOnClickListener(v -> {
             String id = t != null ? t.id : null;
             Bundle args = new Bundle();
-            args.putString("idTransaksi", id == null ? "" : id);
+            args.putString("transactionId", id == null ? "" : id);
             NavHostFragment.findNavController(this).navigate(R.id.transactionDetailFragment, args);
         });
     }

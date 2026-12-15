@@ -41,7 +41,7 @@ public class RepeatOrderFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer c = AppContainer.from(requireContext());
-        String transactionId = requireArguments().getString("idTransaksi", "");
+        String transactionId = requireArguments().getString("transactionId", "");
         viewModel = new ViewModelProvider(this, ViewModelFactory.of(() -> new RepeatOrderViewModel(
                 c.transactionRepository, c.cartRepository, transactionId))).get(RepeatOrderViewModel.class);
 

@@ -71,9 +71,15 @@ public class Voucher {
         @Nullable public String productPhoto;
     }
 
-    /** What the voucher reduces, as the checkout shows it: "ongkir" or "belanja". */
-    public String type() {
-        return voucherType == TYPE_DELIVERY_COST ? "ongkir" : "belanja";
+    /** The voucher reduces the delivery cost; otherwise the shopping cost. */
+    public boolean isDeliveryCost() {
+        return voucherType == TYPE_DELIVERY_COST;
+    }
+
+    /** What the voucher reduces, as the screens name it (R.string.voucher_type_delivery or _shopping). */
+    @androidx.annotation.StringRes
+    public int typeLabel() {
+        return isDeliveryCost() ? id.laukpauk.R.string.voucher_type_delivery : id.laukpauk.R.string.voucher_type_shopping;
     }
 
     /** The zone of the effective times: "WIB" (+07:00), "WITA" (+08:00), "WIT" (+09:00), otherwise "UTC±hh:mm". */

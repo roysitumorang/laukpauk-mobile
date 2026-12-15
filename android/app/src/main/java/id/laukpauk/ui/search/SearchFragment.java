@@ -144,7 +144,7 @@ public class SearchFragment extends Fragment {
         SearchContentAdapter content = new SearchContentAdapter(new SearchContentAdapter.Listener() {
             @Override
             public void onProduct(HomeProduct p) {
-                replaceWith(R.id.productDetailFragment, "idProduk", p.id);
+                replaceWith(R.id.productDetailFragment, "productId", p.id);
             }
 
             @Override
@@ -207,7 +207,7 @@ public class SearchFragment extends Fragment {
             if (results) {
                 adapter.submitList(state.list);
             } else if (state.kind == SearchState.Kind.PROMPT) {
-                Images.asset(binding.messageImage, "produk.png");
+                Images.asset(binding.messageImage, "product.png");
                 ((TextView) binding.messageText).setText(R.string.search_prompt);
             } else if (state.kind == SearchState.Kind.EMPTY) {
                 Images.asset(binding.messageImage, "empty.png");
@@ -217,7 +217,7 @@ public class SearchFragment extends Fragment {
     }
 
     private void openSuggestion(SearchSuggestion s) {
-        replaceWith(R.id.productDetailFragment, "idProduk", s.id);
+        replaceWith(R.id.productDetailFragment, "productId", s.id);
     }
 
     /** Legacy pushReplacement: the search dialog closes, so back from the detail returns to the previous screen. */

@@ -25,7 +25,8 @@ public class SearchRepository extends BaseRepository {
     private static final java.lang.reflect.Type HISTORY_TYPE =
             com.squareup.moshi.Types.newParameterizedType(List.class, SearchHistory.class);
 
-    private static final String HISTORY_KEY = "historiPencarian";
+    /** Renamed from the Flutter app's "historiPencarian" by SessionStore. */
+    public static final String HISTORY_KEY = "searchHistory";
 
     /** Searches the history lists (the server keeps as many). */
     public static final int HISTORY_LIMIT = 20;

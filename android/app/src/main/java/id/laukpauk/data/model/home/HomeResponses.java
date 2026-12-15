@@ -54,20 +54,17 @@ public final class HomeResponses {
             return c;
         }
 
-        /** The MainRouter route that opens a link's {@code link_id} (as the legacy konten routes). */
+        /** The MainRouter route that opens a link's {@code link_id}: the link itself, for the links it knows. */
         static String routeOf(String link) {
             if (link == null) {
                 return null;
             }
             switch (link) {
                 case "products":
-                    return "produk";
                 case "recipes":
-                    return "resep";
                 case "promotions":
-                    return "promo";
                 case "vouchers":
-                    return "voucher";
+                    return link;
                 default:
                     return null;
             }

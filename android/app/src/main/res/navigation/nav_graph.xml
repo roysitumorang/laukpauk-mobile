@@ -70,7 +70,7 @@
         android:name="id.laukpauk.ui.home.ProductListFragment">
         <argument android:name="title" app:argType="string" android:defaultValue="" />
         <argument android:name="subTitle" app:argType="string" app:nullable="true" android:defaultValue="@null" />
-        <argument android:name="dataProduk" app:argType="string" android:defaultValue="[]" />
+        <argument android:name="products" app:argType="string" android:defaultValue="[]" />
         <argument android:name="isReadyToShow" app:argType="boolean" android:defaultValue="true" />
     </fragment>
 
@@ -95,7 +95,7 @@
     <fragment
         android:id="@+id/productDetailFragment"
         android:name="id.laukpauk.ui.product.ProductDetailFragment">
-        <argument android:name="idProduk" app:argType="string" />
+        <argument android:name="productId" app:argType="string" />
     </fragment>
 
     <fragment
@@ -106,7 +106,7 @@
     <fragment
         android:id="@+id/detailPromoItemFragment"
         android:name="id.laukpauk.ui.promo.DetailPromoItemFragment">
-        <argument android:name="idPromoItem" app:argType="string" />
+        <argument android:name="promotionId" app:argType="string" />
     </fragment>
 
     <fragment
@@ -118,7 +118,7 @@
     <fragment
         android:id="@+id/detailVoucherFragment"
         android:name="id.laukpauk.ui.voucher.DetailVoucherFragment">
-        <argument android:name="idVoucher" app:argType="string" />
+        <argument android:name="voucherId" app:argType="string" />
     </fragment>
 
     <fragment
@@ -129,7 +129,7 @@
     <fragment
         android:id="@+id/recipeDetailFragment"
         android:name="id.laukpauk.ui.recipe.RecipeDetailFragment">
-        <argument android:name="idResep" app:argType="string" />
+        <argument android:name="recipeId" app:argType="string" />
     </fragment>
 
     <fragment
@@ -150,35 +150,26 @@
         <argument android:name="removeTransactionSession" app:argType="boolean" android:defaultValue="false" />
     </fragment>
 
-    <fragment
-        android:id="@+id/doPaymentFragment"
-        android:name="id.laukpauk.ui.checkout.DoPaymentFragment">
-    </fragment>
 
-    <fragment
-        android:id="@+id/transferBankFragment"
-        android:name="id.laukpauk.ui.checkout.TransferBankFragment">
-        <argument android:name="returnedDataFromCheckout" app:argType="string" />
-    </fragment>
 
     <fragment
         android:id="@+id/myOrdersFragment"
         android:name="id.laukpauk.ui.orders.MyOrdersFragment">
-        <argument android:name="statusTransaksi" app:argType="integer" android:defaultValue="0" />
+        <argument android:name="transactionStatus" app:argType="integer" android:defaultValue="0" />
     </fragment>
 
     <fragment
         android:id="@+id/transactionDetailFragment"
         android:name="id.laukpauk.ui.orders.TransactionDetailFragment">
-        <argument android:name="idTransaksi" app:argType="string" />
+        <argument android:name="transactionId" app:argType="string" />
     </fragment>
 
     <fragment
         android:id="@+id/invoiceFragment"
         android:name="id.laukpauk.ui.orders.InvoiceFragment">
-        <argument android:name="idTransaksi" app:argType="string" />
+        <argument android:name="transactionId" app:argType="string" />
         <argument
-            android:name="nomorTransaksi"
+            android:name="referenceNumber"
             android:defaultValue=""
             app:argType="string" />
     </fragment>
@@ -186,14 +177,13 @@
     <fragment
         android:id="@+id/repeatOrderFragment"
         android:name="id.laukpauk.ui.orders.RepeatOrderFragment">
-        <argument android:name="idTransaksi" app:argType="string" />
+        <argument android:name="transactionId" app:argType="string" />
     </fragment>
 
     <fragment
         android:id="@+id/transactionItemFragment"
         android:name="id.laukpauk.ui.orders.TransactionItemFragment">
-        <argument android:name="idTransaksi" app:argType="string" />
-        <argument android:name="cartCode" app:argType="string" app:nullable="true" android:defaultValue="@null" />
+        <argument android:name="transactionId" app:argType="string" />
     </fragment>
 
     <fragment
@@ -209,7 +199,7 @@
     <fragment
         android:id="@+id/walletHistoryFragment"
         android:name="id.laukpauk.ui.account.WalletHistoryFragment">
-        <argument android:name="jenisDompet" app:argType="string" app:nullable="true" android:defaultValue="@null" />
+        <argument android:name="walletType" app:argType="string" app:nullable="true" android:defaultValue="@null" />
     </fragment>
 
     <fragment
@@ -235,6 +225,6 @@
     <fragment
         android:id="@+id/globalNotificationDetailFragment"
         android:name="id.laukpauk.ui.notification.GlobalNotificationDetailFragment">
-        <argument android:name="idNotifikasi" app:argType="string" />
+        <argument android:name="notificationId" app:argType="string" />
     </fragment>
 </navigation>

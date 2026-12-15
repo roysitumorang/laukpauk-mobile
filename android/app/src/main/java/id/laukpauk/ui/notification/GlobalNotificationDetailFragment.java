@@ -37,7 +37,7 @@ public class GlobalNotificationDetailFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        String notificationId = requireArguments().getString("idNotifikasi");
+        String notificationId = requireArguments().getString("notificationId");
         AppContainer c = AppContainer.from(requireContext());
         GlobalNotificationDetailViewModel viewModel = new ViewModelProvider(this,
                 ViewModelFactory.of(() -> new GlobalNotificationDetailViewModel(c.notificationRepository)))

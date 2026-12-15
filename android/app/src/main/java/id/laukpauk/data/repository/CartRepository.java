@@ -244,13 +244,12 @@ public class CartRepository extends BaseRepository {
     }
 
     /**
-     * Legacy TransaksiModel.removeTransactionSession(): clears the cart code, the used voucher and the saved and
+     * After an order: clears the used voucher and the saved and
      * copied delivery selection, and refreshes the cart count. The buyer's cart is not touched here: creating a
      * transaction empties it on the backend, and "Kosongkan keranjang" empties it with {@link #clearBuyerCart}.
      * SUCCESS(true) when done.
      */
     public void clearTransactionSession(ResultCallback<Boolean> callback) {
-        session.clearCartCode();
         session.clearUsedVoucher();
         delivery.clear();
         delivery.clearCopied();

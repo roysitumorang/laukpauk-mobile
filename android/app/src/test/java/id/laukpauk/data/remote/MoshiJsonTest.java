@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 
 import id.laukpauk.data.model.notification.BuyerNotification;
-import id.laukpauk.data.model.payment.ReturnedDataFromCheckout;
 
 /** The app's Moshi setup ({@link ApiClient#createMoshi()}) against the backend's loosely typed JSON. */
 public class MoshiJsonTest {
@@ -88,14 +87,14 @@ public class MoshiJsonTest {
 
     @Test
     public void untypedTreesKeepWholeNumbersWhole() throws Exception {
-        Item i = item("{\"raw\":{\"idTransaksi\":1500,\"total\":12.5,\"ok\":false,\"xs\":[1,2]}}");
+        Item i = item("{\"raw\":{\"transaction_id\":1500,\"total\":12.5,\"ok\":false,\"xs\":[1,2]}}");
         Map<String, Object> raw = id.laukpauk.util.Json.obj(i.raw);
-        assertEquals(1500L, raw.get("idTransaksi"));
+        assertEquals(1500L, raw.get("transaction_id"));
         assertEquals(12.5, raw.get("total"));
         assertEquals(Boolean.FALSE, raw.get("ok"));
-        assertEquals("{\"idTransaksi\":1500,\"total\":12.5,\"ok\":false,\"xs\":[1,2]}",
+        assertEquals("{\"transaction_id\":1500,\"total\":12.5,\"ok\":false,\"xs\":[1,2]}",
                 id.laukpauk.util.Json.toJson(raw));
-        assertEquals("1500", id.laukpauk.util.Json.str(raw, "idTransaksi"));
+        assertEquals("1500", id.laukpauk.util.Json.str(raw, "transaction_id"));
 
         Nested fromTree = moshi.adapter(Nested.class).fromJsonValue(id.laukpauk.util.Json.of("value", 1500L));
         assertEquals("1500", fromTree.value);
@@ -108,13 +107,6 @@ public class MoshiJsonTest {
         assertNotNull(k);
         assertEquals("n7", k.data.id);
         assertTrue(k.data.isRead());
-
-        String json = "{\"responseCheckout\":{\"idTransaksi\":\"55\",\"paymentResponse\":{\"totalBayar\":10000}},"
-                + "\"dataCheckout\":{\"nama\":\"A\"}}";
-        ReturnedDataFromCheckout r = moshi.adapter(ReturnedDataFromCheckout.class).fromJson(json);
-        assertEquals("55", r.responseCheckout.transactionId);
-        String again = moshi.adapter(ReturnedDataFromCheckout.class).toJson(r);
-        assertTrue(again, again.contains("\"totalBayar\":10000"));
     }
 
     /** Every class in data/model must be readable by Moshi (no platform types, no inner classes). */

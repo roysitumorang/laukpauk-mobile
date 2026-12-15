@@ -32,7 +32,7 @@ final class PaymentSummarySection {
     PaymentSummarySection(ViewCheckoutSummaryBinding binding, Listener listener) {
         this.b = binding;
         this.ctx = binding.getRoot().getContext();
-        Images.asset(b.ivVoucher, "icons/pembeli/voucher.png");
+        Images.asset(b.ivVoucher, "icons/buyer/voucher.png");
         b.tvUseVoucher.setOnClickListener(v -> listener.onChooseVoucher());
         b.tvCancelVoucher.setOnClickListener(v -> listener.onCancelVoucher());
         b.cbPoint.setOnClickListener(v -> listener.onPointUsed(b.cbPoint.isChecked()));
@@ -73,7 +73,6 @@ final class PaymentSummarySection {
         Voucher v = s.usedVoucher;
         String code = v != null && v.code != null ? v.code : "";
         String name = v != null && v.name != null ? v.name : "";
-        String type = v != null ? v.type() : "";
         show(b.tvVoucherInfo, v != null);
         show(b.tvCancelVoucher, v != null);
         b.tvVoucherInfo.setText(code + "  " + name);
@@ -115,7 +114,7 @@ final class PaymentSummarySection {
         show(b.rowPoints, s.isPointUsed);
         b.tvPointsDeduction.setText(minus(pointOutValue));
 
-        boolean shippingFeeVoucher = type.toLowerCase().equals("ongkir");
+        boolean shippingFeeVoucher = v != null && v.isDeliveryCost();
         show(b.rowNormalShippingFee, shippingFeeVoucher);
         b.tvNormalShippingFee.setText(rp(s.totalShippingFee));
 

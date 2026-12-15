@@ -75,4 +75,31 @@ public final class Prefs {
     public void remove(String key) {
         sp().edit().remove(KEY_PREFIX + key).apply();
     }
+
+    /**
+     * Moves the value of {@code from} (any type) to {@code to}, unless {@code to} already has one; {@code from} is
+     * removed either way. For keys renamed since an earlier version.
+     */
+    public void rename(String from, String to) {
+        SharedPreferences prefs = sp();
+        Object value = prefs.getAll().get(KEY_PREFIX + from);
+        if (value == null) {
+            return;
+        }
+        SharedPreferences.Editor editor = prefs.edit().remove(KEY_PREFIX + from);
+        if (!prefs.contains(KEY_PREFIX + to)) {
+            if (value instanceof Boolean) {
+                editor.putBoolean(KEY_PREFIX + to, (Boolean) value);
+            } else if (value instanceof Long) {
+                editor.putLong(KEY_PREFIX + to, (Long) value);
+            } else if (value instanceof Integer) {
+                editor.putInt(KEY_PREFIX + to, (Integer) value);
+            } else if (value instanceof Float) {
+                editor.putFloat(KEY_PREFIX + to, (Float) value);
+            } else {
+                editor.putString(KEY_PREFIX + to, value.toString());
+            }
+        }
+        editor.apply();
+    }
 }

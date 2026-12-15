@@ -106,15 +106,11 @@ public class CheckoutRepository extends BaseRepository {
     }
 
     private String savedLatitude() {
-        return nz(Json.strOrNull(session.getSavedLatitudeAndLongitude(), "latitude"));
+        return nz(session.getSavedLatitude());
     }
 
     private String savedLongitude() {
-        return nz(Json.strOrNull(session.getSavedLatitudeAndLongitude(), "longitude"));
-    }
-
-    public String cartCode() {
-        return session.getCartCode();
+        return nz(session.getSavedLongitude());
     }
 
     /** Latitude of the saved delivery address ("" when none). */
@@ -170,7 +166,6 @@ public class CheckoutRepository extends BaseRepository {
     /** Legacy _dataInitialization: totals, delivery cost, wallet, points, buyer details. Always SUCCESS. */
     public void loadInit(ResultCallback<CheckoutInit> callback) {
         final CheckoutInit d = new CheckoutInit();
-        d.cartCode = session.getCartCode();
         final String lat = savedLatitude();
         final String lng = savedLongitude();
         // the shopping total is the buyer's cart (GET buyer/cart): Σ unit price × quantity; checked in the app

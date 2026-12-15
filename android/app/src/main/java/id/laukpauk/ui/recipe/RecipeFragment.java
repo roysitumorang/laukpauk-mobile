@@ -51,7 +51,7 @@ public class RecipeFragment extends Fragment {
             @Override
             public void onOpen(id.laukpauk.data.model.recipe.BuyerRecipe recipe) {
                 Bundle args = new Bundle();
-                args.putString("idResep", recipe.id);
+                args.putString("recipeId", recipe.id);
                 NavHostFragment.findNavController(RecipeFragment.this).navigate(R.id.recipeDetailFragment, args);
             }
 
