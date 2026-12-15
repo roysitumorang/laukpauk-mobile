@@ -84,7 +84,8 @@ public class BuyerProductsTest {
 
         SearchSuggestion s = pack.toSuggestion();
         assertTrue(s.isPackage);
-        assertNull(s.typeName);
+        // the backend's product_type_name, shown as is
+        assertEquals("paket", s.typeName);
         assertEquals("Belanja hemat 2 Hari", s.productName);
         assertFalse(page.items.get(1).toSuggestion().isPackage);
     }
