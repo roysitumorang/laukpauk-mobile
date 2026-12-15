@@ -40,7 +40,7 @@ public class ProductListAdapter extends ListAdapter<HomeProduct, ProductListAdap
         final ItemHomeProductListBinding b = h.binding;
         h.boundId = p.id;
         b.photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        Images.url(b.photo, Images.product(p.photo));
+        Images.small(b.photo, Images.product(p.photo));
         b.name.setText(p.name);
         b.root.setOnClickListener(v -> listener.onProduct(p));
         b.buy.setOnClickListener(v -> listener.onBuy(p));

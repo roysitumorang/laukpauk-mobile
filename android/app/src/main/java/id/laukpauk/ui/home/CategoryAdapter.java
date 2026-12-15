@@ -47,7 +47,7 @@ public class CategoryAdapter extends ListAdapter<ProductCategory, CategoryAdapte
     @Override
     public void onBindViewHolder(@NonNull Holder h, int position) {
         ProductCategory k = getItem(position);
-        Images.url(h.binding.image, Images.productCategory(k.photo));
+        Images.small(h.binding.image, Images.productCategory(k.photo));
         h.binding.name.setText(k.name);
         h.binding.root.setOnClickListener(v -> onClick.onClick(k));
     }

@@ -49,7 +49,7 @@ public class VoucherAdapter extends ListAdapter<Voucher, VoucherAdapter.Holder> 
             lp.topMargin = height / 2;
             notch.setLayoutParams(lp);
         }
-        Images.url(b.photo, Images.voucher(v.photo));
+        Images.small(b.photo, Images.voucher(v.photo));
         b.valid.setText(b.getRoot().getContext().getString(R.string.voucher_valid_until, v.validUntil()));
         String minimum = b.getRoot().getContext().getString(R.string.voucher_min_purchase_short,
                 Currency.formatRupiah(v.minimumShopping, 0));

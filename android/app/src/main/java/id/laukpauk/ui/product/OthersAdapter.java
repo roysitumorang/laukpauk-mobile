@@ -72,7 +72,7 @@ public class OthersAdapter extends ListAdapter<BuyerProduct, OthersAdapter.Holde
         }
 
         void bind(BuyerProduct item) {
-            Images.url(b.image, Images.product(item.photo));
+            Images.small(b.image, Images.product(item.photo));
             b.name.setText(item.name);
             b.card.setOnClickListener(v -> listener.onOpen(item));
         }

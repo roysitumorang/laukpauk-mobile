@@ -9,6 +9,7 @@ import java.util.List;
 
 import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.account.BuyerPoint;
+import id.laukpauk.data.repository.PagedList;
 import id.laukpauk.data.repository.UserRepository;
 
 /** HistoriPoin: the points history ({@code GET buyer/points}) in tabs Semua / Referral / Belanja. */
@@ -20,7 +21,7 @@ public class PointsHistoryViewModel extends ViewModel {
     private final UserRepository repository;
     private final MutableLiveData<Integer> tab = new MutableLiveData<>(0);
     private final MediatorLiveData<Resource<List<BuyerPoint>>> history = new MediatorLiveData<>();
-    private LiveData<Resource<List<BuyerPoint>>> source;
+    private PagedList<BuyerPoint> source;
 
     public PointsHistoryViewModel(UserRepository repository) {
         this.repository = repository;
@@ -45,10 +46,17 @@ public class PointsHistoryViewModel extends ViewModel {
     /** First open, a tab change and pull-to-refresh. */
     public void load() {
         if (source != null) {
-            history.removeSource(source);
+            history.removeSource(source.rows());
         }
         Integer current = tab.getValue();
         source = repository.getPoints(TAB_TYPES[current == null ? 0 : current]);
-        history.addSource(source, history::setValue);
+        history.addSource(source.rows(), history::setValue);
+    }
+
+    /** The next page, when the buyer scrolls to the end of the list. */
+    public void loadMore() {
+        if (source != null) {
+            source.loadMore();
+        }
     }
 }

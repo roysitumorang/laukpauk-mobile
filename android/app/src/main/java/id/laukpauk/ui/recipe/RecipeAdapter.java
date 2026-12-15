@@ -58,7 +58,7 @@ public class RecipeAdapter extends ListAdapter<BuyerRecipe, RecipeAdapter.Holder
         if (remarks.length() >= 31) {
             remarks = h.b.getRoot().getContext().getString(R.string.recipe_read_more, remarks.substring(0, 30));
         }
-        Images.url(h.b.photo, Images.recipe(r.photo));
+        Images.small(h.b.photo, Images.recipe(r.photo));
         h.b.name.setText(r.name == null ? "" : r.name.toUpperCase(Locale.ROOT));
         h.b.remarks.setText(remarks);
         h.b.card.setOnClickListener(v -> listener.onOpen(r));

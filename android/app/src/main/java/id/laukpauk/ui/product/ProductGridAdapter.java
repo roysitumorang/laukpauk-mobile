@@ -89,7 +89,7 @@ public class ProductGridAdapter extends ListAdapter<Product, ProductGridAdapter.
 
         void bind(Product p) {
             b.image.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
-            Images.url(b.image, Images.product(p.photo));
+            Images.small(b.image, Images.product(p.photo));
             b.promo.setVisibility(p.isInActivePromo() ? View.VISIBLE : View.GONE);
             b.card.setOnClickListener(v -> listener.onOpen(p));
 

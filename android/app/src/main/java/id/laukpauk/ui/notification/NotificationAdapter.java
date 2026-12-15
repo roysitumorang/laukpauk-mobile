@@ -49,7 +49,7 @@ public class NotificationAdapter extends ListAdapter<BuyerNotification, Notifica
         b.message.setText(body.length() >= 75 ? body.substring(0, 75) + ".." : body);
         b.date.setText(WalletHistoryAdapter.date(n.createdAt));
         if (n.photo != null && !n.photo.isEmpty()) {
-            Images.circle(b.photo, n.photo);
+            Images.smallCircle(b.photo, n.photo);
         } else {
             b.photo.setImageResource(R.drawable.laukpauk_icon);
         }

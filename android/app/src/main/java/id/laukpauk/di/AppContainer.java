@@ -75,7 +75,7 @@ public final class AppContainer {
         this.application = application;
         this.prefs = new Prefs(application);
         this.session = new SessionStore(application, prefs);
-        this.apiClient = new ApiClient(session);
+        this.apiClient = new ApiClient(application, session);
         this.executors = new AppExecutors();
         this.repositoryDeps = new RepositoryDeps(application, apiClient, session, prefs, executors);
         this.deliveryRepository = new DeliveryRepository(repositoryDeps);

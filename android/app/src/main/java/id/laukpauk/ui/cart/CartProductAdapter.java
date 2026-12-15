@@ -52,7 +52,7 @@ public class CartProductAdapter extends ListAdapter<BuyerCartItem, CartProductAd
 
     private void bind(Context ctx, ItemCartProductBinding b, BuyerCartItem item) {
         String unit = item.stockUnit == null ? "" : item.stockUnit;
-        Images.url(b.photo, Images.product(item.productPhoto));
+        Images.small(b.photo, Images.product(item.productPhoto));
         b.photo.setOnClickListener(v -> listener.onOpenProduct(item));
         b.name.setText(item.productName == null ? "" : item.productName);
         b.name.setOnClickListener(v -> listener.onOpenProduct(item));

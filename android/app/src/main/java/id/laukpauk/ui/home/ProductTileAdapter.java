@@ -41,7 +41,7 @@ public class ProductTileAdapter extends ListAdapter<HomeProduct, ProductTileAdap
         h.boundId = p.id;
 
         b.photo.setScaleType(ImageView.ScaleType.FIT_XY);
-        Images.url(b.photo, Images.product(p.photo));
+        Images.small(b.photo, Images.product(p.photo));
         b.promo.setVisibility(p.isInActivePromo() ? View.VISIBLE : View.GONE);
         b.saving.setVisibility(View.GONE);
         b.progress.setVisibility(View.VISIBLE);

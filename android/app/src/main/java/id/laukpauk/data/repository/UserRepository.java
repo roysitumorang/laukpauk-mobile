@@ -7,6 +7,7 @@ import androidx.lifecycle.MutableLiveData;
 import java.util.ArrayList;
 import java.util.List;
 
+import id.laukpauk.data.Paged;
 import id.laukpauk.data.Resource;
 import id.laukpauk.util.Json;
 import okhttp3.RequestBody;
@@ -20,6 +21,9 @@ import id.laukpauk.data.remote.UserApi;
 
 /** The signed-in user's profile, wallet, vouchers and points. */
 public class UserRepository extends BaseRepository {
+
+    /** Rows per page of the buyer's history lists. */
+    public static final int PAGE_LIMIT = 25;
 
 
     private final UserApi api;
@@ -71,67 +75,45 @@ public class UserRepository extends BaseRepository {
     }
 
     /**
-     * The buyer's wallet history ({@code GET buyer/wallets}), every page, newest first; {@code types} filters it
-     * ({@link BuyerWallet#TYPE_PAYMENT}, ...), null = all.
+     * The buyer's wallet history ({@code GET buyer/wallets}), newest first, {@link #PAGE_LIMIT} at a time;
+     * {@code types} filters it ({@link BuyerWallet#TYPE_PAYMENT}, ...), null = all.
      */
-    public LiveData<Resource<List<BuyerWallet>>> getWallets(@Nullable List<Integer> types) {
-        MutableLiveData<Resource<List<BuyerWallet>>> live = new MutableLiveData<>(Resource.loading());
-        enqueue(api.wallets(100, types), body -> body, r -> walletsPage(r, new ArrayList<>(), live));
-        return live;
-    }
-
-    private void walletsPage(Resource<BuyerWallet.Envelope> r, List<BuyerWallet> all,
-                             MutableLiveData<Resource<List<BuyerWallet>>> live) {
-        if (!r.isSuccess()) {
-            live.setValue(Resource.error(r.message, r.code));
-            return;
-        }
-        BuyerWallet.Page page = r.data == null ? null : r.data.data;
-        if (page != null && page.rows != null) {
-            for (BuyerWallet w : page.rows) {
-                if (w != null) {
-                    all.add(w);
-                }
-            }
-        }
-        String next = page == null || page.links == null ? null : page.links.next;
-        if (next == null || next.trim().isEmpty() || page.rows == null || page.rows.isEmpty()) {
-            live.setValue(Resource.success(all));
-            return;
-        }
-        enqueue(api.walletsPage(next), body -> body, n -> walletsPage(n, all, live));
+    public PagedList<BuyerWallet> getWallets(@Nullable List<Integer> types) {
+        return new PagedList<>((next, callback) -> enqueue(
+                next == null ? api.wallets(PAGE_LIMIT, types) : api.walletsPage(next),
+                body -> {
+                    BuyerWallet.Page page = body == null ? null : body.data;
+                    List<BuyerWallet> rows = new ArrayList<>();
+                    if (page != null && page.rows != null) {
+                        for (BuyerWallet row : page.rows) {
+                            if (row != null) {
+                                rows.add(row);
+                            }
+                        }
+                    }
+                    return new Paged<>(rows, page == null || page.links == null ? null : page.links.next);
+                }, callback));
     }
 
     /**
-     * The buyer's points history ({@code GET buyer/points}), every page, newest first; {@code pointType} filters it
-     * ({@link BuyerPoint#TYPE_REFERRAL}, {@link BuyerPoint#TYPE_SHOPPING}), null = all.
+     * The buyer's points history ({@code GET buyer/points}), newest first, {@link #PAGE_LIMIT} at a time;
+     * {@code pointType} filters it ({@link BuyerPoint#TYPE_REFERRAL}, {@link BuyerPoint#TYPE_SHOPPING}), null = all.
      */
-    public LiveData<Resource<List<BuyerPoint>>> getPoints(@Nullable Integer pointType) {
-        MutableLiveData<Resource<List<BuyerPoint>>> live = new MutableLiveData<>(Resource.loading());
-        enqueue(api.points(100, pointType), body -> body, r -> pointsPage(r, new ArrayList<>(), live));
-        return live;
-    }
-
-    private void pointsPage(Resource<BuyerPoint.Envelope> r, List<BuyerPoint> all,
-                            MutableLiveData<Resource<List<BuyerPoint>>> live) {
-        if (!r.isSuccess()) {
-            live.setValue(Resource.error(r.message, r.code));
-            return;
-        }
-        BuyerPoint.Page page = r.data == null ? null : r.data.data;
-        if (page != null && page.rows != null) {
-            for (BuyerPoint p : page.rows) {
-                if (p != null) {
-                    all.add(p);
-                }
-            }
-        }
-        String next = page == null || page.links == null ? null : page.links.next;
-        if (next == null || next.trim().isEmpty() || page.rows == null || page.rows.isEmpty()) {
-            live.setValue(Resource.success(all));
-            return;
-        }
-        enqueue(api.pointsPage(next), body -> body, n -> pointsPage(n, all, live));
+    public PagedList<BuyerPoint> getPoints(@Nullable Integer pointType) {
+        return new PagedList<>((next, callback) -> enqueue(
+                next == null ? api.points(PAGE_LIMIT, pointType) : api.pointsPage(next),
+                body -> {
+                    BuyerPoint.Page page = body == null ? null : body.data;
+                    List<BuyerPoint> rows = new ArrayList<>();
+                    if (page != null && page.rows != null) {
+                        for (BuyerPoint row : page.rows) {
+                            if (row != null) {
+                                rows.add(row);
+                            }
+                        }
+                    }
+                    return new Paged<>(rows, page == null || page.links == null ? null : page.links.next);
+                }, callback));
     }
 
     /** {@code POST buyer/payouts}'s messages the app explains. */

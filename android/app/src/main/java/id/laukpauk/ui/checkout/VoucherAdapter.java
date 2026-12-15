@@ -52,7 +52,7 @@ final class VoucherAdapter extends ListAdapter<Voucher, VoucherAdapter.Holder> {
         ItemCheckoutVoucherBinding b = h.b;
         boolean selected = selectedId != null && selectedId.equals(v.id);
         b.row.setBackgroundResource(selected ? R.drawable.bg_checkout_selected : 0);
-        Images.circle(b.photo, Images.voucher(v.photo));
+        Images.smallCircle(b.photo, Images.voucher(v.photo));
         b.name.setText(v.name);
         b.voucherFor.setText(b.getRoot().getContext().getString(R.string.checkout_voucher_for,
                 b.getRoot().getContext().getString(v.typeLabel())));
