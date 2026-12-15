@@ -123,6 +123,8 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'androidx.activity:activity:1.13.0'
     implementation 'androidx.core:core:1.19.1'
+    // applies src/main/baseline-prof.txt on installs that don't come from Play
+    implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.2'

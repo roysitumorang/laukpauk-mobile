@@ -9,6 +9,8 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.util.List;
+
 import id.laukpauk.R;
 import id.laukpauk.data.model.delivery.DeliverySchedule;
 import id.laukpauk.databinding.ItemDeliveryScheduleBinding;
@@ -38,9 +40,17 @@ public class ScheduleAdapter extends ListAdapter<DeliverySchedule, ScheduleAdapt
         this.onSelect = onSelect;
     }
 
+    /** Redraws only the rows that were or become selected. */
     public void setSelected(DeliverySchedule j) {
+        String old = selectedKey;
         selectedKey = j == null ? "" : j.readable();
-        notifyDataSetChanged();
+        List<DeliverySchedule> items = getCurrentList();
+        for (int i = 0; i < items.size(); i++) {
+            String key = items.get(i).readable();
+            if (key.equals(old) != key.equals(selectedKey)) {
+                notifyItemChanged(i);
+            }
+        }
     }
 
     @NonNull
