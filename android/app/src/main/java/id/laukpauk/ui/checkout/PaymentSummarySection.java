@@ -120,7 +120,8 @@ final class PaymentSummarySection {
 
         show(b.rowVoucher, v != null);
         b.tvVoucherDeduction.setText(minus(s.voucherDiscount));
-        b.tvVoucherDeductionRemark.setText(ctx.getString(R.string.checkout_voucher_discount_remark, type,
+        b.tvVoucherDeductionRemark.setText(ctx.getString(R.string.checkout_voucher_discount_remark,
+                v != null ? ctx.getString(v.typeLabel()) : "",
                 s.statusVoucher == null ? "" : s.statusVoucher.toUpperCase()));
 
         long shippingFeeShown = shippingFeeVoucher ? s.totalShippingFee - s.voucherDiscount : s.totalShippingFee;

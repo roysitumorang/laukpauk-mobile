@@ -32,7 +32,7 @@ public class VoucherRepository extends BaseRepository {
 
     /** One voucher ({@code GET buyer/vouchers/:id}); ERROR 404 when it is not there. */
     public LiveData<Resource<Voucher>> getVoucherDetail(String voucherId) {
-        return load(api.buyerVoucher(idVoucher), (VoucherResponses.BuyerVoucher body) -> body == null ? null : body.data);
+        return load(api.buyerVoucher(voucherId), (VoucherResponses.BuyerVoucher body) -> body == null ? null : body.data);
     }
 
     /**
@@ -71,7 +71,7 @@ public class VoucherRepository extends BaseRepository {
     }
 
     public void useVoucher(String voucherId) {
-        session.setUsedVoucher(idVoucher);
+        session.setUsedVoucher(voucherId);
     }
 
     public void clearUsedVoucher() {

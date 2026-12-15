@@ -1,5 +1,9 @@
 package id.laukpauk.data.model.voucher;
 
+import androidx.annotation.StringRes;
+
+import id.laukpauk.R;
+
 import androidx.annotation.Nullable;
 
 import com.squareup.moshi.Json;
@@ -77,9 +81,9 @@ public class Voucher {
     }
 
     /** What the voucher reduces, as the screens name it (R.string.voucher_type_delivery or _shopping). */
-    @androidx.annotation.StringRes
+    @StringRes
     public int typeLabel() {
-        return isDeliveryCost() ? id.laukpauk.R.string.voucher_type_delivery : id.laukpauk.R.string.voucher_type_shopping;
+        return isDeliveryCost() ? R.string.voucher_type_delivery : R.string.voucher_type_shopping;
     }
 
     /** The zone of the effective times: "WIB" (+07:00), "WITA" (+08:00), "WIT" (+09:00), otherwise "UTC±hh:mm". */

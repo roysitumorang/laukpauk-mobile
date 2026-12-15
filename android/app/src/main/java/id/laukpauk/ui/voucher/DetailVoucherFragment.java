@@ -25,7 +25,7 @@ import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.util.Currency;
 
-/** DetailVoucher.dart. Argument: idVoucher. */
+/** DetailVoucher.dart. Argument: voucherId. */
 public class DetailVoucherFragment extends Fragment {
 
     private FragmentDetailVoucherBinding binding;
@@ -44,7 +44,7 @@ public class DetailVoucherFragment extends Fragment {
         AppContainer c = AppContainer.from(requireContext());
         final String voucherId = requireArguments().getString("voucherId", "");
         viewModel = new ViewModelProvider(this,
-                ViewModelFactory.of(() -> new DetailVoucherViewModel(c.voucherRepository, idVoucher)))
+                ViewModelFactory.of(() -> new DetailVoucherViewModel(c.voucherRepository, voucherId)))
                 .get(DetailVoucherViewModel.class);
         AppBars.setup(this, binding.appBar, getString(R.string.voucher_detail_title));
         Images.asset(binding.notFoundImage, "empty.png");
