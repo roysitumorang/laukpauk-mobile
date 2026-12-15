@@ -18,8 +18,7 @@ import id.laukpauk.data.model.cart.CartResponses;
 import id.laukpauk.data.remote.CartApi;
 
 /**
- * The shopping cart (legacy CheckoutModel cart parts, HeaderModel.getCartQuantity,
- * TransaksiModel.removeTransactionSession, AppState.jumlahCart).
+ * The shopping cart: its lines, the header's cart badge and the clean-up after an order.
  *
  * The first block of public methods is a CONTRACT used by other slices (header badge, product buy sheet,
  * checkout, payment results); the rest serves the cart screens.
@@ -244,13 +243,12 @@ public class CartRepository extends BaseRepository {
     }
 
     /**
-     * Legacy TransaksiModel.removeTransactionSession(): clears the cart code, the used voucher and the saved and
+     * After an order: clears the used voucher and the saved and
      * copied delivery selection, and refreshes the cart count. The buyer's cart is not touched here: creating a
      * transaction empties it on the backend, and "Kosongkan keranjang" empties it with {@link #clearBuyerCart}.
      * SUCCESS(true) when done.
      */
     public void clearTransactionSession(ResultCallback<Boolean> callback) {
-        session.clearCartCode();
         session.clearUsedVoucher();
         delivery.clear();
         delivery.clearCopied();

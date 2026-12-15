@@ -1,8 +1,8 @@
 # Laukpauk — native Android (Java)
 
-A screen-for-screen Java port of the Flutter app (its Dart sources were removed from this branch; they remain on `main` before this PR and in git history, commit 5390872). Same package name (`id.laukpauk`), same
-version code (50600) and same backend API, so it ships as an update to the existing Play listing and users
-stay logged in (the app reads Flutter's `FlutterSharedPreferences` file and `flutter.` key prefix as-is).
+The Laukpauk buyer app. Package name `id.laukpauk`, so it ships as an update to the existing Play listing; users of
+the app's first version stay signed in (`data/local/Prefs` moves that version's stored values into the app's own
+file at the first start).
 
 ## Build
 
@@ -19,16 +19,16 @@ cp laukpauk.properties.example laukpauk.properties   # fill in the backend URL a
 code builds, not that it talks to production.
 
 Release signing reads `key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; git-ignored).
-Prefer Play App Signing with a fresh upload key: the old `laukpauk.keystore` was committed to this repository and is still in its git history, so treat it as exposed. The Flutter project (lib/, android/, ios/, web/, assets/, pubspec) was removed from the tree; see git history before commit 7e0efa0 for the original sources.
+Prefer Play App Signing with a fresh upload key: the old `laukpauk.keystore` was committed to this repository and is still in its git history, so treat it as exposed.
 
 ## Configuration (`laukpauk.properties`)
 
-| Key | Was in the Flutter app |
+| Key | What it is |
 | --- | --- |
-| `API_BASE_URL` (the site, e.g. the invoice's base URL, is its scheme and host; `BASE_URL` is no longer read) | `lib/libraries/ServerPath.dart` (never committed) |
-| `MAPS_API_KEY` | the Flutter `android/app/src/main/AndroidManifest.xml` (in git history — rotate it) |
-| `FIREBASE_APP_ID`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID`, `FCM_BROADCAST_TOPIC` | new (push notifications moved from OneSignal to FCM, see below) |
-| `ENVIRONMENT` | `lib/libraries/Environment.dart` |
+| `API_BASE_URL` | the backend API, including `/v1`; its scheme and host are the backend's site (e.g. invoices) |
+| `MAPS_API_KEY` | Maps SDK for Android key of the location screen's map (an older key is in git history — rotate it) |
+| `FIREBASE_APP_ID`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID`, `FCM_BROADCAST_TOPIC` | push notifications (FCM, see below) |
+| `ENVIRONMENT` | the build's environment (one Firebase project or app per environment) |
 
 ## Android 16 (API 36) compatibility
 
@@ -68,7 +68,7 @@ Data layer                                              data/repository/XxxRepos
 | `data/repository` | one repository per domain (`CartRepository`, `DeliveryRepository`, `ProductRepository`, …). UI-free; network through Retrofit `enqueue`, results as `Resource<T>` (`LOADING` / `SUCCESS` / `ERROR`) |
 | `data/remote` | Retrofit interfaces, `ApiClient` (OkHttp + Moshi; JSON bodies, and the `X-Version-Code`, `X-Request-Id` and `Authorization: Bearer` headers on every backend request), `LenientJsonAdapterFactory` (the backend sends `"1"`/`1`/`true`, `""`/`false` for missing objects) |
 | `data/model/<feature>` | typed JSON DTOs: public fields named like the JSON keys, `@Json(name = …)` where they differ. Genuinely dynamic payloads are untyped trees (`Map<String, Object>` / `List<Object>`, read with `util/Json`; whole numbers are `Long`, see `util/JsonTreeAdapter`) |
-| `data/local` | `Prefs` (Flutter's `FlutterSharedPreferences` file and `flutter.` keys, so existing users stay signed in) and `SessionStore` |
+| `data/local` | `Prefs` (the stored values; moves the first version's values over once, so its users stay signed in) and `SessionStore` |
 | `di` | `AppContainer` (generated) and `ViewModelFactory` |
 | `util` | stateless helpers and constants (`Json`, `Currency`, `ServerPath`, …) |
 
@@ -116,14 +116,14 @@ Firebase is initialised in code from the `FIREBASE_*` values in `laukpauk.proper
 console or from `google-services.json`: `mobilesdk_app_id`, `api_key[0].current_key`, `project_id`,
 `project_number`), so no Firebase file is committed and the Google Services Gradle plugin is not used. Without
 these values the app builds and runs, just without push notifications. Use one Firebase project (or app) per
-`ENVIRONMENT`, as OneSignal used one app id per environment.
+`ENVIRONMENT`.
 
 How the backend reaches a device:
 
 | Notification | Target | App side |
 | --- | --- | --- |
-| Broadcast "Info" (`notifikasi: "update"`) | FCM topic `FCM_BROADCAST_TOPIC` (default `info`) | every install registers with FCM and subscribes at start |
-| Personal (`notifikasi: "khususuntukkamu"`) | the user's Firebase Installation IDs (FIDs) | FID sent on sign-in, app start and every `onRegistered`; removed on sign-out |
+| Broadcast "Info" | FCM topic `FCM_BROADCAST_TOPIC` (default `info`) | every install registers with FCM and subscribes at start |
+| Personal | the user's Firebase Installation IDs (FIDs) | FID sent on sign-in, app start and every `onRegistered`; removed on sign-out |
 
 FCM registers devices by Firebase Installation ID (`firebase_messaging_installation_id_enabled` in the manifest,
 `FirebaseMessaging.register()` at start, `PushMessagingService.onRegistered`), so there is no FCM token.
@@ -142,41 +142,39 @@ deletes the FID on the device (`FirebaseInstallations.delete()`) so notification
 should drop FIDs that FCM reports as `UNREGISTERED`.
 
 **Message format** (FCM HTTP v1). Send a `notification` (title/body/image, shown by the system while the app is in
-the background) plus `data` with the keys the OneSignal `additionalData` had, all strings:
+the background) plus `data`, all strings:
 
 ```jsonc
 {
   "message": {
     "fid": "<firebase installation id>",   // or "topic": "info"
     "notification": { "title": "Pesanan dikirim", "body": "Pesanan #123 sedang diantar", "image": "https://…" },
-    "data": { "notifikasi": "khususuntukkamu", "routeName": "/orderan", "routeParams": "{\"idTransaksi\":\"123\"}" },
+    "data": { "link": "/transactions/123", "unread_notifications": "2" },
     "android": { "notification": { "channel_id": "laukpauk_default" } }
   }
 }
 ```
 
-`data` keys: `notifikasi` (`update` → opens the Info detail with `idNotifikasi`; `khususuntukkamu` → opens
-`routeName` with `routeParams` through `MainRouter`), `idNotifikasi`, `routeName`, `routeParams`. Data-only
-messages are also shown, using `data.title`, `data.body` and `data.image`. Tapping a notification opens
-`MainActivity` with the data as extras and `MainRouter.handle` routes it; receiving one refreshes the bell badge.
+`data` keys: `link` (the backend's resource path; `/transactions/<id>` opens that order), `unread_notifications`
+(sets the bell badge) and `type` (`badge`: a data-only push that only sets the badge, e.g. a notification read on
+another device). Data-only messages are also shown, using `data.title`, `data.body` and `data.image`. Tapping a
+notification opens `MainActivity` with the data as extras and `MainRouter.handle` routes it.
 
-## Replaced Flutter plugins
+## Libraries
 
-| Flutter | Android |
+| Need | Library |
 | --- | --- |
-| http | Retrofit 3 + OkHttp 5 + Moshi (`data/remote`) |
-| provider | ViewModel + LiveData, shared state in repositories (`cartCount()`, `selection()`, `unreadCount()`) |
-| shared_preferences | `SharedPreferences`, same file and keys (`data/local/Prefs`) |
-| geolocator, google_maps_flutter | Play services Fused Location, Maps SDK `MapView` |
-| onesignal_flutter | Firebase Cloud Messaging (`push/`, `data/repository/PushRepository`) |
-| firebase_dynamic_links | Android App Links (`lp.me`). Firebase Dynamic Links shut down on Aug 25, 2025; `lp2021.page.link` links return 404 |
-| image_picker | Photo picker / camera (`ui/common/ImagePicker`) |
-| carousel_slider | `ViewPager2` / RecyclerView |
-| url_launcher, share | `ACTION_VIEW` / `ACTION_DIAL` / `ACTION_SEND` |
-| Xendit method channel | none: payments are shown from the order (code, QRIS or link), whichever gateway the backend uses |
+| HTTP | Retrofit 3 + OkHttp 5 + Moshi (`data/remote`) |
+| State | ViewModel + LiveData, shared state in repositories (`cartCount()`, `selection()`, `unreadCount()`) |
+| Stored values | `SharedPreferences` (`data/local/Prefs`) |
+| Location and map | Play services Fused Location, Maps SDK `MapView` |
+| Push notifications | Firebase Cloud Messaging (`push/`, `data/repository/PushRepository`) |
+| App links | Android App Links (`lp.me`). Firebase Dynamic Links shut down on Aug 25, 2025; `lp2021.page.link` links return 404 |
+| Photos | Photo picker / camera (`ui/common/ImagePicker`) |
+| Carousels | `ViewPager2` / RecyclerView |
+| Opening links, calls, sharing | `ACTION_VIEW` / `ACTION_DIAL` / `ACTION_SEND` |
 
 ## Not verified yet
 
-The port has been compiled (CI) but not run against the production backend or on a device. Before release:
-run the buyer flows on staging, every payment method included, and compare the API request
-sequence of both apps for the same flows.
+CI compiles, lints and unit-tests the app; it is not run against the production backend there. Before a release,
+run the buyer flows on staging, every payment method included.

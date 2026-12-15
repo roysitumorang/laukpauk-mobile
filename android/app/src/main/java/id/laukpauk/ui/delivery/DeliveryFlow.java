@@ -18,9 +18,8 @@ import id.laukpauk.di.AppContainer;
 import id.laukpauk.ui.common.Images;
 
 /**
- * The delivery address + schedule flows (legacy HeaderModel.adjd / showAlamatPengantaran / makeSureADJD /
- * alertADJDKadaluarsa, ProdukModel/PaketModel.adjdNotSetAlert, ADJDModel). Results are
- * stored by DeliveryRepository, so callers usually just observe {@code deliveryRepository.selection()}.
+ * The delivery address + schedule flows: asking for them, the header's address pill, the expired-schedule alert
+ * and the "set your delivery first" prompt of the buy buttons. Results are stored by DeliveryRepository, so callers usually just observe {@code deliveryRepository.selection()}.
  *
  * {@link #ask} runs in a headless {@link DeliveryFlowFragment} on the activity; the callbacks are only invoked
  * while the calling fragment is still added. The map screen returns through NavResults key
@@ -70,7 +69,7 @@ public final class DeliveryFlow {
         });
     }
 
-    /** The header's address pill: legacy showAlamatPengantaran; "ubah lokasi" clears and re-asks. */
+    /** The header's address pill: "ubah lokasi" clears and re-asks. */
     public static void change(Fragment fragment, @Nullable Callback onDone) {
         if (!fragment.isAdded()) {
             return;
@@ -92,7 +91,7 @@ public final class DeliveryFlow {
                 }).show();
     }
 
-    /** Legacy alertADJDKadaluarsa: the saved schedule has expired; {@code onClosed} runs when dismissed. */
+    /** The saved schedule has expired; {@code onClosed} runs when dismissed. */
     public static void alertExpired(Fragment fragment, @Nullable Runnable onClosed) {
         if (!fragment.isAdded()) {
             if (onClosed != null) {

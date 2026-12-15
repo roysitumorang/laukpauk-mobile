@@ -16,7 +16,7 @@ import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.AppBars;
 
-/** TransactionItem as a route (Daftar Belanjaan). Args: transactionId, cartCode?. */
+/** TransactionItem as a route (Daftar Belanjaan). Args: transactionId. */
 public class TransactionItemFragment extends Fragment {
 
     private FragmentTransactionItemBinding binding;
@@ -32,7 +32,7 @@ public class TransactionItemFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer c = AppContainer.from(requireContext());
-        String transactionId = requireArguments().getString("idTransaksi", "");
+        String transactionId = requireArguments().getString("transactionId", "");
         AppBars.setup(this, binding.appBar, getString(R.string.orders_shopping_list));
         TransactionItemViewModel vm = new ViewModelProvider(this, ViewModelFactory.of(
                 () -> new TransactionItemViewModel(c.transactionRepository, transactionId)))

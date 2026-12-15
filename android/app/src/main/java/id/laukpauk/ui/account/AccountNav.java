@@ -19,7 +19,7 @@ final class AccountNav {
         nav.navigate(R.id.loginFragment);
     }
 
-    /** Legacy pushAndRemoveUntil to the start screen: home with an empty back stack behind it. */
+    /** Back to the start screen: home with an empty back stack behind it. */
     static void toHome(Fragment fragment) {
         NavController nav = NavHostFragment.findNavController(fragment);
         nav.navigate(R.id.homePageFragment, null,

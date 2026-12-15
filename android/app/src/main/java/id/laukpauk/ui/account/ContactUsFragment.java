@@ -21,7 +21,7 @@ import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.Messages;
 
-/** HubungiKami.dart: chat with Laukpauk on WhatsApp. */
+/** Chat with Laukpauk on WhatsApp. */
 public class ContactUsFragment extends Fragment {
 
     private FragmentContactUsBinding binding;
@@ -37,7 +37,7 @@ public class ContactUsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppBars.setup(this, binding.appBar, getString(R.string.account_contact_title));
-        Images.asset(binding.image, "hubungi-kami.png");
+        Images.asset(binding.image, "contact-us.png");
         AppContainer c = AppContainer.from(requireContext());
         ContactUsViewModel viewModel = new ViewModelProvider(this,
                 ViewModelFactory.of(() -> new ContactUsViewModel(c.settingRepository)))

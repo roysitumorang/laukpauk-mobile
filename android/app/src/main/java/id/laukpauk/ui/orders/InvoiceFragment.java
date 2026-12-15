@@ -25,7 +25,7 @@ import id.laukpauk.util.ServerPath;
 /**
  * An order's invoice ({@code GET buyer/transactions/:id/invoice}, an HTML page the request needs the session's token
  * for, so it is fetched here and shown in a WebView). "Cetak" and the page's own button print it or save it as PDF.
- * Args: idTransaksi, and nomorTransaksi (the title and the PDF's name).
+ * Args: transactionId, and referenceNumber (the title and the PDF's name).
  */
 public class InvoiceFragment extends Fragment {
 
@@ -42,8 +42,8 @@ public class InvoiceFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        String transactionId = requireArguments().getString("idTransaksi", "");
-        referenceNumber = requireArguments().getString("nomorTransaksi", "");
+        String transactionId = requireArguments().getString("transactionId", "");
+        referenceNumber = requireArguments().getString("referenceNumber", "");
         AppBars.setup(this, binding.appBar, TextUtils.isEmpty(referenceNumber)
                 ? getString(R.string.orders_invoice) : referenceNumber);
         binding.appBar.toolbar.inflateMenu(R.menu.menu_invoice);

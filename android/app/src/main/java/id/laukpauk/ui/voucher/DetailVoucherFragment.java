@@ -25,7 +25,7 @@ import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.util.Currency;
 
-/** DetailVoucher.dart. Argument: idVoucher. */
+/** One voucher's detail, with "Gunakan" / "Batalkan". Argument: voucherId. */
 public class DetailVoucherFragment extends Fragment {
 
     private FragmentDetailVoucherBinding binding;
@@ -42,9 +42,9 @@ public class DetailVoucherFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer c = AppContainer.from(requireContext());
-        final String idVoucher = requireArguments().getString("idVoucher", "");
+        final String voucherId = requireArguments().getString("voucherId", "");
         viewModel = new ViewModelProvider(this,
-                ViewModelFactory.of(() -> new DetailVoucherViewModel(c.voucherRepository, idVoucher)))
+                ViewModelFactory.of(() -> new DetailVoucherViewModel(c.voucherRepository, voucherId)))
                 .get(DetailVoucherViewModel.class);
         AppBars.setup(this, binding.appBar, getString(R.string.voucher_detail_title));
         Images.asset(binding.notFoundImage, "empty.png");
@@ -76,14 +76,13 @@ public class DetailVoucherFragment extends Fragment {
         binding.notFound.setVisibility(View.GONE);
         binding.content.setVisibility(View.VISIBLE);
 
-        String type = v.type();
+        String type = getString(v.typeLabel());
         boolean used = viewModel.isThisVoucherUsed();
 
         Images.url(binding.photo, Images.voucher(v.photo));
         binding.name.setText(v.name);
         binding.type.setText(type.toUpperCase(Locale.ROOT));
-        binding.explanation.setText(type.toLowerCase(Locale.ROOT).equals("ongkir")
-                ? R.string.voucher_shipping_type : R.string.voucher_shopping_type);
+        binding.explanation.setText(v.isDeliveryCost() ? R.string.voucher_shipping_type : R.string.voucher_shopping_type);
         binding.value.setText(Currency.formatRupiah(v.value, 0));
         binding.code.setText(v.code == null ? "" : v.code.toUpperCase(Locale.ROOT));
         binding.minimum.setText(Currency.formatRupiah(v.minimumShopping, 0));

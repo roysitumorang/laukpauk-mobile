@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Legacy CustomButton(pill, themeColor): green pill button. -->
+    <!-- Green pill button. -->
     <style name="ProductButton" parent="Widget.MaterialComponents.Button">
         <item name="backgroundTint">@color/green</item>
         <item name="cornerRadius">50dp</item>

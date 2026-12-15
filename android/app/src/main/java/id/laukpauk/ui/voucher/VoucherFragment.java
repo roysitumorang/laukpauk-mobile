@@ -19,7 +19,7 @@ import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.AuthGate;
 
-/** Voucher.dart: "Voucher Saya" (signed-in users only). Argument: appBarTitle (optional). */
+/** "Voucher Saya" (signed-in users only). Argument: appBarTitle (optional). */
 public class VoucherFragment extends Fragment {
 
     private FragmentVoucherBinding binding;
@@ -44,7 +44,7 @@ public class VoucherFragment extends Fragment {
 
         final VoucherAdapter adapter = new VoucherAdapter(voucher -> {
             Bundle args = new Bundle();
-            args.putString("idVoucher", voucher.id);
+            args.putString("voucherId", voucher.id);
             NavHostFragment.findNavController(this).navigate(R.id.detailVoucherFragment, args);
         });
         binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));

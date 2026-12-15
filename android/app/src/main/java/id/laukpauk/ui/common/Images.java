@@ -10,13 +10,13 @@ import com.bumptech.glide.request.RequestOptions;
 import id.laukpauk.R;
 
 /**
- * Image loading with Glide. Bundled images live in {@code assets/img/} (the Flutter app's
- * {@code assets/img/}); server images are the full URLs the API sends.
+ * Image loading with Glide. Bundled images live in {@code assets/img/}; server images are the full URLs the API
+ * sends.
  */
 public final class Images {
     private Images() {}
 
-    /** A bundled image, e.g. {@code Images.asset(iv, "notifikasi/orderan.png")}. */
+    /** A bundled image, e.g. {@code Images.asset(iv, "notifications/order.png")}. */
     public static void asset(ImageView view, String pathInAssetsImg) {
         Glide.with(view).load("file:///android_asset/img/" + pathInAssetsImg).into(view);
     }

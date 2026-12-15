@@ -19,7 +19,7 @@ import id.laukpauk.data.repository.DeliveryRepository;
 import id.laukpauk.util.Json;
 
 /**
- * State machine of {@link DeliveryFlow#ask} (legacy HeaderModel.adjd). Lives in the headless
+ * State machine of {@link DeliveryFlow#ask}. Lives in the headless
  * {@link DeliveryFlowFragment}'s ViewModel so it survives rotation; the fragment renders {@link #step}.
  */
 public class DeliveryFlowViewModel extends ViewModel {
@@ -234,7 +234,7 @@ public class DeliveryFlowViewModel extends ViewModel {
         });
     }
 
-    /** "OK" of the GPS-off hint: the flow ends without saving (legacy finishAdjd). */
+    /** "OK" of the GPS-off hint: the flow ends without saving. */
     public void gpsOk() {
         if (!addresses.isEmpty()) {
             step.setValue(Step.ADDRESSES);

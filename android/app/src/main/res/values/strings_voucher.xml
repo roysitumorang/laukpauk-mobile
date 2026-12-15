@@ -8,6 +8,9 @@
     <string name="voucher_label_excluded">Tidak Berlaku untuk Produk</string>
     <string name="voucher_detail_title">Detail Voucher</string>
     <string name="voucher_not_found">Detail Voucher Tidak Ditemukan</string>
+    <!-- what a voucher reduces, in "Voucher untuk mengurangi %1$s" and the voucher's tag -->
+    <string name="voucher_type_delivery">ongkir</string>
+    <string name="voucher_type_shopping">belanja</string>
     <string name="voucher_shipping_type">Voucher untuk mengurangi ongkos kirim</string>
     <string name="voucher_shopping_type">Voucher untuk mengurangi total belanja</string>
     <string name="voucher_label_code">Kode Voucher</string>

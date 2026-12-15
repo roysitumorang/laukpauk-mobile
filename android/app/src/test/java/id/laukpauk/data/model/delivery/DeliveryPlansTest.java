@@ -89,4 +89,24 @@ public class DeliveryPlansTest {
         assertFalse(DeliveryPlans.isPast("2026-11-20T11:00:00+07:00", now));
         assertFalse(DeliveryPlans.isPast(null, now));
     }
+
+    @Test
+    public void renamesAnOldSavedSchedule() {
+        java.util.Map<String, Object> saved = new java.util.LinkedHashMap<>();
+        saved.put("kode", "2026-12-15T08:00:00+07:00");
+        saved.put("day", "Besok");
+        saved.put("sessi", "Pagi");
+        saved.put("rentangWaktu", "08:00 - 10:00");
+        saved.put("isFull", false);
+        saved.put("isOpened", true);
+        saved.put("setOn", "2026-12-14 9:5:7");
+        saved.put("delivery_time", "2026-12-15T08:00:00+07:00");
+        DeliverySchedule schedule = new DeliverySchedule(DeliverySchedule.renameOldFields(saved));
+        assertEquals("2026-12-15T08:00:00+07:00", schedule.code);
+        assertEquals("Pagi", schedule.session);
+        assertEquals("08:00 - 10:00", schedule.timeRange);
+        assertTrue(schedule.isOpened);
+        assertEquals(new java.util.TreeSet<>(java.util.Arrays.asList("code", "day", "session", "time_range", "is_full",
+                "is_opened", "delivery_time")), new java.util.TreeSet<>(saved.keySet()));
+    }
 }

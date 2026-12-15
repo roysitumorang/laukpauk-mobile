@@ -40,7 +40,7 @@ import id.laukpauk.ui.common.AuthGate;
 import id.laukpauk.ui.common.Messages;
 
 /**
- * PesananSaya.dart: the buyer's transactions ({@code GET buyer/transactions}): "Hari Ini" (created today, with a
+ * The buyer's transactions ({@code GET buyer/transactions}): "Hari Ini" (created today, with a
  * status dropdown) or a status tab with creation dates. Args: statusTransaksi (initial tab 0..7).
  */
 public class MyOrdersFragment extends Fragment {
@@ -67,7 +67,7 @@ public class MyOrdersFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer c = AppContainer.from(requireContext());
-        int initialTab = requireArguments().getInt("statusTransaksi", 0);
+        int initialTab = requireArguments().getInt("transactionStatus", 0);
         if (initialTab < 0 || initialTab >= TAB_LABELS.length) {
             initialTab = 0;
         }
@@ -79,7 +79,7 @@ public class MyOrdersFragment extends Fragment {
         AppBars.setup(this, binding.appBar, getString(R.string.orders_transaction_records));
         NavController nav = NavHostFragment.findNavController(this);
         if (nav.getPreviousBackStackEntry() == null) {
-            // a tab root: the legacy AppBar had no back button when the route could not be popped
+            // a tab root: no back button when there is nothing to go back to
             binding.appBar.toolbar.setNavigationIcon(null);
         }
 
@@ -87,14 +87,14 @@ public class MyOrdersFragment extends Fragment {
             @Override
             public void onOpen(BuyerTransaction t) {
                 Bundle args = new Bundle();
-                args.putString("idTransaksi", t.id);
+                args.putString("transactionId", t.id);
                 nav.navigate(R.id.transactionDetailFragment, args);
             }
 
             @Override
             public void onOrderAgain(BuyerTransaction t) {
                 Bundle args = new Bundle();
-                args.putString("idTransaksi", t.id);
+                args.putString("transactionId", t.id);
                 nav.navigate(R.id.repeatOrderFragment, args);
             }
 

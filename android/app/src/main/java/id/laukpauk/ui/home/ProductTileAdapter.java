@@ -15,7 +15,6 @@ import id.laukpauk.data.model.home.LowestPrice;
 import id.laukpauk.databinding.ItemHomeProductBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
-import id.laukpauk.util.DefaultImage;
 
 /** The horizontal product tiles of the home page. */
 public class ProductTileAdapter extends ListAdapter<HomeProduct, ProductTileAdapter.Holder> {
@@ -41,11 +40,7 @@ public class ProductTileAdapter extends ListAdapter<HomeProduct, ProductTileAdap
         final ItemHomeProductBinding b = h.binding;
         h.boundId = p.id;
 
-        if (DefaultImage.defaultProduct.equals(p.photo)) {
-            b.photo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        } else {
-            b.photo.setScaleType(ImageView.ScaleType.FIT_XY);
-        }
+        b.photo.setScaleType(ImageView.ScaleType.FIT_XY);
         Images.url(b.photo, Images.product(p.photo));
         b.promo.setVisibility(p.isInActivePromo() ? View.VISIBLE : View.GONE);
         b.saving.setVisibility(View.GONE);

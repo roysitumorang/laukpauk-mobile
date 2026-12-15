@@ -46,7 +46,7 @@ public class PointsHistoryAdapter extends ListAdapter<BuyerPoint, PointsHistoryA
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         BuyerPoint item = getItem(position);
         ItemAccountPointsHistoryBinding b = holder.binding;
-        Images.asset(b.icon, "poin.png");
+        Images.asset(b.icon, "points.png");
         b.value.setText(Currency.formatRupiah(item.amount, 0));
         b.value.setTextColor(ContextCompat.getColor(b.getRoot().getContext(),
                 item.amount >= 0 ? R.color.text_success : R.color.text_danger));

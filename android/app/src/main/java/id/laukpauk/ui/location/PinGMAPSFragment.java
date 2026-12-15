@@ -39,7 +39,7 @@ import id.laukpauk.ui.common.NavResults;
 import id.laukpauk.util.Json;
 
 /**
- * PinGMAPS.dart: pick a delivery address on a map (long-press, search box or the given start position).
+ * Pick a delivery address on a map (long-press, search box or the given start position).
  * Args: currentLatitude, currentLongitude (default Merdeka Walk Medan), appBarText.
  * Result: {@link #RESULT_KEY} = JSON text {formattedAddress, lat, lng} (strings) via NavResults on the previous
  * screen; no result when the buyer just goes back.
@@ -154,7 +154,7 @@ public class PinGMAPSFragment extends Fragment {
         binding.suggestionsCard.setVisibility(View.VISIBLE);
     }
 
-    /** Legacy pindahLokasi: animate to the position (zoom 16) and replace the marker. */
+    /** Animate to the position (zoom 16) and replace the marker. */
     private void showPosition(PinGMAPSViewModel.Position p, boolean animate) {
         if (googleMap == null || p == shown) {
             return;

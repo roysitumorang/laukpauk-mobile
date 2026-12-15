@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Flutter's default text colour (black87) -->
+    <!-- the default text colour: black at 87% -->
     <color name="home_text">#DD000000</color>
     <color name="home_overlay_40">#66000000</color>
     <color name="home_amber">#FFC107</color>

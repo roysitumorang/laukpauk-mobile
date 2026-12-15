@@ -53,15 +53,15 @@ public final class DeliveryPlans {
                 hours += " - " + HOUR.format(start.plus(interval));
             }
             Map<String, Object> raw = new LinkedHashMap<>();
-            raw.put("kode", text);
-            raw.put("day", dayLabel(start.toLocalDate(), now.toLocalDate()));
-            raw.put("sessi", session(start.getHour()));
-            raw.put("rentangWaktu", hours);
-            raw.put("isFull", false);
-            raw.put("isOpened", start.isAfter(now));
+            raw.put(DeliverySchedule.KEY_CODE, text);
+            raw.put(DeliverySchedule.KEY_DAY, dayLabel(start.toLocalDate(), now.toLocalDate()));
+            raw.put(DeliverySchedule.KEY_SESSION, session(start.getHour()));
+            raw.put(DeliverySchedule.KEY_TIME_RANGE, hours);
+            raw.put(DeliverySchedule.KEY_IS_FULL, false);
+            raw.put(DeliverySchedule.KEY_IS_OPENED, start.isAfter(now));
             raw.put(DeliverySchedule.KEY_DELIVERY_TIME, text);
-            raw.put("delivery_plan_id", plan.id);
-            raw.put("delivery_plan_name", plan.name);
+            raw.put(DeliverySchedule.KEY_DELIVERY_PLAN_ID, plan.id);
+            raw.put(DeliverySchedule.KEY_DELIVERY_PLAN_NAME, plan.name);
             list.add(new DeliverySchedule(raw));
         }
         return list;

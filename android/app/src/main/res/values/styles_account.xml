@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Legacy CustomButton: theme coloured, pill shaped (filled and outline variants) -->
+    <!-- Theme coloured, pill shaped (filled and outline variants) -->
     <style name="Widget.Account.Button" parent="Widget.MaterialComponents.Button">
         <item name="cornerRadius">28dp</item>
         <item name="backgroundTint">@color/green</item>

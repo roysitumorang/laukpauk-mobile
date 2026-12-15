@@ -23,7 +23,7 @@ import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.Messages;
 
-/** RepeatOrder.dart. Args: transactionId. */
+/** "Pesan Lagi": a past order's items, to put in the cart again. Args: transactionId. */
 public class RepeatOrderFragment extends Fragment {
 
     private FragmentRepeatOrderBinding binding;
@@ -41,7 +41,7 @@ public class RepeatOrderFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer c = AppContainer.from(requireContext());
-        String transactionId = requireArguments().getString("idTransaksi", "");
+        String transactionId = requireArguments().getString("transactionId", "");
         viewModel = new ViewModelProvider(this, ViewModelFactory.of(() -> new RepeatOrderViewModel(
                 c.transactionRepository, c.cartRepository, transactionId))).get(RepeatOrderViewModel.class);
 

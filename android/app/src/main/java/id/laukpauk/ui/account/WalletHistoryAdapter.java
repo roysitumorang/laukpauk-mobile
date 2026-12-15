@@ -17,7 +17,7 @@ import id.laukpauk.data.model.account.BuyerWallet;
 import id.laukpauk.databinding.ItemAccountWalletHistoryBinding;
 import id.laukpauk.util.Currency;
 
-/** One row of the wallet history (HistoriDompetItem.dart). */
+/** One row of the wallet history. */
 public class WalletHistoryAdapter extends ListAdapter<BuyerWallet, WalletHistoryAdapter.Holder> {
 
     public WalletHistoryAdapter() {

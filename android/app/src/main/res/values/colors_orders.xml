@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Flutter's default text colour (black87) -->
+    <!-- the default text colour: black at 87% -->
     <color name="orders_black87">#DD000000</color>
     <!-- translucent #66CC99 (Catatan, filter box) -->
     <color name="orders_green_tint">#5566CC99</color>

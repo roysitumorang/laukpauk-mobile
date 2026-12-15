@@ -55,7 +55,7 @@ public abstract class BaseRepository {
     }
 
     /**
-     * A JSON request body from alternating keys and values: {@code body("idUser", id, "otp", otp)}.
+     * A JSON request body from alternating keys and values: {@code body("user_id", id, "code", code)}.
      * Keys with a null value are left out.
      */
     protected static Map<String, Object> body(Object... keysAndValues) {

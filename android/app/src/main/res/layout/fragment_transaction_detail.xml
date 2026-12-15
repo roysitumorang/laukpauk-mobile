@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DetailTransaksi.dart: status card, "Daftar Belanjaan" card and the delivery / totals card. -->
+<!-- Status card, "Daftar Belanjaan" card and the delivery / totals card. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -203,15 +203,6 @@
                                     android:textColor="@color/nearly_black"
                                     android:textSize="14sp"
                                     android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/howToPay"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/orders_payment_steps"
-                                    android:textColor="@color/text_danger"
-                                    android:textSize="12sp"
-                                    android:visibility="gone" />
                             </LinearLayout>
 
                             <TextView

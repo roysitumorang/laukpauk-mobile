@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shared green app bar of the detail screens (the Dart AppBar(backgroundColor: CustomColors.green) with a
-     centred white title, iOS-style). Include it and call AppBars.setup(fragment, binding.appBar, title). -->
+<!-- Shared green app bar of the detail screens, with a centred white title. Include it and call AppBars.setup(fragment, binding.appBar, title). -->
 <com.google.android.material.appbar.MaterialToolbar xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/toolbar"

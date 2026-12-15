@@ -12,7 +12,7 @@ import id.laukpauk.data.model.product.LowestPrice;
 import id.laukpauk.data.repository.ProductRepository;
 
 /**
- * Lowest price per product id for the product tiles (each legacy tile loaded its own price). Owned by a
+ * Lowest price per product id for the product tiles (rather than each tile loading its own). Owned by a
  * ViewModel; {@link LowestPrice#NONE} marks "no price list" (also after a failed request).
  */
 public class LowestPriceStore {

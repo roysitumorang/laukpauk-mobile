@@ -10,7 +10,7 @@ import androidx.lifecycle.ViewModel;
 import id.laukpauk.data.repository.CartRepository;
 import id.laukpauk.data.repository.StartupRepository;
 
-/** Decides where the splash screen continues after its delay (legacy SplashScreen._initialization). */
+/** Decides where the splash screen continues after its delay. */
 public class SplashViewModel extends ViewModel {
 
     /** Continue to the destination given in the {@code routeTo} argument. */

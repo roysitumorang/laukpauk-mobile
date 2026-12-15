@@ -17,7 +17,7 @@ import id.laukpauk.databinding.SheetCheckoutVoucherBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
 
-/** Bottom sheet "Voucher Kamu" (legacy CheckoutModel.showVoucher). */
+/** Bottom sheet "Voucher Kamu". */
 final class VoucherSheet {
     private VoucherSheet() {}
 

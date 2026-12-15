@@ -30,7 +30,7 @@ import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.AuthGate;
 
-/** HistoriDompet.dart: wallet history. Argument: walletType ("referral" / "potongantransaksi", optional). */
+/** Wallet history. Argument: walletType (MainRouter.WALLET_TYPE_DISCOUNT opens the discounts). */
 public class WalletHistoryFragment extends Fragment {
 
     private FragmentWalletHistoryBinding binding;
@@ -49,12 +49,12 @@ public class WalletHistoryFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppBars.setup(this, binding.appBar, getString(R.string.account_wallet_title));
         AppContainer c = AppContainer.from(requireContext());
-        String arg = requireArguments().getString("jenisDompet");
+        String arg = requireArguments().getString("walletType");
         int initial = 0;
         if (arg != null) {
             String lc = arg.toLowerCase(Locale.ROOT);
             // referral points are in the points history now: a referral link opens all
-            initial = lc.equals("potongantransaksi") ? 1 : 0;
+            initial = lc.equals(id.laukpauk.ui.startup.MainRouter.WALLET_TYPE_DISCOUNT) ? 1 : 0;
         }
         final int initialType = initial;
         viewModel = new ViewModelProvider(this,

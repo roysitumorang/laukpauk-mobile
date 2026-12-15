@@ -31,7 +31,7 @@ import id.laukpauk.ui.common.AuthGate;
 import id.laukpauk.ui.delivery.DeliveryFlow;
 
 /**
- * Checkout.dart: recipient form, delivery schedule, payment summary and the "Bayar" bar. Needs a signed-in,
+ * Recipient form, delivery schedule, payment summary and the "Bayar" bar. Needs a signed-in,
  * verified user. State lives in {@link CheckoutViewModel}; the sections are bound by small helper classes.
  */
 public class CheckoutFragment extends Fragment {
@@ -243,7 +243,7 @@ public class CheckoutFragment extends Fragment {
                 .show();
     }
 
-    /** Legacy deleteAlamatDanJadwalDelivery + HeaderModel.adjd: clear, ask again, then restart from the splash. */
+    /** Clear, ask again, then restart from the splash. */
     private void chooseNewSchedule() {
         c.deliveryRepository.clear();
         DeliveryFlow.ask(this, saved -> {
@@ -282,7 +282,7 @@ public class CheckoutFragment extends Fragment {
             return;
         }
         if (vm.schedule().getValue() == null) {
-            return; // legacy: no saved schedule, nothing happens
+            return; // no saved schedule: nothing happens
         }
         if (!CheckoutRepository.hasPositiveTotal(s.overallTotal)) {
             info(R.string.checkout_title, R.string.checkout_insufficient, null);

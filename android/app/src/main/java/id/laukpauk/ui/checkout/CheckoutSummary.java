@@ -6,7 +6,7 @@ import androidx.annotation.Nullable;
 
 import id.laukpauk.data.model.voucher.Voucher;
 
-/** The computed totals of the Checkout screen (legacy CheckoutGlobalState + dataRingkasanPembayaran). Immutable. */
+/** The computed totals of the Checkout screen. Immutable. */
 public final class CheckoutSummary {
     public boolean isFormCompleted;
     public boolean isPointUsed;

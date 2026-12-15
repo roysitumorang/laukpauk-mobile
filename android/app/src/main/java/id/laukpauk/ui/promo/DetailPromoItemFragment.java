@@ -31,7 +31,7 @@ import id.laukpauk.util.Currency;
  */
 public class DetailPromoItemFragment extends Fragment {
 
-    public static final String ARG_PROMOTION_ID = "idPromotion";
+    public static final String ARG_PROMOTION_ID = "promotionId";
     public static final String ARG_PROMOTION_ITEM_ID = "idPromotionItem";
 
 
@@ -58,7 +58,7 @@ public class DetailPromoItemFragment extends Fragment {
 
         binding.header.bind(this);
         Images.asset(binding.notFoundImage, "empty.png");
-        Images.asset(binding.yuhu.yuhuImage, "icons/timbangan.png");
+        Images.asset(binding.yuhu.yuhuImage, "icons/scale.png");
         binding.refresh.setOnRefreshListener(viewModel::load);
 
         viewModel.getDetail().observe(getViewLifecycleOwner(), this::render);

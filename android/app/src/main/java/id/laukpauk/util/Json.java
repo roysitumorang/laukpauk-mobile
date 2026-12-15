@@ -173,7 +173,7 @@ public final class Json {
         return def;
     }
 
-    /** Truthy values: true, 1, "1", "true", "ya", "yes". Falsy: false, 0, "0", "false", "", "tidak", "no". */
+    /** Truthy values: true, 1, "1", "true", "yes". Falsy: false, 0, "0", "false", "", "no". */
     public static boolean asBool(@Nullable Object e, boolean def) {
         if (e instanceof Boolean) {
             return (Boolean) e;
@@ -183,10 +183,10 @@ public final class Json {
         }
         if (e instanceof String) {
             String s = ((String) e).trim().toLowerCase();
-            if (s.equals("1") || s.equals("true") || s.equals("ya") || s.equals("yes")) {
+            if (s.equals("1") || s.equals("true") || s.equals("yes")) {
                 return true;
             }
-            if (s.equals("0") || s.equals("false") || s.isEmpty() || s.equals("tidak") || s.equals("no")) {
+            if (s.equals("0") || s.equals("false") || s.isEmpty() || s.equals("no")) {
                 return false;
             }
         }

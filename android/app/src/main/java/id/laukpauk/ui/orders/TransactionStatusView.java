@@ -14,7 +14,7 @@ import androidx.core.content.ContextCompat;
 import id.laukpauk.R;
 import id.laukpauk.databinding.ViewOrdersStatusStepBinding;
 
-/** StatusTransaksi.dart: the 4-step delivery indicator (Diterima, Proses, Kirim, Selesai). */
+/** The 4-step delivery indicator (Diterima, Proses, Kirim, Selesai). */
 public class TransactionStatusView extends LinearLayout {
 
     private static final int[] ICONS = {R.drawable.ic_fa_check_circle_regular, R.drawable.ic_fa_box_open,

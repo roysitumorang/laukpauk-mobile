@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- NotifikasiGlobalItem: picture, upper-case title, message (75 chars), date. Unread rows are tinted. -->
+<!-- One notification: picture, upper-case title, message (75 chars), date. Unread rows are tinted. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/row"
     android:layout_width="match_parent"

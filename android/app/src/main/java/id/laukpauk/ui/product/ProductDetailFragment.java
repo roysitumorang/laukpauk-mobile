@@ -36,7 +36,7 @@ import id.laukpauk.ui.common.NavResults;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
 
-/** Product detail from {@code GET buyer/products/:id}: photo, name, category, the "Pilihan Satuan" select box, "Beli" and the description. Arg: idProduk. */
+/** Product detail from {@code GET buyer/products/:id}: photo, name, category, the "Pilihan Satuan" select box, "Beli" and the description. Arg: productId. */
 public class ProductDetailFragment extends Fragment {
 
     private FragmentProductDetailBinding binding;
@@ -59,12 +59,12 @@ public class ProductDetailFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer c = AppContainer.from(requireContext());
-        final String productId = requireArguments().getString("idProduk", "");
+        final String productId = requireArguments().getString("productId", "");
         viewModel = new ViewModelProvider(this, ViewModelFactory.of(
                 () -> new ProductDetailViewModel(c.productRepository, productId))).get(ProductDetailViewModel.class);
 
         binding.header.bind(this);
-        Images.asset(binding.yuhu.yuhuImage, "icons/timbangan.png");
+        Images.asset(binding.yuhu.yuhuImage, "icons/scale.png");
         Images.asset(binding.notFoundImage, "empty.png");
         Images.asset(binding.othersEmptyImage, "empty.png");
         binding.refresh.setColorSchemeResources(R.color.green);
@@ -142,7 +142,7 @@ public class ProductDetailFragment extends Fragment {
     /** Another product's detail, in place of this one. */
     private void openProduct(BuyerProduct item) {
         Bundle args = new Bundle();
-        args.putString("idProduk", item.id);
+        args.putString("productId", item.id);
         NavHostFragment.findNavController(this).navigate(R.id.productDetailFragment, args,
                 new NavOptions.Builder().setPopUpTo(R.id.productDetailFragment, true).build());
     }

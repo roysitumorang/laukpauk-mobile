@@ -33,10 +33,10 @@ public class BuyerVouchersTest {
         assertEquals("ONGKIRHEMAT", v.code);
         assertEquals(10000, v.value);
         assertEquals(50000, v.minimumShopping);
-        assertEquals("ongkir", v.type());
+        assertTrue(v.isDeliveryCost());
         assertEquals("https://sadia.id/photos/v1.jpg", v.photo);
         Voucher shopping = body.data.get(1);
-        assertEquals("belanja", shopping.type());
+        assertFalse(shopping.isDeliveryCost());
         assertNull(shopping.code);
         assertEquals(1, v.quotaPerBuyer);
         assertEquals("1 November 2026", v.validFrom());

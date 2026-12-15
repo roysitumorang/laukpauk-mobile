@@ -14,14 +14,14 @@ import id.laukpauk.data.repository.VoucherRepository;
 public class DetailVoucherViewModel extends ViewModel {
 
     private final VoucherRepository repository;
-    private final String idVoucher;
+    private final String voucherId;
     private final MediatorLiveData<Resource<Voucher>> detail = new MediatorLiveData<>();
     private final MutableLiveData<String> usedVoucherId = new MutableLiveData<>();
     private LiveData<Resource<Voucher>> source;
 
-    public DetailVoucherViewModel(VoucherRepository repository, String idVoucher) {
+    public DetailVoucherViewModel(VoucherRepository repository, String voucherId) {
         this.repository = repository;
-        this.idVoucher = idVoucher;
+        this.voucherId = voucherId;
     }
 
     public LiveData<Resource<Voucher>> getDetail() {
@@ -39,7 +39,7 @@ public class DetailVoucherViewModel extends ViewModel {
 
     public boolean isThisVoucherUsed() {
         String used = usedVoucherId.getValue();
-        return used != null && used.equals(idVoucher);
+        return used != null && used.equals(voucherId);
     }
 
     public void load() {
@@ -47,7 +47,7 @@ public class DetailVoucherViewModel extends ViewModel {
         if (source != null) {
             detail.removeSource(source);
         }
-        source = repository.getVoucherDetail(idVoucher);
+        source = repository.getVoucherDetail(voucherId);
         detail.addSource(source, detail::setValue);
     }
 
@@ -55,7 +55,7 @@ public class DetailVoucherViewModel extends ViewModel {
     public boolean toggle() {
         boolean nowUsed = !isThisVoucherUsed();
         if (nowUsed) {
-            repository.useVoucher(idVoucher);
+            repository.useVoucher(voucherId);
         } else {
             repository.clearUsedVoucher();
         }
@@ -65,6 +65,6 @@ public class DetailVoucherViewModel extends ViewModel {
 
     @Nullable
     public String getIdVoucher() {
-        return idVoucher;
+        return voucherId;
     }
 }

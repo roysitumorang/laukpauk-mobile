@@ -25,7 +25,7 @@ import id.laukpauk.databinding.SheetAccountImageSourceBinding;
 import id.laukpauk.di.AppContainer;
 
 /**
- * Camera / gallery picker (legacy ImagePickerModel): a small sheet "Dari Kamera" / "Dari Galery Handphone", the
+ * Camera / gallery picker: a small sheet "Dari Kamera" / "Dari Galery Handphone", the
  * system photo picker (no storage permission) or the camera into the FileProvider cache dir with the CAMERA
  * permission. Create it in the fragment's {@code onCreate} (it registers activity-result launchers, which
  * must happen before the fragment is STARTED) and call {@link #show()} from a click.

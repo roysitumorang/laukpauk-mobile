@@ -76,7 +76,6 @@
     <string name="orders_note_otw">Mak, jangan lupa tekan tombol DITERIMA untuk bisa pesan ulang produk yang sama ya ...</string>
     <string name="orders_order_number">Nomor Order</string>
     <string name="orders_payment_method">Metode Pembayaran</string>
-    <string name="orders_payment_steps">Cara Pembayaran</string>
     <string name="orders_additional_note">Catatan Tambahan</string>
     <string name="orders_reason_cancellation">Alasan Pembatalan</string>
     <string name="orders_without_description">Tanpa Keterangan</string>
@@ -99,8 +98,6 @@
     <string name="orders_discount">Diskon</string>
     <string name="orders_total_paid">Total Yang Harus Dibayar</string>
     <string name="orders_minus_format">(%1$s)</string>
-    <string name="orders_bank_account_placeholder">-- Nomor Rekenig --</string>
-    <string name="orders_owner_placeholder"> -- Nama Pemilik --</string>
 
     <string name="orders_ok">OK</string>
 

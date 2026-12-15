@@ -11,7 +11,7 @@ public class StartupRepository extends BaseRepository {
         super(deps);
     }
 
-    /** Legacy SplashScreen routing: intro on the first run, the OTP screen while registration is unconfirmed. */
+    /** Where the splash screen goes: intro on the first run, the OTP screen while registration is unconfirmed. */
     public int decideDestination() {
         boolean hasAppStarted = prefs.getBool("isAppStarted", false);
         if (!hasAppStarted) {

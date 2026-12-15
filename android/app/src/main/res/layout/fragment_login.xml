@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Login.dart: logo, phone + password pills, Login button, links; an overlay while the session loads. When the backend
+<!-- Logo, phone + password pills, Login button, links; an overlay while the session loads. When the backend
      asks for a WhatsApp code too, the credentials hide and the code to send from the account's WhatsApp shows. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"

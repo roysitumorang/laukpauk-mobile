@@ -29,9 +29,8 @@ import id.laukpauk.data.remote.UserApi;
 
 /**
  * Data of the home page and the screens built from the same blocks (product list, category list, konten blocks,
- * product tiles with their lowest price): legacy HomepageModel, BannerModel, KontenModel, KategoriProdukModel.
- * A failed request is reported as an ERROR resource; screens show it like an
- * empty list (the legacy models returned empty arrays on failure).
+ * product tiles with their lowest price). A failed request is reported as an ERROR resource; screens show it like an
+ * empty list.
  */
 public class HomeRepository extends BaseRepository {
 
@@ -60,7 +59,7 @@ public class HomeRepository extends BaseRepository {
         this.delivery = delivery;
     }
 
-    /** True when a session token is stored (legacy authModel.isLogin()). */
+    /** True when a session token is stored. */
     public boolean isLoggedIn() {
         return !authToken().isEmpty();
     }

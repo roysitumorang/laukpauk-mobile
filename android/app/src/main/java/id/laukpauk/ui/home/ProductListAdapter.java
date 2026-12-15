@@ -15,9 +15,8 @@ import id.laukpauk.data.model.home.LowestPrice;
 import id.laukpauk.databinding.ItemHomeProductListBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
-import id.laukpauk.util.DefaultImage;
 
-/** Product cards of the ListProduk grid (legacy ListProdukItem). */
+/** Product cards of the ListProduk grid. */
 public class ProductListAdapter extends ListAdapter<HomeProduct, ProductListAdapter.Holder> {
 
     private final PriceSource prices;
@@ -40,8 +39,7 @@ public class ProductListAdapter extends ListAdapter<HomeProduct, ProductListAdap
         final HomeProduct p = getItem(position);
         final ItemHomeProductListBinding b = h.binding;
         h.boundId = p.id;
-        b.photo.setScaleType(DefaultImage.defaultProduct.equals(p.photo)
-                ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
+        b.photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         Images.url(b.photo, Images.product(p.photo));
         b.name.setText(p.name);
         b.root.setOnClickListener(v -> listener.onProduct(p));

@@ -99,7 +99,7 @@ public class CartFragment extends Fragment {
         binding.products.setAdapter(adapter);
         togetherAdapter = new id.laukpauk.ui.product.OthersAdapter(false, 10f, 7, item -> {
             Bundle args = new Bundle();
-            args.putString("idProduk", item.id);
+            args.putString("productId", item.id);
             NavHostFragment.findNavController(this).navigate(R.id.productDetailFragment, args);
         });
         binding.togetherList.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));

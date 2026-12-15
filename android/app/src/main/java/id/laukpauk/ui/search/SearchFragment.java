@@ -41,7 +41,7 @@ import id.laukpauk.ui.home.ContentSection;
 import id.laukpauk.ui.home.ProductSectionViewModel;
 
 /**
- * HeaderSearch.dart + SearchResult.dart + SearchHistory.dart: the full screen search. Unfocused and empty it
+ * The full screen search. Unfocused and empty it
  * browses (the first products, the search screen's sections, search history); focused or with text it shows the
  * live suggestions. Opening a suggestion replaces this screen.
  */
@@ -144,7 +144,7 @@ public class SearchFragment extends Fragment {
         SearchContentAdapter content = new SearchContentAdapter(new SearchContentAdapter.Listener() {
             @Override
             public void onProduct(HomeProduct p) {
-                replaceWith(R.id.productDetailFragment, "idProduk", p.id);
+                replaceWith(R.id.productDetailFragment, "productId", p.id);
             }
 
             @Override
@@ -207,7 +207,7 @@ public class SearchFragment extends Fragment {
             if (results) {
                 adapter.submitList(state.list);
             } else if (state.kind == SearchState.Kind.PROMPT) {
-                Images.asset(binding.messageImage, "produk.png");
+                Images.asset(binding.messageImage, "product.png");
                 ((TextView) binding.messageText).setText(R.string.search_prompt);
             } else if (state.kind == SearchState.Kind.EMPTY) {
                 Images.asset(binding.messageImage, "empty.png");
@@ -217,10 +217,10 @@ public class SearchFragment extends Fragment {
     }
 
     private void openSuggestion(SearchSuggestion s) {
-        replaceWith(R.id.productDetailFragment, "idProduk", s.id);
+        replaceWith(R.id.productDetailFragment, "productId", s.id);
     }
 
-    /** Legacy pushReplacement: the search dialog closes, so back from the detail returns to the previous screen. */
+    /** The search dialog closes, so back from the detail returns to the previous screen. */
     private void replaceWith(int destination, String argName, String id) {
         hideKeyboard();
         Bundle args = new Bundle();

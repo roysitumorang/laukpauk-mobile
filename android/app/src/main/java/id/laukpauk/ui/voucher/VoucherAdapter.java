@@ -17,7 +17,7 @@ import id.laukpauk.databinding.ItemVoucherBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
 
-/** VoucherItem.dart: ticket-like cards. */
+/** The buyer's vouchers as ticket-like cards. */
 public class VoucherAdapter extends ListAdapter<Voucher, VoucherAdapter.Holder> {
 
     public interface OnClick {
@@ -41,7 +41,7 @@ public class VoucherAdapter extends ListAdapter<Voucher, VoucherAdapter.Holder> 
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         Voucher v = getItem(position);
         ItemVoucherBinding b = holder.binding;
-        // Legacy: the picture is 20% of the screen height; the notches sit on its vertical middle.
+        // the picture is 20% of the screen height; the notches sit on its vertical middle.
         int height = Math.round(b.getRoot().getResources().getDisplayMetrics().heightPixels * 0.20f);
         b.photo.getLayoutParams().height = height;
         for (android.view.View notch : new android.view.View[]{b.notchStart, b.notchEnd}) {

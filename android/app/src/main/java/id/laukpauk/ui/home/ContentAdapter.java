@@ -19,7 +19,7 @@ import id.laukpauk.data.model.home.Content;
 import id.laukpauk.data.model.home.ContentItem;
 import id.laukpauk.databinding.ItemHomeContentBinding;
 
-/** Home screen sections (legacy Konten): a products row or auto-playing banners. */
+/** Home screen sections: a products row or auto-playing banners. */
 public class ContentAdapter extends ListAdapter<ContentSection, ContentAdapter.Holder> {
 
     public interface Listener {

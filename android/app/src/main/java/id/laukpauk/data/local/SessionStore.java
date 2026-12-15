@@ -12,43 +12,94 @@ import android.content.pm.PackageInfo;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
-import java.util.Calendar;
 
 import id.laukpauk.BuildConfig;
+import id.laukpauk.data.model.delivery.DeliverySchedule;
 
 /**
- * The signed-in session and the values the app keeps between launches (auth token, user id, cart code,
- * saved delivery address/schedule, ...), stored in Flutter's SharedPreferences file so users stay logged in
- * after updating from the Flutter build. Pure storage: no network calls (those live in the repositories).
+ * The signed-in session and the values the app keeps between launches (auth token, user id, saved delivery
+ * address/schedule, ...), stored through {@link Prefs}. Pure storage: no network calls (those live in the
+ * repositories).
  */
 public final class SessionStore {
 
     private static final String KEY_EXPIRED_AT = "authTokenExpiredAt";
     private static final String KEY_CURRENT_USER = "currentUser";
+    public static final String KEY_USER_ID = "userId";
+    public static final String KEY_SKIP_REGISTRATION_OTP = "skipRegistrationOtp";
+
+    // the buyer's delivery address and schedule (DeliveryRepository): the saved one, and the copy kept while the
+    // buyer changes it
+    public static final String KEY_DELIVERY_SET = "isDeliveryAddressAndScheduleSet";
+    public static final String KEY_SAVED_LATITUDE = "savedLatitude";
+    public static final String KEY_SAVED_LONGITUDE = "savedLongitude";
+    public static final String KEY_SAVED_ADDRESS = "savedAddress";
+    public static final String KEY_SAVED_SCHEDULE_CODE = "savedDeliveryScheduleCode";
+    public static final String KEY_SAVED_SCHEDULE = "savedDeliverySchedule";
+    public static final String KEY_COPIED_LATITUDE = "copiedLatitude";
+    public static final String KEY_COPIED_LONGITUDE = "copiedLongitude";
+    public static final String KEY_COPIED_ADDRESS = "copiedAddress";
+    public static final String KEY_COPIED_SCHEDULE_CODE = "copiedDeliveryScheduleCode";
+    public static final String KEY_COPIED_SCHEDULE = "copiedDeliverySchedule";
 
     public SessionStore(Context context, Prefs prefs) {
         this.context = context;
         this.prefs = prefs;
+        renameOldKeys();
+    }
+
+    /**
+     * Keys of older versions (Indonesian names) renamed in place, so an update keeps the
+     * session, the saved delivery selection and the skipped registration code; runs at every start, a no-op once
+     * done.
+     */
+    private void renameOldKeys() {
+        prefs.rename("idUser", KEY_USER_ID);
+        prefs.rename("lewatiOTPRegistrasi", KEY_SKIP_REGISTRATION_OTP);
+        prefs.rename("isAlamatDeliveryDanJadwalDeliverySet", KEY_DELIVERY_SET);
+        prefs.rename("savedAlamat", KEY_SAVED_ADDRESS);
+        prefs.rename("savedJadwalDeliveryCode", KEY_SAVED_SCHEDULE_CODE);
+        prefs.rename("coppiedLatitude", KEY_COPIED_LATITUDE);
+        prefs.rename("coppiedLongitude", KEY_COPIED_LONGITUDE);
+        prefs.rename("coppiedAlamat", KEY_COPIED_ADDRESS);
+        prefs.rename("coppiedJadwalDeliveryCode", KEY_COPIED_SCHEDULE_CODE);
+        prefs.rename("historiPencarian", "searchHistory");
+        renameSchedule("savedJadwalDeliveryMap", KEY_SAVED_SCHEDULE);
+        renameSchedule("coppiedJadwalDeliveryMap", KEY_COPIED_SCHEDULE);
+        // the anonymous cart code of older versions: the cart belongs to the signed-in buyer now
+        prefs.remove("cartCode");
+    }
+
+    /** A saved schedule (JSON) under its old key and with its old field names, moved to {@code to}. */
+    private void renameSchedule(String from, String to) {
+        String encoded = prefs.getString(from);
+        if (encoded == null) {
+            return;
+        }
+        prefs.remove(from);
+        Object parsed = Json.parse(encoded);
+        if (!prefs.contains(to) && Json.isObject(parsed)) {
+            prefs.setString(to, Json.toJson(DeliverySchedule.renameOldFields(Json.obj(parsed))));
+        }
     }
     private final Context context;
     private final Prefs prefs;
 
 
     public boolean isDeliveryAddressAndScheduleSet() {
-        return prefs.getBool("isAlamatDeliveryDanJadwalDeliverySet", false);
+        return prefs.getBool(KEY_DELIVERY_SET, false);
     }
 
-    /**
-     * Keys: latitude, longitude, deliveryScheduleCode, alamat. Missing values are JSON null
-     * (read them with Json.strOrNull).
-     */
-    public Map<String, Object> getSavedLatitudeAndLongitude() {
-        Map<String, Object> o = Json.newObject();
-        o.put("latitude", prefs.getString("savedLatitude"));
-        o.put("longitude", prefs.getString("savedLongitude"));
-        o.put("jadwalDeliveryCode", prefs.getString("savedJadwalDeliveryCode"));
-        o.put("alamat", prefs.getString("savedAlamat"));
-        return o;
+    /** Latitude of the saved delivery address; null when none. */
+    @Nullable
+    public String getSavedLatitude() {
+        return prefs.getString(KEY_SAVED_LATITUDE);
+    }
+
+    /** Longitude of the saved delivery address; null when none. */
+    @Nullable
+    public String getSavedLongitude() {
+        return prefs.getString(KEY_SAVED_LONGITUDE);
     }
 
     /** The session JWT; "" when signed out or when the token has passed its expiry. */
@@ -99,7 +150,7 @@ public final class SessionStore {
             prefs.setString(KEY_EXPIRED_AT, expiredAt);
         }
         prefs.setString(KEY_CURRENT_USER, Json.toJson(user));
-        prefs.setString("idUser", Json.str(user, "id", ""));
+        prefs.setString(KEY_USER_ID, Json.str(user, "id", ""));
     }
 
     /** Replaces the stored current user (e.g. after the phone was confirmed); the JWT stays. */
@@ -130,52 +181,20 @@ public final class SessionStore {
     }
 
     public String getCurrentUserID() {
-        return prefs.getString("idUser", "");
+        return prefs.getString(KEY_USER_ID, "");
     }
 
-    /** Creates (and stores) the anonymous cart code on first use: HHmmssSSS with Dart's padding quirks. */
-    public String getCartCode() {
-        String cartCode = prefs.getString("cartCode");
-        if (cartCode == null) {
-            Calendar now = Calendar.getInstance();
-            int hour = now.get(Calendar.HOUR_OF_DAY);
-            int minute = now.get(Calendar.MINUTE);
-            int second = now.get(Calendar.SECOND);
-            int milli = now.get(Calendar.MILLISECOND);
-
-            String hourString = String.valueOf(hour);
-            if (hour <= 9) {
-                hourString = "0" + hourString;
-            }
-            String minuteString = String.valueOf(minute);
-            if (minute <= 9) {
-                minuteString = "0" + minuteString;
-            }
-            String secondString = String.valueOf(second);
-            if (second <= 9) {
-                secondString = "0" + secondString;
-            }
-            String milliString = String.valueOf(milli);
-            if (milli <= 9) {
-                milliString = "0" + milliString;
-            }
-
-            cartCode = hourString + minuteString + secondString + milliString;
-            prefs.setString("cartCode", cartCode);
-        }
-        return cartCode;
-    }
-
-    public void clearCartCode() {
-        prefs.remove("cartCode");
+    /** Remembers the user ID of a sign-up, before its first sign-in. */
+    public void setCurrentUserID(String userId) {
+        prefs.setString(KEY_USER_ID, userId);
     }
 
     public String getUsedVoucher() {
         return prefs.getString("usedVoucher");
     }
 
-    public void setUsedVoucher(String idVoucher) {
-        prefs.setString("usedVoucher", idVoucher);
+    public void setUsedVoucher(String voucherId) {
+        prefs.setString("usedVoucher", voucherId);
     }
 
     public void clearUsedVoucher() {
@@ -189,7 +208,7 @@ public final class SessionStore {
 
     /** The saved delivery schedule (JSON map) or null. */
     public Map<String, Object> savedDeliveryScheduleMap() {
-        String encoded = prefs.getString("savedJadwalDeliveryMap");
+        String encoded = prefs.getString(KEY_SAVED_SCHEDULE);
         if (encoded != null) {
             Object e = Json.parse(encoded);
             if (Json.isObject(e)) {
@@ -200,14 +219,14 @@ public final class SessionStore {
     }
 
     public void skipRegistrationOtp() {
-        prefs.setBool("lewatiOTPRegistrasi", true);
+        prefs.setBool(KEY_SKIP_REGISTRATION_OTP, true);
     }
 
     public boolean isRegistrationOtpPassed() {
-        return prefs.getBool("lewatiOTPRegistrasi", false);
+        return prefs.getBool(KEY_SKIP_REGISTRATION_OTP, false);
     }
 
-    /** The Android versionCode as a string (Flutter's PackageInfo.buildNumber). */
+    /** The app's versionCode as a string. */
     public String getBuildNumber() {
         try {
             Context ctx = context;

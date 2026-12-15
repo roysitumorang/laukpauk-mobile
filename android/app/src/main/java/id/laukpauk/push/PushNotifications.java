@@ -22,9 +22,7 @@ import id.laukpauk.ui.startup.MainRouter;
 /**
  * Shows push notifications and builds the intent that opens them. The data keys (see {@link MainRouter}): the
  * backend's {@code link}, a resource path such as {@code /transactions/<id>} (with {@code id} and {@code event});
- * the legacy OneSignal {@code additionalData} {@code notifikasi} ("update" | "khususuntukkamu"),
- * {@code notificationId}, {@code routeName}, {@code routeParams}; plus {@code title}, {@code body} and an optional
- * {@code image} URL for data-only messages. Every backend push also carries the user's {@code unread_notifications}
+ * plus {@code title}, {@code body} and an optional {@code image} URL for data-only messages. Every backend push also carries the user's {@code unread_notifications}
  * (the bell badge); a data-only {@code "type": "badge"} push carries only that and shows nothing.
  */
 public final class PushNotifications {
@@ -35,7 +33,7 @@ public final class PushNotifications {
         return "badge".equals(data.get("type"));
     }
 
-    /** The push's {@code unread_notifications}; null when it has none (legacy pushes) or it is unreadable. */
+    /** The push's {@code unread_notifications}; null when it has none or it is unreadable. */
     @Nullable
     public static Integer unreadNotifications(Map<String, String> data) {
         String value = data.get("unread_notifications");

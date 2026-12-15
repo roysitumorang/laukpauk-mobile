@@ -23,7 +23,7 @@ import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.ui.common.SearchBox;
 
-/** Resep.dart: the recipe list ({@code GET buyer/recipes}; a bottom navigation tab). */
+/** The recipe list ({@code GET buyer/recipes}; a bottom navigation tab). */
 public class RecipeFragment extends Fragment {
 
     private FragmentRecipeBinding binding;
@@ -51,7 +51,7 @@ public class RecipeFragment extends Fragment {
             @Override
             public void onOpen(id.laukpauk.data.model.recipe.BuyerRecipe recipe) {
                 Bundle args = new Bundle();
-                args.putString("idResep", recipe.id);
+                args.putString("recipeId", recipe.id);
                 NavHostFragment.findNavController(RecipeFragment.this).navigate(R.id.recipeDetailFragment, args);
             }
 
@@ -85,7 +85,7 @@ public class RecipeFragment extends Fragment {
                 binding.refresh.setRefreshing(false);
             }
             if (res.status == Resource.Status.ERROR) {
-                // Legacy: the "Exception Occured" dialog, then an empty list.
+                // the "Exception Occured" dialog, then an empty list
                 Messages.info(this, getString(R.string.recipe_error_title), res.message, null);
             }
             List<id.laukpauk.data.model.recipe.BuyerRecipe> list = res.isSuccess() && res.data != null

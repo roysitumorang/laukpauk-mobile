@@ -8,7 +8,7 @@ import id.laukpauk.R;
 import id.laukpauk.data.model.checkout.ShippingSchedule;
 import id.laukpauk.databinding.ViewCheckoutScheduleBinding;
 
-/** Saved delivery schedule and address with "Ubah Alamat dan Jadwal" (legacy ShippingSchedule). */
+/** Saved delivery schedule and address with "Ubah Alamat dan Jadwal". */
 final class ShippingScheduleSection {
 
     private final ViewCheckoutScheduleBinding b;

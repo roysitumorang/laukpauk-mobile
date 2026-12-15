@@ -2,7 +2,7 @@ package id.laukpauk.util;
 
 import id.laukpauk.BuildConfig;
 
-/** Port of lib/libraries/Environment.dart. Value comes from ENVIRONMENT in laukpauk.properties. */
+/** Value comes from ENVIRONMENT in laukpauk.properties. */
 public final class Environment {
     private Environment() {}
 

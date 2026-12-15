@@ -18,7 +18,7 @@ import id.laukpauk.databinding.ItemOrdersRoItemBinding;
 import id.laukpauk.databinding.ItemOrdersRoBinding;
 import id.laukpauk.util.Currency;
 
-/** The single card of Repeat Order: the old transaction's items (ItemTransaksiRO.dart). */
+/** The single card of Repeat Order: the old transaction's items. */
 public class RepeatOrderAdapter extends ListAdapter<List<BuyerTransactionItem>, RepeatOrderAdapter.Holder> {
 
     private static final DiffUtil.ItemCallback<List<BuyerTransactionItem>> DIFF =

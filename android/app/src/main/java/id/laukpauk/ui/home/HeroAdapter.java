@@ -17,7 +17,7 @@ import id.laukpauk.data.model.home.Banner;
 import id.laukpauk.databinding.ItemHomeHeroBinding;
 import id.laukpauk.ui.common.Images;
 
-/** Pages of the home hero slider (legacy HeroSlider). */
+/** Pages of the home hero slider. */
 public class HeroAdapter extends RecyclerView.Adapter<HeroAdapter.Holder> {
 
     private final List<Banner> banners = new ArrayList<>();

@@ -9,7 +9,7 @@ import id.laukpauk.R;
 import id.laukpauk.di.AppContainer;
 
 /**
- * "Beli" buttons shared by every product list (legacy ProdukModel.showSatuanProduk):
+ * "Beli" buttons shared by every product list:
  * the unit-picker bottom sheet (ShowProductUnit),
  * which adds to the cart.
  */
@@ -19,7 +19,7 @@ public final class ProductActions {
     /** Opens the product detail ({@code GET buyer/products/:id}), which shows packs (paket) too. */
     public static void open(Fragment fragment, String productId) {
         Bundle args = new Bundle();
-        args.putString("idProduk", productId);
+        args.putString("productId", productId);
         NavHostFragment.findNavController(fragment).navigate(R.id.productDetailFragment, args);
     }
 

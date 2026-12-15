@@ -1,6 +1,6 @@
 package id.laukpauk.util;
 
-/** Port of lib/libraries/CustomColors.dart. Values are ARGB ints (same 0xAARRGGBB as Dart's Color). */
+/** The app's colours, as ARGB ints (0xAARRGGBB). */
 public final class CustomColors {
     private CustomColors() {}
 
@@ -34,7 +34,7 @@ public final class CustomColors {
 
     public static final int textLightMuted = 0x446C757D;
 
-    // Flutter's Colors.white / Colors.red / Colors.grey[400] / Colors.black used across screens
+    // plain white, red, light grey and black, used across screens
     public static final int white = 0xFFFFFFFF;
     public static final int black = 0xFF000000;
     public static final int red = 0xFFF44336;

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The app's only Activity: a status-bar scrim, the NavHost with every screen, and the bottom navigation
-     (shown only on the screens that had the Flutter app's Footer). MainActivity applies the window insets. -->
+     (shown only on the tab screens). MainActivity applies the window insets. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"

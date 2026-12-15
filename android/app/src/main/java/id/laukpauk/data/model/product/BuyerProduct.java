@@ -91,8 +91,8 @@ public class BuyerProduct {
         s.id = id;
         s.productName = name;
         s.productPhoto = photo;
-        s.itemType = productTypeName == null || productTypeName.isEmpty()
-                ? (isPack() ? "paket" : "produk") : productTypeName;
+        s.isPackage = isPack();
+        s.typeName = productTypeName == null || productTypeName.isEmpty() ? null : productTypeName;
         return s;
     }
 

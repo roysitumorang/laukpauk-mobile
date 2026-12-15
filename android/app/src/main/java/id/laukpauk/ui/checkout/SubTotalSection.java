@@ -3,7 +3,7 @@ package id.laukpauk.ui.checkout;
 import id.laukpauk.databinding.ViewCheckoutSubtotalBinding;
 import id.laukpauk.util.Currency;
 
-/** The TOTAL + "Bayar" bar at the top of the Checkout screen (legacy SubTotal). */
+/** The TOTAL + "Bayar" bar at the top of the Checkout screen. */
 final class SubTotalSection {
 
     private final ViewCheckoutSubtotalBinding b;

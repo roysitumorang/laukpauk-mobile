@@ -39,7 +39,7 @@ public final class HomeNav {
         Bundle args = new Bundle();
         args.putString("title", title);
         args.putString("subTitle", subTitle);
-        args.putString("dataProduk", AppContainer.from(f.requireContext()).apiClient.toJson(product,
+        args.putString("products", AppContainer.from(f.requireContext()).apiClient.toJson(product,
                 com.squareup.moshi.Types.newParameterizedType(List.class, HomeProduct.class)));
         args.putBoolean("isReadyToShow", true);
         NavHostFragment.findNavController(f).navigate(R.id.productListFragment, args);
@@ -62,13 +62,13 @@ public final class HomeNav {
         });
     }
 
-    /** A banner tap: the section's route with the banner's target (legacy pushNamed("/" + route, {route: pilihan})). */
+    /** A banner tap: the section's route with the banner's target as its ID. */
     public static void openBanner(Fragment f, Content content, ContentItem item) {
         if (content == null || item == null || content.route == null || item.choice == null) {
             return;
         }
         Map<String, String> args = new HashMap<>();
-        args.put(content.route, item.choice);
+        args.put(MainRouter.ARG_ID, item.choice);
         MainRouter.route(NavHostFragment.findNavController(f), "/" + content.route, args);
     }
 }

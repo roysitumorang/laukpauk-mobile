@@ -24,7 +24,7 @@ import id.laukpauk.ui.common.SearchBox;
 import id.laukpauk.R;
 
 /**
- * ListProduk.dart: a title, a name search and a 2 column grid of products.
+ * A title, a name search and a 2 column grid of products.
  */
 public class ProductListFragment extends Fragment {
 
@@ -44,7 +44,7 @@ public class ProductListFragment extends Fragment {
         AppContainer c = AppContainer.from(requireContext());
         Bundle args = requireArguments();
         viewModel = new ViewModelProvider(this, ViewModelFactory.of(() -> {
-            List<HomeProduct> product = parse(c, args.getString("dataProduk"), HomeProduct.class);
+            List<HomeProduct> product = parse(c, args.getString("products"), HomeProduct.class);
             return new ProductListViewModel(product);
         })).get(ProductListViewModel.class);
 

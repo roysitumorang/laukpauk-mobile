@@ -10,7 +10,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import id.laukpauk.databinding.ItemStartupIntroBinding;
 import id.laukpauk.ui.common.Images;
 
-/** IntroPageItem.dart: one full-screen image per page, the last page has the start button. */
+/** One full-screen image per page, the last page has the start button. */
 class IntroPageAdapter extends RecyclerView.Adapter<IntroPageAdapter.Holder> {
 
     static final String[] IMAGES = {"intro-2.jpg", "intro-3.jpg"};
@@ -30,7 +30,7 @@ class IntroPageAdapter extends RecyclerView.Adapter<IntroPageAdapter.Holder> {
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         Images.asset(holder.binding.background, IMAGES[position]);
-        // legacy: the button is on indexPage == 1 (the second page)
+        // the button is on the second page
         holder.binding.start.setVisibility(position == 1 ? View.VISIBLE : View.GONE);
         holder.binding.start.setOnClickListener(v -> onStart.run());
     }

@@ -1,6 +1,5 @@
 package id.laukpauk.ui.orders;
 
-import java.util.Map;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -27,9 +26,8 @@ import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.util.Currency;
 import id.laukpauk.util.Environment;
-import id.laukpauk.util.Json;
 
-/** DetailTransaksi.dart: one transaction ({@code GET buyer/transactions/:id}). Arg: idTransaksi. */
+/** One transaction ({@code GET buyer/transactions/:id}). Arg: transactionId. */
 public class TransactionDetailFragment extends Fragment {
 
     private FragmentTransactionDetailBinding binding;
@@ -49,10 +47,10 @@ public class TransactionDetailFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer c = AppContainer.from(requireContext());
-        transactionId = requireArguments().getString("idTransaksi", "");
+        transactionId = requireArguments().getString("transactionId", "");
         AppBars.setup(this, binding.appBar, getString(R.string.orders_transaction_detail));
         viewModel = new ViewModelProvider(this, ViewModelFactory.of(() -> new TransactionDetailViewModel(
-                c.transactionRepository, c.settingRepository, transactionId)))
+                c.transactionRepository, transactionId)))
                 .get(TransactionDetailViewModel.class);
         itemsViewModel = new ViewModelProvider(this, ViewModelFactory.of(
                 () -> new TransactionItemViewModel(c.transactionRepository, transactionId)))
@@ -77,24 +75,19 @@ public class TransactionDetailFragment extends Fragment {
         });
         binding.viewInvoice.setOnClickListener(v -> {
             Bundle args = new Bundle();
-            args.putString("idTransaksi", transactionId);
-            args.putString("nomorTransaksi", current == null || current.referenceNumber == null ? "" : current.referenceNumber);
+            args.putString("transactionId", transactionId);
+            args.putString("referenceNumber", current == null || current.referenceNumber == null ? "" : current.referenceNumber);
             NavHostFragment.findNavController(this).navigate(R.id.invoiceFragment, args);
         });
         binding.btnOrderAgain.setOnClickListener(v -> {
             Bundle args = new Bundle();
-            args.putString("idTransaksi", transactionId);
+            args.putString("transactionId", transactionId);
             NavHostFragment.findNavController(this).navigate(R.id.repeatOrderFragment, args);
         });
         binding.btnReceived.setOnClickListener(v -> OrderUi.confirmReceived(this, this::onReceived));
         binding.btnSimulatePayment.setOnClickListener(v -> onSimulatePayment());
 
         viewModel.getDetail().observe(getViewLifecycleOwner(), this::onDetail);
-        viewModel.getBankAccount().observe(getViewLifecycleOwner(), r -> {
-            if (current != null) {
-                renderStatus(current);
-            }
-        });
     }
 
     private void onDetail(Resource<BuyerTransaction> res) {
@@ -144,9 +137,6 @@ public class TransactionDetailFragment extends Fragment {
         binding.number.setText(OrderUi.nz(t.referenceNumber));
         binding.method.setText(OrderUi.nz(t.paymentChannelName));
 
-        // manual bank transfer guide: no such channel any more
-        binding.howToPay.setVisibility(View.GONE);
-        binding.howToPay.setOnClickListener(v -> openTransferBank(t));
 
         String note = OrderUi.nz(t.buyerNote);
         binding.noteGroup.setVisibility(note.isEmpty() ? View.GONE : View.VISIBLE);
@@ -176,21 +166,6 @@ public class TransactionDetailFragment extends Fragment {
             binding.reason.setText(reason);
             binding.reason.setTextColor(requireContext().getColor(R.color.nearly_black));
         }
-    }
-
-    private void openTransferBank(BuyerTransaction t) {
-        String[] acct = viewModel.getBankAccount().getValue();
-        Map<String, Object> payment = Json.of(
-                "totalBayar", OrderUi.total(t),
-                "nomorRekening", acct != null ? acct[0] : getString(R.string.orders_bank_account_placeholder),
-                "pemilikNomorRekening", acct != null ? acct[1] : getString(R.string.orders_owner_placeholder),
-                "idTransaksi", transactionId,
-                "nomorTransaksi", OrderUi.nz(t.referenceNumber));
-        Map<String, Object> responseCheckout = Json.of("idTransaksi", transactionId, "paymentResponse", payment);
-        Map<String, Object> data = Json.of("responseCheckout", responseCheckout);
-        Bundle args = new Bundle();
-        args.putString("returnedDataFromCheckout", Json.toJson(data));
-        NavHostFragment.findNavController(this).navigate(R.id.transferBankFragment, args);
     }
 
     private void addRow(int label, String value, boolean bold) {

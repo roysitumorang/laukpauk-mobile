@@ -4,7 +4,7 @@ import androidx.annotation.Nullable;
 
 /**
  * A search in the history: on the server for a signed-in buyer ({@code GET buyer/search_histories}: {@code id},
- * {@code keyword}, {@code last_searched_at}), else on the phone (SharedPreferences "historiPencarian", with
+ * {@code keyword}, {@code last_searched_at}), else on the phone (SharedPreferences "searchHistory", with
  * {@code title} and {@code onTime} only).
  */
 public class SearchHistory {
