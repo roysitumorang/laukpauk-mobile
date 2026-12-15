@@ -36,7 +36,7 @@ import id.laukpauk.ui.common.WhatsappCodePanel;
 import id.laukpauk.util.ServerPath;
 
 /**
- * ProfilSaya.dart: photo, profile data, phone number and password changes, and logout. A new number is confirmed by
+ * Photo, profile data, phone number and password changes, and logout. A new number is confirmed by
  * sending a code from its WhatsApp ({@code POST buyer/users/mobile_phone/change}, then {@code change/confirm} polled).
  */
 public class MyProfileFragment extends Fragment {

@@ -22,7 +22,7 @@ import id.laukpauk.R;
 import id.laukpauk.databinding.FragmentIntroPageBinding;
 import id.laukpauk.di.AppContainer;
 
-/** IntroPage.dart + IntroPageIndicator.dart: the intro pager with its animated dots. */
+/** The intro pager with its animated dots. */
 public class IntroPageFragment extends Fragment {
 
     private static final float ACTIVE_DP = 15f;

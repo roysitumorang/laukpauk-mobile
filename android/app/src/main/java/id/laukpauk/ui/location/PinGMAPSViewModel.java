@@ -15,7 +15,7 @@ import id.laukpauk.data.repository.DeliveryRepository;
 /** State of the map picker: the selected position and the address search suggestions. */
 public class PinGMAPSViewModel extends ViewModel {
 
-    /** A chosen position (legacy selectedPosition). */
+    /** A chosen position. */
     public static final class Position {
         public final String formattedAddress;
         public final double lat;
@@ -51,7 +51,7 @@ public class PinGMAPSViewModel extends ViewModel {
         return suggestions;
     }
 
-    /** Legacy addInitialMarker: geocode the given start position once and move there. */
+    /** Geocode the given start position once and move there. */
     public void init(String latText, String lngText) {
         if (initialized) {
             return;
@@ -62,7 +62,7 @@ public class PinGMAPSViewModel extends ViewModel {
             double lng = Double.parseDouble(lngText.trim());
             moveTo(lat, lng);
         } catch (NumberFormatException | NullPointerException e) {
-            // Dart: double.parse throws inside an un-awaited future
+            // double.parse throws inside an un-awaited future
         }
     }
 
@@ -78,7 +78,7 @@ public class PinGMAPSViewModel extends ViewModel {
         position.setValue(new Position(formattedAddress, lat, lng));
     }
 
-    /** Debounced Places search (legacy 300 ms). */
+    /** Debounced Places search. */
     public void query(String pattern) {
         if (pendingQuery != null) {
             handler.removeCallbacks(pendingQuery);

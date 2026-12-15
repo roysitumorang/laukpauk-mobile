@@ -23,13 +23,13 @@ import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
 
 /**
- * The home page's gift alert (legacy GiftAlert, HeaderModel.giftChecking): once per app launch, 3 s after the home
+ * The home page's gift alert: once per app launch, 3 s after the home
  * page shows, the gifts valid now as pages to swipe, closed with "Tutup". None when signed out, while gifts are off or
  * when there are none.
  */
 final class GiftAlert {
     private static final long DELAY_MILLIS = 3000;
-    /** The legacy "showAlertGift" preference, true at every launch: the alert shows once per launch. */
+    /** True at every launch: the alert shows once per launch. */
     private static boolean shown;
 
     private GiftAlert() {

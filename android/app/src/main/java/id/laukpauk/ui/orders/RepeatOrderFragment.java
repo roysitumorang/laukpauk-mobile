@@ -23,7 +23,7 @@ import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.Messages;
 
-/** RepeatOrder.dart. Args: transactionId. */
+/** "Pesan Lagi": a past order's items, to put in the cart again. Args: transactionId. */
 public class RepeatOrderFragment extends Fragment {
 
     private FragmentRepeatOrderBinding binding;

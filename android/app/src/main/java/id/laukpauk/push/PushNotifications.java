@@ -33,7 +33,7 @@ public final class PushNotifications {
         return "badge".equals(data.get("type"));
     }
 
-    /** The push's {@code unread_notifications}; null when it has none (legacy pushes) or it is unreadable. */
+    /** The push's {@code unread_notifications}; null when it has none or it is unreadable. */
     @Nullable
     public static Integer unreadNotifications(Map<String, String> data) {
         String value = data.get("unread_notifications");

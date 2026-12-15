@@ -30,7 +30,7 @@ public class ProductListViewModel extends ViewModel {
         return query;
     }
 
-    /** Filters the products by name like the legacy search box. */
+    /** Filters the products by name. */
     public void setQuery(String q) {
         query = q == null ? "" : q;
         String lower = query.toLowerCase(Locale.getDefault());

@@ -6,8 +6,8 @@ import androidx.annotation.Nullable;
 
 
 /**
- * Everything the Checkout screen needs once the cart total is known (legacy
- * CheckoutActivity._dataInitialization). Assembled by CheckoutRepository from several requests.
+ * Everything the Checkout screen needs once the cart total is known. Assembled by CheckoutRepository from several
+ * requests.
  */
 public class CheckoutInit {
     /** {@link #shoppingTotal} > 0; false = nothing to check out. */

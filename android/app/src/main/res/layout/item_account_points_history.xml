@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- HistoriPoin.dart ListTile: poin icon, rupiah value and description. -->
+<!-- Poin icon, rupiah value and description. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

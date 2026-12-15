@@ -20,8 +20,8 @@ import id.laukpauk.data.repository.CheckoutRepository;
 import id.laukpauk.data.repository.PaymentRepository;
 
 /**
- * State of the whole Checkout screen and of the payment sheets (replaces the legacy CheckoutGlobalState and
- * the State fields of CheckoutActivity): loaded data, form, voucher, points, promo code, totals and the order.
+ * State of the whole Checkout screen and of the payment sheets: loaded data, form, voucher, points, promo code,
+ * totals and the order.
  */
 public class CheckoutViewModel extends ViewModel {
 
@@ -142,7 +142,7 @@ public class CheckoutViewModel extends ViewModel {
                     return;
                 }
                 if (!d.complete) {
-                    phase.setValue(PHASE_INCOMPLETE); // legacy: the loading view stays
+                    phase.setValue(PHASE_INCOMPLETE); // the loading view stays
                     return;
                 }
                 init = d;

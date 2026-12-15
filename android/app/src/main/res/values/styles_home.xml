@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Legacy CustomButton(size sm, pill, themeColor): green pill, white 11sp label. -->
+    <!-- Small green pill button with a white 11sp label. -->
     <style name="Widget.Home.PillButton" parent="Widget.MaterialComponents.Button">
         <item name="backgroundTint">@color/green</item>
         <item name="android:textColor">@android:color/white</item>

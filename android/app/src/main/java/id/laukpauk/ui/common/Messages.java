@@ -11,7 +11,7 @@ import com.google.android.material.snackbar.Snackbar;
 
 import id.laukpauk.R;
 
-/** Snackbars and simple dialogs (legacy ShopModelUi.keranjangSnackbar, CustomAlert.info / konfirmasi). */
+/** Snackbars and simple dialogs. */
 public final class Messages {
     private Messages() {}
 
@@ -22,7 +22,7 @@ public final class Messages {
         }
     }
 
-    /** Legacy keranjangSnackbar: text + "Lihat Keranjang" action that opens the cart. */
+    /** Text + "Lihat Keranjang" action that opens the cart. */
     public static void cartSnack(Fragment fragment, CharSequence text) {
         View v = fragment.getView();
         if (v == null) {
@@ -37,7 +37,7 @@ public final class Messages {
                 .show();
     }
 
-    /** Legacy CustomAlert.info: title, message, one OK button. */
+    /** Title, message, one OK button. */
     public static void info(Fragment fragment, CharSequence title, @Nullable CharSequence message,
                             @Nullable Runnable afterOk) {
         if (!fragment.isAdded()) {
@@ -55,7 +55,7 @@ public final class Messages {
                 .show();
     }
 
-    /** Legacy CustomAlert.konfirmasi: title, message, "Batal" / {@code yesLabel}. */
+    /** Title, message, "Batal" / {@code yesLabel}. */
     public static void confirm(Fragment fragment, CharSequence title, @Nullable CharSequence message,
                                CharSequence yesLabel, Runnable onYes) {
         if (!fragment.isAdded()) {

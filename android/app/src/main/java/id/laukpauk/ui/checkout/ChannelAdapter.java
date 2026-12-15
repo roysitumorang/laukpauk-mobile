@@ -16,7 +16,7 @@ import id.laukpauk.data.model.payment.PaymentChannel;
 import id.laukpauk.databinding.ItemCheckoutChannelBinding;
 import id.laukpauk.util.Currency;
 
-/** Payment channels in the payment sheet (legacy PilihanMetodePembayaran tiles). */
+/** Payment channels in the payment sheet. */
 final class ChannelAdapter extends ListAdapter<PaymentChannel, ChannelAdapter.Holder> {
 
     interface OnChannel {

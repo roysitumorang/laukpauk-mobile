@@ -27,7 +27,7 @@ import id.laukpauk.ui.common.Messages;
 import id.laukpauk.util.Currency;
 import id.laukpauk.util.Environment;
 
-/** DetailTransaksi.dart: one transaction ({@code GET buyer/transactions/:id}). Arg: transactionId. */
+/** One transaction ({@code GET buyer/transactions/:id}). Arg: transactionId. */
 public class TransactionDetailFragment extends Fragment {
 
     private FragmentTransactionDetailBinding binding;

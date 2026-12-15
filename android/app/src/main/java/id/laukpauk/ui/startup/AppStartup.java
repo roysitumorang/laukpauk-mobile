@@ -39,7 +39,7 @@ import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.delivery.DeliveryFlow;
 
 /**
- * Everything the app does at start (legacy MainModel + LaukpaukApp + native MainActivity/MyIntentService):
+ * Everything the app does at start:
  * preference flags, push notifications (Firebase Cloud Messaging), the delivery-schedule expiry
  * watcher (every 5 s while MainActivity is resumed), the Play in-app update check and the notification
  * permission request.
@@ -197,7 +197,7 @@ public final class AppStartup {
         }
 
         /**
-         * Legacy askToUpdate: "Update Aplikasi Terbaru" with Nanti (closes the dialog; the buyer keeps using the app,
+         * "Update Aplikasi Terbaru" with Nanti (closes the dialog; the buyer keeps using the app,
          * and it is not asked again until the app is started again) / Update (Play Store).
          */
         private void promptUpdate(final MainActivity activity) {
@@ -247,7 +247,7 @@ public final class AppStartup {
         }
 
         /**
-         * A saved delivery plan option expires when its delivery time starts. An older (legacy) saved schedule is
+         * A saved delivery plan option expires when its delivery time starts. A schedule saved by an older version is
          * not alerted here: checkout asks for an address and schedule again anyway.
          */
         private boolean isExpired(Map<String, Object> saved) {

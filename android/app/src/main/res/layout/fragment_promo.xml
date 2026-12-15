@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Promo.dart: Header, then either the promo grid (search + pull-to-refresh) or the "set your location" prompt. -->
+<!-- Header, then either the promo grid (search + pull-to-refresh) or the "set your location" prompt. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"

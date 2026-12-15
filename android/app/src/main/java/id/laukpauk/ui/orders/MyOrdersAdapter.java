@@ -15,7 +15,7 @@ import id.laukpauk.data.model.orders.BuyerTransaction;
 import id.laukpauk.databinding.ItemOrdersMyOrdersBinding;
 import id.laukpauk.util.Currency;
 
-/** PesananSayaItem.dart: one transaction card of the list ({@code GET buyer/transactions} row). */
+/** One transaction card of the list ({@code GET buyer/transactions} row). */
 public class MyOrdersAdapter extends ListAdapter<BuyerTransaction, MyOrdersAdapter.Holder> {
 
     public interface Listener {

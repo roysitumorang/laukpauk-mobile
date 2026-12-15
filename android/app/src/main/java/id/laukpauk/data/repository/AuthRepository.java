@@ -13,7 +13,7 @@ import okio.ByteString;
 
 /**
  * Login, registration, OTP confirmation, user verification and password recovery. A successful login /
- * OTP confirmation stores the session (as legacy did), registers the device for push notifications and refreshes the
+ * OTP confirmation stores the session, registers the device for push notifications and refreshes the
  * cart and notification badges.
  */
 public class AuthRepository extends BaseRepository {

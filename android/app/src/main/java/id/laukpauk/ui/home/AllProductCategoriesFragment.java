@@ -22,7 +22,7 @@ import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.ui.common.SearchBox;
 
-/** SemuaKategoriProduk.dart: category grid with a name filter; a tap lists the category's products. */
+/** Category grid with a name filter; a tap lists the category's products. */
 public class AllProductCategoriesFragment extends Fragment {
 
     private FragmentAllProductCategoriesBinding binding;

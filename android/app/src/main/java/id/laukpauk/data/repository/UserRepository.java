@@ -18,7 +18,7 @@ import id.laukpauk.data.model.account.BuyerPoint;
 import id.laukpauk.data.model.account.UserDetail;
 import id.laukpauk.data.remote.UserApi;
 
-/** The signed-in user's profile, wallet, vouchers and points (legacy UserModel / ProfilSayaModel / PointModel). */
+/** The signed-in user's profile, wallet, vouchers and points. */
 public class UserRepository extends BaseRepository {
 
 

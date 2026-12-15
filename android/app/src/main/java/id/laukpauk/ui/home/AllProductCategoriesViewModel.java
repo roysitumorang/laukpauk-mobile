@@ -13,7 +13,7 @@ import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.home.ProductCategory;
 import id.laukpauk.data.repository.HomeRepository;
 
-/** All product categories with a client-side name filter (legacy SemuaKategoriProduk). */
+/** All product categories with a client-side name filter. */
 public class AllProductCategoriesViewModel extends ViewModel {
 
     private final HomeRepository home;

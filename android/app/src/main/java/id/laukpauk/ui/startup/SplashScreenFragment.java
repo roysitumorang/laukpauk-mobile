@@ -21,8 +21,8 @@ import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.Images;
 
 /**
- * SplashScreen.dart: the launcher screen. Arguments: removeTransactionSession, routeTo (a destination id
- * replacing Dart's {@code Widget? routeTo}) and routeArgs (its arguments as JSON text).
+ * The launcher screen. Arguments: removeTransactionSession, routeTo (the destination id to open next) and routeArgs
+ * (its arguments as JSON text).
  */
 public class SplashScreenFragment extends Fragment {
 
@@ -61,7 +61,7 @@ public class SplashScreenFragment extends Fragment {
                     nav.navigate(R.id.registrationOtpFragment, null, leaveSplash);
                     break;
                 case SplashViewModel.GO_ROUTE:
-                    // legacy pushAndRemoveUntil(routeTo, until HomePage): home stays under the target
+                    // home stays under the target
                     nav.navigate(R.id.homePageFragment, null, leaveSplash);
                     try {
                         nav.navigate(routeTo, RouteArgs.toBundle(routeArgs));

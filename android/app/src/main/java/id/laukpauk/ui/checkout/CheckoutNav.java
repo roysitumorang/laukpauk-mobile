@@ -9,7 +9,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import id.laukpauk.R;
 
-/** Navigation shared by the checkout screens (legacy Nav.pushAndRemoveUntil). */
+/** Navigation shared by the checkout screens. */
 final class CheckoutNav {
     private CheckoutNav() {}
 
@@ -19,7 +19,7 @@ final class CheckoutNav {
         NavHostFragment.findNavController(from).navigate(destination, args, options);
     }
 
-    /** Legacy "push SplashScreen and clear the stack": restarts the app flow at the splash screen. */
+    /** Restarts the app flow at the splash screen, clearing the back stack. */
     static void goHome(Fragment from, boolean removeTransactionSession) {
         Bundle args = new Bundle();
         args.putBoolean("removeTransactionSession", removeTransactionSession);

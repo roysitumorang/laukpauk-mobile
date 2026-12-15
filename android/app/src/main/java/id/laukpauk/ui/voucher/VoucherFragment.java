@@ -19,7 +19,7 @@ import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.AuthGate;
 
-/** Voucher.dart: "Voucher Saya" (signed-in users only). Argument: appBarTitle (optional). */
+/** "Voucher Saya" (signed-in users only). Argument: appBarTitle (optional). */
 public class VoucherFragment extends Fragment {
 
     private FragmentVoucherBinding binding;

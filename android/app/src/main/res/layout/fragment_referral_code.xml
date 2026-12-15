@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KodeReferal.dart: the user's referral code with copy / share, or "settings not made" when unconfigured. -->
+<!-- The user's referral code with copy / share, or "settings not made" when unconfigured. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"

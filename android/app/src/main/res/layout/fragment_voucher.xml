@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Voucher.dart: list of the buyer's vouchers (ticket cards). -->
+<!-- List of the buyer's vouchers (ticket cards). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"

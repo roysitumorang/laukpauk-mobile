@@ -17,7 +17,7 @@ import id.laukpauk.R;
 import id.laukpauk.di.AppContainer;
 
 /**
- * Screens that need a signed-in user (the Dart app showed {@code Login(routeTo: ThisScreen())} instead).
+ * Screens that need a signed-in user.
  *
  * <pre>
  * // in the gated screen's onViewCreated:

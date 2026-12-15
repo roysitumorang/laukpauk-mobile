@@ -91,7 +91,7 @@ public class DeliveryPlansTest {
     }
 
     @Test
-    public void renamesALegacySavedSchedule() {
+    public void renamesAnOldSavedSchedule() {
         java.util.Map<String, Object> saved = new java.util.LinkedHashMap<>();
         saved.put("kode", "2026-12-15T08:00:00+07:00");
         saved.put("day", "Besok");
@@ -101,7 +101,7 @@ public class DeliveryPlansTest {
         saved.put("isOpened", true);
         saved.put("setOn", "2026-12-14 9:5:7");
         saved.put("delivery_time", "2026-12-15T08:00:00+07:00");
-        DeliverySchedule schedule = new DeliverySchedule(DeliverySchedule.renameLegacyFields(saved));
+        DeliverySchedule schedule = new DeliverySchedule(DeliverySchedule.renameOldFields(saved));
         assertEquals("2026-12-15T08:00:00+07:00", schedule.code);
         assertEquals("Pagi", schedule.session);
         assertEquals("08:00 - 10:00", schedule.timeRange);

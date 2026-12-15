@@ -23,8 +23,7 @@ import id.laukpauk.data.remote.DeliveryApi;
 import id.laukpauk.util.Json;
 
 /**
- * The buyer's delivery address + schedule ("ADJD"), stored on the device (legacy ADJDModel / HeaderModel
- * .setNewADJD / AppState.isADJDSet + deliveryAddress). Observed by the header, the product buy flow, the
+ * The buyer's delivery address + schedule, stored on the device. Observed by the header, the product buy flow, the
  * cart and checkout.
  *
  * OWNER: the delivery slice. The public methods below are a CONTRACT used by other slices: keep their
@@ -32,7 +31,7 @@ import id.laukpauk.util.Json;
  */
 public class DeliveryRepository extends BaseRepository {
 
-    /** Shown when the address text is unknown (legacy ADJDModel.defaultAlamat). */
+    /** Shown when the address text is unknown. */
     public static final String DEFAULT_ADDRESS = "Merdeka Walk Medan";
 
     private final MutableLiveData<DeliverySelection> selection = new MutableLiveData<>();
@@ -62,7 +61,8 @@ public class DeliveryRepository extends BaseRepository {
     }
 
     /**
-     * Moves the saved address/schedule into the "copied*" keys (restorable if the buyer abandons choosing a new one), removes the saved ones, marks ADJD unset.
+     * Moves the saved address/schedule into the "copied*" keys (restorable if the buyer abandons choosing a new
+     * one), removes the saved ones and marks the selection unset.
      */
     public void clear() {
         copy(SessionStore.KEY_SAVED_LATITUDE, SessionStore.KEY_COPIED_LATITUDE);
@@ -91,7 +91,7 @@ public class DeliveryRepository extends BaseRepository {
 
     // ------------------------------------------------------------------ schedule / geocoding / places
 
-    /** True when the stored flag says an address + schedule were chosen (legacy isDeliveryAddressAndScheduleSet). */
+    /** True when the stored flag says an address + schedule were chosen. */
     public boolean isSetNow() {
         return session.isDeliveryAddressAndScheduleSet();
     }
@@ -112,7 +112,7 @@ public class DeliveryRepository extends BaseRepository {
     }
 
     /**
-     * Legacy ADJDModel.reverseGeocoding: the formatted address of the first geocoding result, "Alamat Tidak diketahui"
+     * The formatted address of the first geocoding result, "Alamat Tidak diketahui"
      * when there is none; ERROR when the request failed.
      */
     public void reverseGeocode(String latitude, String longitude, ResultCallback<String> callback) {
@@ -124,7 +124,7 @@ public class DeliveryRepository extends BaseRepository {
         }, callback);
     }
 
-    /** Legacy CariGoogleMaps.getWilayahFromGMaps: the backend's place search (empty list for an empty query). */
+    /** The backend's place search (empty list for an empty query). */
     public void searchPlaces(String query, ResultCallback<List<PlaceSuggestion>> callback) {
         if (query == null || query.isEmpty()) {
             callback.onResult(Resource.success(new ArrayList<>()));
@@ -150,13 +150,12 @@ public class DeliveryRepository extends BaseRepository {
         }, callback);
     }
 
-    // ------------------------------------------------------------------ save (legacy HeaderModel.setNewADJD)
+    // ------------------------------------------------------------------ save
 
     /**
-     * Legacy HeaderModel.setNewADJD. {@code completed} = the buyer chose address + schedule: saves them, marks ADJD
-     * set and empties the server cart. Not completed: restores the copied selection when it is complete, otherwise
-     * leaves ADJD unset. Calls {@link #reload()}; the callback
-     * (main thread) gets true when a selection is set afterwards.
+     * {@code completed} = the buyer chose address + schedule: saves them and marks the selection set. Not completed:
+     * restores the copied selection when it is complete, otherwise leaves the selection unset. Calls
+     * {@link #reload()}; the callback (main thread) gets true when a selection is set afterwards.
      */
     public void save(boolean completed, @Nullable String latitude, @Nullable String longitude,
                      @Nullable String deliveryScheduleCode, @Nullable String address, @Nullable Map<String, Object> deliveryScheduleMap,
@@ -199,7 +198,7 @@ public class DeliveryRepository extends BaseRepository {
         callback.onResult(Resource.success(current().isSet));
     }
 
-    // ------------------------------------------------------------------ expiry (legacy MainModel.checkExpiry rules)
+    // ------------------------------------------------------------------ expiry
 
     /** The raw saved schedule text (savedDeliveryScheduleMap) or null; lets a watcher remember what it handled. */
     @Nullable
@@ -215,7 +214,7 @@ public class DeliveryRepository extends BaseRepository {
         }
         try {
             Map<String, Object> map = Json.parseObject(saved);
-            // a delivery plan option expires when its delivery time starts; an older (legacy) schedule is expired
+            // a delivery plan option expires when its delivery time starts; a schedule saved by an older version is expired
             return !map.containsKey(DeliverySchedule.KEY_DELIVERY_TIME)
                     || DeliveryPlans.isPast(map.get(DeliverySchedule.KEY_DELIVERY_TIME), ZonedDateTime.now());
         } catch (RuntimeException e) {

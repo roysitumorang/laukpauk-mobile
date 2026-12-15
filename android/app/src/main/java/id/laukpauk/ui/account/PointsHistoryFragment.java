@@ -23,7 +23,7 @@ import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.AuthGate;
 
-/** HistoriPoin.dart: the points history of the signed-in user. */
+/** The points history of the signed-in user. */
 public class PointsHistoryFragment extends Fragment {
 
     private FragmentPointsHistoryBinding binding;

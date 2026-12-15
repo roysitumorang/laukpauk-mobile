@@ -27,7 +27,7 @@ import id.laukpauk.di.AppContainer;
  *       here with the same tap behaviour.</li>
  * </ul>
  * Either way the bell badge is set from the push's {@code unread_notifications} (refreshed from the profile when a
- * legacy push has none). A data-only {@code "type": "badge"} push (a notification read on another device) only sets
+ * older push has none). A data-only {@code "type": "badge"} push (a notification read on another device) only sets
  * the badge.
  */
 public class PushMessagingService extends FirebaseMessagingService {

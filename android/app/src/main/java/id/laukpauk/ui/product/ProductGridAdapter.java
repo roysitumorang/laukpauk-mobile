@@ -39,7 +39,7 @@ public class ProductGridAdapter extends ListAdapter<Product, ProductGridAdapter.
     private final Listener listener;
     private Map<String, LowestPrice> prices = Collections.emptyMap();
 
-    /** @param aspect width / height of a grid cell (legacy childAspectRatio: 0.45). */
+    /** @param aspect width / height of a grid cell. */
     public ProductGridAdapter(float aspect, Listener listener) {
         super(new DiffUtil.ItemCallback<Product>() {
             @Override

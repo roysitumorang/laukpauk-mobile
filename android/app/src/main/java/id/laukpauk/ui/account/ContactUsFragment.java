@@ -21,7 +21,7 @@ import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.Messages;
 
-/** HubungiKami.dart: chat with Laukpauk on WhatsApp. */
+/** Chat with Laukpauk on WhatsApp. */
 public class ContactUsFragment extends Fragment {
 
     private FragmentContactUsBinding binding;

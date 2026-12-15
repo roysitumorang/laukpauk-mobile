@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ResepItemItem.dart: one ingredient row (unit picker, quantity picker, add/remove button). -->
+<!-- One ingredient row (unit picker, quantity picker, add/remove button). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"

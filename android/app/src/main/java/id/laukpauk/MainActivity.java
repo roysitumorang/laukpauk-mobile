@@ -34,7 +34,7 @@ import id.laukpauk.ui.startup.MainRouter;
  */
 public class MainActivity extends AppCompatActivity {
 
-    /** Screens that showed the Flutter app's Footer; the bottom navigation is visible only on these. */
+    /** The tab screens: the bottom navigation is visible only on these. */
     private static final Set<Integer> BOTTOM_NAV_DESTINATIONS = new HashSet<>(Arrays.asList(
             R.id.homePageFragment, R.id.myOrdersFragment, R.id.recipeFragment, R.id.promoFragment,
             R.id.userAndDashboardFragment, R.id.productListFragment, R.id.allProductsFragment,

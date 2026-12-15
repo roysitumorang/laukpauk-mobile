@@ -23,7 +23,7 @@ import id.laukpauk.di.AppContainer;
 import id.laukpauk.ui.common.Images;
 
 /**
- * BuatOrderanBerhasil.dart: the order was placed ({@code POST buyer/transactions}). Arguments: {@link #ARG_TRANSACTION}
+ * The order was placed ({@code POST buyer/transactions}). Arguments: {@link #ARG_TRANSACTION}
  * (the transaction as JSON text), {@code removeTransactionSession}.
  */
 public class OrderSuccessFragment extends Fragment {

@@ -1,6 +1,6 @@
 package id.laukpauk.data.model.delivery;
 
-/** A Google Places text-search hit, as shown in the address search box (legacy CariGoogleMaps). */
+/** A Google Places text-search hit, as shown in the address search box. */
 public final class PlaceSuggestion {
     public final String name;
     public final String formattedAddress;

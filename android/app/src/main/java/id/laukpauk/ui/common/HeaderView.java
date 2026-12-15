@@ -19,7 +19,7 @@ import id.laukpauk.di.AppContainer;
 import id.laukpauk.ui.delivery.DeliveryFlow;
 
 /**
- * The green buyer header (legacy ui/Header): "Diantarin ke mana ?" + address pill (shown when a delivery
+ * The green buyer header: "Diantarin ke mana ?" + address pill (shown when a delivery
  * selection is set; tap = DeliveryFlow.change), a search field (tap = searchFragment), cart and bell
  * buttons with badges (cartRepository.cartCount(), notificationRepository.unreadCount()).
  * Use it in a layout as {@code <id.laukpauk.ui.common.HeaderView android:id="@+id/header" .../>}.

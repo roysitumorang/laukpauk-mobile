@@ -5,8 +5,7 @@ import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 
 /**
- * Port of lib/libraries/Currency.dart (intl NumberFormat.currency with locale 'id':
- * '.' as thousands separator, ',' as decimal separator).
+ * Rupiah and number formatting in the Indonesian style: '.' as thousands separator, ',' as decimal separator.
  */
 public final class Currency {
     private Currency() {}
@@ -25,18 +24,18 @@ public final class Currency {
         return new DecimalFormat(pattern.toString(), symbols);
     }
 
-    /** Dart: Currency.formatRupiah(number, decimalPlaces) -> "Rp. 15.000". */
+    /** "Rp. 15.000". */
     public static String formatRupiah(long number, int decimalPlaces) {
         String sign = number < 0 ? "-" : "";
         return sign + "Rp. " + format(decimalPlaces).format(Math.abs(number));
     }
 
-    /** Dart: Currency.formatUnit(number) -> "15.000". */
+    /** "15.000". */
     public static String formatUnit(long number) {
         return formatUnit(number, null);
     }
 
-    /** Dart: Currency.formatUnit(number, satuan: 'kg') -> "15.000 kg". */
+    /** "15.000 kg" for unit "kg". */
     public static String formatUnit(long number, String unit) {
         String sign = number < 0 ? "-" : "";
         String text = sign + format(0).format(Math.abs(number));

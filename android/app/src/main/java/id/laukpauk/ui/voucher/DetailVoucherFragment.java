@@ -25,7 +25,7 @@ import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.util.Currency;
 
-/** DetailVoucher.dart. Argument: voucherId. */
+/** One voucher's detail, with "Gunakan" / "Batalkan". Argument: voucherId. */
 public class DetailVoucherFragment extends Fragment {
 
     private FragmentDetailVoucherBinding binding;

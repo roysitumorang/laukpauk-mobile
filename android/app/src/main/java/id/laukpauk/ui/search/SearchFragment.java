@@ -41,7 +41,7 @@ import id.laukpauk.ui.home.ContentSection;
 import id.laukpauk.ui.home.ProductSectionViewModel;
 
 /**
- * HeaderSearch.dart + SearchResult.dart + SearchHistory.dart: the full screen search. Unfocused and empty it
+ * The full screen search. Unfocused and empty it
  * browses (the first products, the search screen's sections, search history); focused or with text it shows the
  * live suggestions. Opening a suggestion replaces this screen.
  */
@@ -220,7 +220,7 @@ public class SearchFragment extends Fragment {
         replaceWith(R.id.productDetailFragment, "productId", s.id);
     }
 
-    /** Legacy pushReplacement: the search dialog closes, so back from the detail returns to the previous screen. */
+    /** The search dialog closes, so back from the detail returns to the previous screen. */
     private void replaceWith(int destination, String argName, String id) {
         hideKeyboard();
         Bundle args = new Bundle();

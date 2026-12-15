@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DetailResep.dart: Header, recipe photo, actions, description and the ingredient list with "Belanja Resep". -->
+<!-- Header, recipe photo, actions, description and the ingredient list with "Belanja Resep". -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"

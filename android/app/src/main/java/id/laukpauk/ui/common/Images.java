@@ -10,8 +10,8 @@ import com.bumptech.glide.request.RequestOptions;
 import id.laukpauk.R;
 
 /**
- * Image loading with Glide. Bundled images live in {@code assets/img/} (the Flutter app's
- * {@code assets/img/}); server images are the full URLs the API sends.
+ * Image loading with Glide. Bundled images live in {@code assets/img/}; server images are the full URLs the API
+ * sends.
  */
 public final class Images {
     private Images() {}

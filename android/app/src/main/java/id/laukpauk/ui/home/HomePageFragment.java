@@ -24,7 +24,7 @@ import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.delivery.DeliveryFlow;
 import id.laukpauk.util.Currency;
 
-/** HomePage.dart: header, hero slider, wallet, "Beli lagi", "Untuk Anda", the first products, "Terakhir dilihat" and konten blocks. */
+/** Header, hero slider, wallet, "Beli lagi", "Untuk Anda", the first products, "Terakhir dilihat" and konten blocks. */
 public class HomePageFragment extends Fragment {
 
     private FragmentHomePageBinding binding;

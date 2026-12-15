@@ -17,7 +17,7 @@ import id.laukpauk.data.remote.SearchApi;
 
 /**
  * Product search ({@code GET buyer/products?q=}) and the search history: a signed-in buyer's on the server
- * ({@code buyer/search_histories}, on every device), a guest's on the phone (legacy HistoriPencarianModel). Both are
+ * ({@code buyer/search_histories}, on every device), a guest's on the phone. Both are
  * listed last first, at most {@link #HISTORY_LIMIT}.
  */
 public class SearchRepository extends BaseRepository {
@@ -25,7 +25,7 @@ public class SearchRepository extends BaseRepository {
     private static final java.lang.reflect.Type HISTORY_TYPE =
             com.squareup.moshi.Types.newParameterizedType(List.class, SearchHistory.class);
 
-    /** Renamed from the Flutter app's "historiPencarian" by SessionStore. */
+    /** Renamed from an older version's key by SessionStore. */
     public static final String HISTORY_KEY = "searchHistory";
 
     /** Searches the history lists (the server keeps as many). */
@@ -143,7 +143,7 @@ public class SearchRepository extends BaseRepository {
         return list == null ? new ArrayList<SearchHistory>() : new ArrayList<>(list);
     }
 
-    /** Appends a search with the time as "H:m:s d/M/yyyy" (legacy format). */
+    /** Appends a search with the time as "H:m:s d/M/yyyy". */
     public void addSearchHistory(String search) {
         Calendar now = Calendar.getInstance();
         String onTime = now.get(Calendar.HOUR_OF_DAY) + ":" + now.get(Calendar.MINUTE) + ":" + now.get(Calendar.SECOND)

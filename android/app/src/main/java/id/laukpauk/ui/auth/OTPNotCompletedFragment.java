@@ -13,7 +13,7 @@ import id.laukpauk.R;
 import id.laukpauk.databinding.FragmentOTPNotCompletedBinding;
 import id.laukpauk.ui.common.Images;
 
-/** OTPNotCompleted.dart: shown when an action needs a confirmed OTP. */
+/** Shown when an action needs a confirmed OTP. */
 public class OTPNotCompletedFragment extends Fragment {
 
     private FragmentOTPNotCompletedBinding binding;

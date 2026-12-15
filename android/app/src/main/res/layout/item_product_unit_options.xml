@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PilihanSatuanProdukItem.dart: a dense ListTile with a radio, title, subtitle and quantity. -->
+<!-- A dense ListTile with a radio, title, subtitle and quantity. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"

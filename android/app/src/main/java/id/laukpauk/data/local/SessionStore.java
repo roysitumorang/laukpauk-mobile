@@ -18,8 +18,8 @@ import id.laukpauk.data.model.delivery.DeliverySchedule;
 
 /**
  * The signed-in session and the values the app keeps between launches (auth token, user id, saved delivery
- * address/schedule, ...), stored in Flutter's SharedPreferences file so users stay logged in
- * after updating from the Flutter build. Pure storage: no network calls (those live in the repositories).
+ * address/schedule, ...), stored through {@link Prefs}. Pure storage: no network calls (those live in the
+ * repositories).
  */
 public final class SessionStore {
 
@@ -45,15 +45,15 @@ public final class SessionStore {
     public SessionStore(Context context, Prefs prefs) {
         this.context = context;
         this.prefs = prefs;
-        renameLegacyKeys();
+        renameOldKeys();
     }
 
     /**
-     * Keys of earlier versions (the Flutter app's Indonesian names) renamed in place, so an update keeps the
+     * Keys of older versions (Indonesian names) renamed in place, so an update keeps the
      * session, the saved delivery selection and the skipped registration code; runs at every start, a no-op once
      * done.
      */
-    private void renameLegacyKeys() {
+    private void renameOldKeys() {
         prefs.rename("idUser", KEY_USER_ID);
         prefs.rename("lewatiOTPRegistrasi", KEY_SKIP_REGISTRATION_OTP);
         prefs.rename("isAlamatDeliveryDanJadwalDeliverySet", KEY_DELIVERY_SET);
@@ -66,7 +66,7 @@ public final class SessionStore {
         prefs.rename("historiPencarian", "searchHistory");
         renameSchedule("savedJadwalDeliveryMap", KEY_SAVED_SCHEDULE);
         renameSchedule("coppiedJadwalDeliveryMap", KEY_COPIED_SCHEDULE);
-        // the anonymous cart code of the Flutter app: the cart belongs to the signed-in buyer now
+        // the anonymous cart code of older versions: the cart belongs to the signed-in buyer now
         prefs.remove("cartCode");
     }
 
@@ -79,7 +79,7 @@ public final class SessionStore {
         prefs.remove(from);
         Object parsed = Json.parse(encoded);
         if (!prefs.contains(to) && Json.isObject(parsed)) {
-            prefs.setString(to, Json.toJson(DeliverySchedule.renameLegacyFields(Json.obj(parsed))));
+            prefs.setString(to, Json.toJson(DeliverySchedule.renameOldFields(Json.obj(parsed))));
         }
     }
     private final Context context;
@@ -226,7 +226,7 @@ public final class SessionStore {
         return prefs.getBool(KEY_SKIP_REGISTRATION_OTP, false);
     }
 
-    /** The Android versionCode as a string (Flutter's PackageInfo.buildNumber). */
+    /** The app's versionCode as a string. */
     public String getBuildNumber() {
         try {
             Context ctx = context;

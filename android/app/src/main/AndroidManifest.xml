@@ -61,7 +61,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Same hosts as the Flutter app. NOTE: *.page.link Firebase Dynamic Links were shut down by Google;
+            <!-- The app's link hosts. NOTE: *.page.link Firebase Dynamic Links were shut down by Google;
                  lp.me links keep working as plain App Links. Handled by ui/startup/MainRouter. -->
             <intent-filter android:label="Laukpauk" android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />

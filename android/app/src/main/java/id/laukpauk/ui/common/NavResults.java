@@ -8,8 +8,7 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 
 /**
- * Returning a result to the previous screen with Navigation (the replacement for the Dart
- * {@code Navigator.pop(context, value)} / {@code await Navigator.push(...)} pair).
+ * Returning a result to the previous screen with Navigation.
  *
  * <pre>
  * // screen B, when done:

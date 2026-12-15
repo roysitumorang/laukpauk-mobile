@@ -16,7 +16,7 @@ import id.laukpauk.data.model.search.SearchSuggestion;
 import id.laukpauk.databinding.ItemSearchSuggestionBinding;
 import id.laukpauk.ui.common.Images;
 
-/** Rows of the suggestion list: photo, product type tag and title (legacy SearchResult). */
+/** Rows of the suggestion list: photo, product type tag and title. */
 public class SearchSuggestionAdapter extends ListAdapter<SearchSuggestion, SearchSuggestionAdapter.Holder> {
 
     public interface OnClick {

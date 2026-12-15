@@ -8,7 +8,7 @@ import androidx.fragment.app.Fragment;
 
 import id.laukpauk.ui.common.Messages;
 
-/** Opens a recipe's Facebook / Instagram link (legacy ResepUi.launch + "URL Tidak Valid" snackbar). */
+/** Opens a recipe's Facebook / Instagram link. */
 final class LinkOpener {
     private LinkOpener() {}
 

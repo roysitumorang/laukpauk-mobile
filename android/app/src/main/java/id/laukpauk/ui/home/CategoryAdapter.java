@@ -14,7 +14,7 @@ import id.laukpauk.data.model.home.ProductCategory;
 import id.laukpauk.databinding.ItemHomeCategoryBinding;
 import id.laukpauk.ui.common.Images;
 
-/** Category tiles of "Semua Kategori Produk" (legacy SemuaKategoriProdukItem). */
+/** Category tiles of "Semua Kategori Produk". */
 public class CategoryAdapter extends ListAdapter<ProductCategory, CategoryAdapter.Holder> {
 
     public interface OnClick {

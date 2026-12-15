@@ -13,7 +13,7 @@ import id.laukpauk.R;
 import id.laukpauk.data.model.delivery.DeliverySchedule;
 import id.laukpauk.databinding.ItemDeliveryScheduleBinding;
 
-/** The schedule tiles of the "Jadwal Delivery" dialog (legacy JadwalPengantaran). */
+/** The schedule tiles of the "Jadwal Delivery" dialog. */
 public class ScheduleAdapter extends ListAdapter<DeliverySchedule, ScheduleAdapter.Holder> {
 
     public interface OnSelect {

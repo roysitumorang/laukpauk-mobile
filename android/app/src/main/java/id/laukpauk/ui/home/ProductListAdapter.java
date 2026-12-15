@@ -16,7 +16,7 @@ import id.laukpauk.databinding.ItemHomeProductListBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
 
-/** Product cards of the ListProduk grid (legacy ListProdukItem). */
+/** Product cards of the ListProduk grid. */
 public class ProductListAdapter extends ListAdapter<HomeProduct, ProductListAdapter.Holder> {
 
     private final PriceSource prices;

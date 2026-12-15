@@ -43,10 +43,10 @@ public final class DeliverySchedule {
     }
 
     /**
-     * A schedule saved by an earlier version, with the Flutter app's field names (kode, sessi, rentangWaktu, isFull,
+     * A schedule saved by an older version, with its Indonesian field names (kode, sessi, rentangWaktu, isFull,
      * isOpened; setOn is dropped), renamed in place.
      */
-    public static Map<String, Object> renameLegacyFields(Map<String, Object> saved) {
+    public static Map<String, Object> renameOldFields(Map<String, Object> saved) {
         String[][] names = {
                 {"kode", KEY_CODE}, {"sessi", KEY_SESSION}, {"rentangWaktu", KEY_TIME_RANGE},
                 {"isFull", KEY_IS_FULL}, {"isOpened", KEY_IS_OPENED},
@@ -63,13 +63,13 @@ public final class DeliverySchedule {
 
     /**
      * Identity used to mark the selected tile: the delivery time of a delivery plan option, otherwise "Besok Pagi"
-     * style (legacy readAbleJadwalPengantaran).
+     * style.
      */
     public String readable() {
         return code != null && raw.containsKey(KEY_DELIVERY_TIME) ? code : day + " " + session;
     }
 
-    /** Legacy: tappable only when neither full nor closed. */
+    /** Tappable only when neither full nor closed. */
     public boolean isSelectable() {
         return !isFull && isOpened;
     }

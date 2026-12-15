@@ -13,7 +13,7 @@ import id.laukpauk.databinding.ViewCheckoutSummaryBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
 
-/** The payment summary: voucher, points, promo code and the totals (legacy RingkasanPembayaran). */
+/** The payment summary: voucher, points, promo code and the totals. */
 final class PaymentSummarySection {
 
     interface Listener {

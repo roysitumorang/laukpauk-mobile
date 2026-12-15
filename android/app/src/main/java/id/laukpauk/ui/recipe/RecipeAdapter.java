@@ -15,7 +15,7 @@ import id.laukpauk.data.model.recipe.BuyerRecipe;
 import id.laukpauk.databinding.ItemRecipeCardBinding;
 import id.laukpauk.ui.common.Images;
 
-/** The recipe cards (legacy ResepCard). */
+/** The recipe cards. */
 public class RecipeAdapter extends ListAdapter<BuyerRecipe, RecipeAdapter.Holder> {
 
     public interface Listener {

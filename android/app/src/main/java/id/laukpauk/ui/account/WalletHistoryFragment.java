@@ -30,7 +30,7 @@ import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.AppBars;
 import id.laukpauk.ui.common.AuthGate;
 
-/** HistoriDompet.dart: wallet history. Argument: walletType (MainRouter.WALLET_TYPE_DISCOUNT opens the discounts). */
+/** Wallet history. Argument: walletType (MainRouter.WALLET_TYPE_DISCOUNT opens the discounts). */
 public class WalletHistoryFragment extends Fragment {
 
     private FragmentWalletHistoryBinding binding;

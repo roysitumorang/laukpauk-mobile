@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import id.laukpauk.data.model.delivery.PlaceSuggestion;
 import id.laukpauk.databinding.ItemDeliverySuggestionBinding;
 
-/** Address search suggestions (legacy CariGoogleMaps tiles). */
+/** Address search suggestions. */
 public class SuggestionAdapter extends ListAdapter<PlaceSuggestion, SuggestionAdapter.Holder> {
 
     public interface OnClick {

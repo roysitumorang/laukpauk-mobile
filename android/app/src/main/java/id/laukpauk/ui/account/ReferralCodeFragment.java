@@ -24,7 +24,7 @@ import id.laukpauk.ui.common.AuthGate;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.util.Currency;
 
-/** KodeReferal.dart: the user's referral code, copy and share. */
+/** The user's referral code, copy and share. */
 public class ReferralCodeFragment extends Fragment {
 
     private FragmentReferralCodeBinding binding;

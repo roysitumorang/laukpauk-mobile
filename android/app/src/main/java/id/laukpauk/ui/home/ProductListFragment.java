@@ -24,7 +24,7 @@ import id.laukpauk.ui.common.SearchBox;
 import id.laukpauk.R;
 
 /**
- * ListProduk.dart: a title, a name search and a 2 column grid of products.
+ * A title, a name search and a 2 column grid of products.
  */
 public class ProductListFragment extends Fragment {
 

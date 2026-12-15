@@ -34,9 +34,8 @@ import id.laukpauk.util.Json;
 import retrofit2.Call;
 
 /**
- * Checkout (legacy CheckoutModel, KodePromoModel, PointModel / ProfilSayaModel / SettingModel as the checkout
- * uses them, LocalStorage.isUserVerified). The cart is read through the cart code and the
- * saved delivery coordinates; the cart itself is edited by CartRepository.
+ * Checkout: the cart total, the buyer's details, wallet and points, the delivery cost, vouchers and promo codes. The
+ * cart is read with the saved delivery coordinates; the cart itself is edited by CartRepository.
  */
 public class CheckoutRepository extends BaseRepository {
 
@@ -98,7 +97,7 @@ public class CheckoutRepository extends BaseRepository {
         return s == null ? "" : s;
     }
 
-    /** The saved delivery schedule, or null (legacy LocalStorage.savedDeliveryScheduleMap). */
+    /** The saved delivery schedule, or null. */
     @Nullable
     public ShippingSchedule savedSchedule() {
         Map<String, Object> o = session.savedDeliveryScheduleMap();
@@ -163,7 +162,7 @@ public class CheckoutRepository extends BaseRepository {
         return grandTotal > 0;
     }
 
-    /** Legacy _dataInitialization: totals, delivery cost, wallet, points, buyer details. Always SUCCESS. */
+    /** Totals, delivery cost, wallet, points, buyer details. Always SUCCESS. */
     public void loadInit(ResultCallback<CheckoutInit> callback) {
         final CheckoutInit d = new CheckoutInit();
         final String lat = savedLatitude();

@@ -14,7 +14,7 @@ import id.laukpauk.databinding.ItemCheckoutVoucherBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
 
-/** Vouchers in the "Voucher Kamu" sheet (legacy VoucherItemCheckout). */
+/** Vouchers in the "Voucher Kamu" sheet. */
 final class VoucherAdapter extends ListAdapter<Voucher, VoucherAdapter.Holder> {
 
     interface OnVoucher {

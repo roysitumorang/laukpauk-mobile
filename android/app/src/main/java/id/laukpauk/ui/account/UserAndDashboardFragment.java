@@ -26,7 +26,7 @@ import id.laukpauk.ui.common.NavResults;
 import id.laukpauk.ui.common.StatusBar;
 import id.laukpauk.util.Currency;
 
-/** UserAndDashboard.dart: the "Akun" bottom-navigation tab. */
+/** The "Akun" bottom-navigation tab. */
 public class UserAndDashboardFragment extends Fragment {
 
     private FragmentUserAndDashboardBinding binding;

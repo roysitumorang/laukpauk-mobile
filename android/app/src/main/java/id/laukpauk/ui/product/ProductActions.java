@@ -9,7 +9,7 @@ import id.laukpauk.R;
 import id.laukpauk.di.AppContainer;
 
 /**
- * "Beli" buttons shared by every product list (legacy ProdukModel.showSatuanProduk):
+ * "Beli" buttons shared by every product list:
  * the unit-picker bottom sheet (ShowProductUnit),
  * which adds to the cart.
  */

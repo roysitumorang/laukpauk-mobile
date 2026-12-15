@@ -22,7 +22,7 @@ import id.laukpauk.R;
 import id.laukpauk.ui.common.AuthGate;
 import id.laukpauk.ui.startup.MainRouter;
 
-/** Navigation and view helpers shared by the auth screens (legacy AuthRoute / AuthUi). */
+/** Navigation and view helpers shared by the auth screens. */
 public final class AuthFlow {
     private AuthFlow() {}
 
@@ -35,7 +35,7 @@ public final class AuthFlow {
         return AUTH_SCREENS.contains(destination);
     }
 
-    /** Legacy pushReplacement / pushAndRemoveUntil between auth screens. */
+    /** Moves between auth screens, replacing the current one. */
     static void replaceWith(Fragment f, int destination) {
         NavController nav = NavHostFragment.findNavController(f);
         NavDestination current = nav.getCurrentDestination();
