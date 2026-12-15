@@ -47,7 +47,7 @@ public class SearchProductRowAdapter extends ListAdapter<HomeProduct, SearchProd
     @Override
     public void onBindViewHolder(@NonNull Holder h, int position) {
         HomeProduct p = getItem(position);
-        Images.circle(h.binding.photo, Images.product(p.photo));
+        Images.smallCircle(h.binding.photo, Images.product(p.photo));
         h.binding.name.setText(p.name);
         h.binding.category.setText(p.productCategoryName);
         h.binding.getRoot().setOnClickListener(v -> onClick.onClick(p));

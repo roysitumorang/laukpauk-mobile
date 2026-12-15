@@ -35,6 +35,35 @@ public final class Images {
                 .into(view);
     }
 
+    /**
+     * A server photo in a list or a tile: its small copy (400 px wide, made by the backend at upload), falling back to
+     * the photo itself when there is none (photos stored before small copies existed).
+     */
+    public static void small(ImageView view, String url) {
+        RequestOptions options = new RequestOptions().placeholder(R.drawable.no_image).error(R.drawable.no_image);
+        Glide.with(view).load(smallCopy(url))
+                .apply(options)
+                .error(Glide.with(view).load(url).apply(options))
+                .into(view);
+    }
+
+    /** Same as {@link #small}, cropped to a circle. */
+    public static void smallCircle(ImageView view, String url) {
+        RequestOptions options = RequestOptions.circleCropTransform()
+                .placeholder(R.drawable.no_image).error(R.drawable.no_image);
+        Glide.with(view).load(smallCopy(url))
+                .apply(options)
+                .error(Glide.with(view).load(url).apply(options))
+                .into(view);
+    }
+
+    /** A stored photo's small copy: .../0190...ab.webp -> .../0190...ab_thumb.webp; other URLs as they are. */
+    static String smallCopy(@Nullable String url) {
+        String u = url == null ? "" : url;
+        return u.endsWith(".webp") && !u.endsWith("_thumb.webp")
+                ? u.substring(0, u.length() - ".webp".length()) + "_thumb.webp" : u;
+    }
+
     /** A full image URL from the API, {@code http://} upgraded to {@code https://} (the app allows no cleartext). */
     private static String https(@Nullable String photo) {
         String p = photo == null ? "" : photo.trim();

@@ -67,7 +67,7 @@ public class PromoAdapter extends ListAdapter<BuyerPromotionItem, PromoAdapter.H
         }
 
         void bind(BuyerPromotionItem item, Listener listener) {
-            Images.url(b.photo, item.productPhoto == null ? "" : item.productPhoto);
+            Images.small(b.photo, item.productPhoto == null ? "" : item.productPhoto);
 
             double percentage = item.savingPercent();
             if (percentage >= 0.1) {

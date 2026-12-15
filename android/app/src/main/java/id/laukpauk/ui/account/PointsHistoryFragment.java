@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.widget.NestedScrollView;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -48,6 +49,13 @@ public class PointsHistoryFragment extends Fragment {
         PointsHistoryAdapter adapter = new PointsHistoryAdapter();
         binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.list.setAdapter(adapter);
+        // the list sits in the scroll view: its end is the scroll view's end
+        binding.scroll.setOnScrollChangeListener((NestedScrollView.OnScrollChangeListener)
+                (v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
+                    if (scrollY > oldScrollY && !v.canScrollVertically(1)) {
+                        viewModel.loadMore();
+                    }
+                });
 
         int[] labels = {R.string.account_wallet_tab_all, R.string.account_wallet_tab_referral,
                 R.string.account_points_tab_shopping};

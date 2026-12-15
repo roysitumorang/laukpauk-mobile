@@ -1,5 +1,7 @@
 package id.laukpauk.data.remote;
 
+import android.content.Context;
+
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -7,6 +9,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.squareup.moshi.JsonAdapter;
 import com.squareup.moshi.Moshi;
 
+import java.io.File;
 import java.lang.reflect.Type;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -14,6 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import id.laukpauk.data.local.SessionStore;
 import id.laukpauk.util.ServerPath;
+import okhttp3.Cache;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -52,13 +56,18 @@ public final class ApiClient {
     private final AtomicBoolean sessionExpiredPending = new AtomicBoolean();
     private final MutableLiveData<Boolean> sessionExpired = new MutableLiveData<>(false);
 
-    public ApiClient(SessionStore session) {
+    /** Size of the HTTP cache (ETag answers and the backend's photos' cache headers). */
+    private static final long HTTP_CACHE_BYTES = 20L * 1024 * 1024;
+
+    public ApiClient(Context context, SessionStore session) {
         moshi = createMoshi();
         final String versionCode = session.getBuildNumber();
         final String base = ServerPath.apiBaseURL.endsWith("/") ? ServerPath.apiBaseURL : ServerPath.apiBaseURL + "/";
         final HttpUrl baseUrl = HttpUrl.parse(base);
         final String apiHost = baseUrl == null ? null : baseUrl.host();
         okHttp = new OkHttpClient.Builder()
+                // GET answers are kept with their ETag: unchanged data comes back as an empty 304
+                .cache(new Cache(new File(context.getCacheDir(), "http"), HTTP_CACHE_BYTES))
                 .connectTimeout(20, TimeUnit.SECONDS)
                 .readTimeout(60, TimeUnit.SECONDS)
                 .writeTimeout(60, TimeUnit.SECONDS)

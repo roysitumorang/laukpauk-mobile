@@ -8,6 +8,7 @@ import java.util.List;
 
 import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.notification.BuyerNotification;
+import id.laukpauk.data.repository.PagedList;
 import id.laukpauk.data.repository.BaseRepository;
 import id.laukpauk.data.repository.NotificationRepository;
 
@@ -16,7 +17,7 @@ public class NotificationViewModel extends ViewModel {
 
     private final NotificationRepository repository;
     private final MediatorLiveData<Resource<List<BuyerNotification>>> notifications = new MediatorLiveData<>();
-    private LiveData<Resource<List<BuyerNotification>>> source;
+    private PagedList<BuyerNotification> source;
 
     public NotificationViewModel(NotificationRepository repository) {
         this.repository = repository;
@@ -30,10 +31,10 @@ public class NotificationViewModel extends ViewModel {
     public void load() {
         repository.refreshUnreadCount();
         if (source != null) {
-            notifications.removeSource(source);
+            notifications.removeSource(source.rows());
         }
         source = repository.getNotifications();
-        notifications.addSource(source, notifications::setValue);
+        notifications.addSource(source.rows(), notifications::setValue);
     }
 
     /**
@@ -61,5 +62,12 @@ public class NotificationViewModel extends ViewModel {
             }
             callback.onResult(result);
         });
+    }
+
+    /** The next page, when the buyer scrolls to the end of the list. */
+    public void loadMore() {
+        if (source != null) {
+            source.loadMore();
+        }
     }
 }

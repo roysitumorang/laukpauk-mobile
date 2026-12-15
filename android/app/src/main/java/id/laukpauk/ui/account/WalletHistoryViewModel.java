@@ -12,6 +12,7 @@ import java.util.List;
 import id.laukpauk.data.Resource;
 import id.laukpauk.data.model.account.BuyerWallet;
 import id.laukpauk.data.model.account.BuyerPayout;
+import id.laukpauk.data.repository.PagedList;
 import id.laukpauk.data.repository.BaseRepository;
 import id.laukpauk.data.repository.SettingRepository;
 import id.laukpauk.data.repository.UserRepository;
@@ -33,7 +34,7 @@ public class WalletHistoryViewModel extends ViewModel {
     private final MutableLiveData<Long> minimumPayout = new MutableLiveData<>(0L);
     private final MutableLiveData<Integer> type = new MutableLiveData<>(0);
     private final MediatorLiveData<Resource<List<BuyerWallet>>> history = new MediatorLiveData<>();
-    private LiveData<Resource<List<BuyerWallet>>> source;
+    private PagedList<BuyerWallet> source;
     private boolean loaded;
 
     public WalletHistoryViewModel(UserRepository repository, SettingRepository settings, int initialType) {
@@ -91,10 +92,17 @@ public class WalletHistoryViewModel extends ViewModel {
             }
         });
         if (source != null) {
-            history.removeSource(source);
+            history.removeSource(source.rows());
         }
         Integer j = type.getValue();
         source = repository.getWallets(TAB_TYPES[j == null || j < 0 || j >= TAB_TYPES.length ? 0 : j]);
-        history.addSource(source, history::setValue);
+        history.addSource(source.rows(), history::setValue);
+    }
+
+    /** The next page, when the buyer scrolls to the end of the list. */
+    public void loadMore() {
+        if (source != null) {
+            source.loadMore();
+        }
     }
 }

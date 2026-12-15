@@ -58,7 +58,7 @@ public class SearchSuggestionAdapter extends ListAdapter<SearchSuggestion, Searc
         if (leading == null || leading.isEmpty()) {
             Images.asset(b.photo, "laukpauk.png");
         } else {
-            Images.circle(b.photo, Images.product(leading));
+            Images.smallCircle(b.photo, Images.product(leading));
         }
         String type = s.typeName != null ? s.typeName
                 : b.getRoot().getContext().getString(s.isPackage ? R.string.search_type_package : R.string.search_type_product);
