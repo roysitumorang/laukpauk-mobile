@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 import id.laukpauk.R;
@@ -58,9 +59,17 @@ public class ProductGridAdapter extends ListAdapter<Product, ProductGridAdapter.
         this.listener = listener;
     }
 
+    /** Redraws only the tiles whose price changed. */
     public void setPrices(Map<String, LowestPrice> prices) {
+        Map<String, LowestPrice> old = this.prices;
         this.prices = prices;
-        notifyDataSetChanged();
+        List<Product> items = getCurrentList();
+        for (int i = 0; i < items.size(); i++) {
+            Product p = items.get(i);
+            if (p != null && !java.util.Objects.equals(old.get(p.id), prices.get(p.id))) {
+                notifyItemChanged(i);
+            }
+        }
     }
 
     @NonNull

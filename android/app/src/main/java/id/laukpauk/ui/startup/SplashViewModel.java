@@ -44,12 +44,14 @@ public class SplashViewModel extends ViewModel {
         }
     }
 
+    /** How long the splash screen shows: long enough to see the logo; the destination itself is known at once. */
+    static final long SPLASH_MILLIS = 1000;
+
     private void decideLater(int routeTo) {
         if (routeTo != 0) {
-            handler.postDelayed(() -> destination.setValue(GO_ROUTE), 3000);
+            handler.postDelayed(() -> destination.setValue(GO_ROUTE), SPLASH_MILLIS);
         } else {
-            // 1.5 s page delay + the 1 s of SplashScreenModel.checkHasAppStarted
-            handler.postDelayed(() -> destination.setValue(startup.decideDestination()), 2500);
+            handler.postDelayed(() -> destination.setValue(startup.decideDestination()), SPLASH_MILLIS);
         }
     }
 
