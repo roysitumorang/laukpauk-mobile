@@ -9,7 +9,6 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavOptions;
@@ -131,10 +130,8 @@ public class ProductDetailFragment extends Fragment {
         binding.together.setVisibility(together ? View.VISIBLE : View.GONE);
 
         binding.outOfStock.setVisibility(p.readyStock ? View.GONE : View.VISIBLE);
-        binding.buy.setVisibility(p.readyStock ? View.VISIBLE : View.GONE);
+        binding.buyBar.setVisibility(p.readyStock ? View.VISIBLE : View.GONE);
         binding.buy.setText(R.string.product_buy);
-        binding.buy.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                ContextCompat.getColor(requireContext(), R.color.green)));
         binding.buy.setEnabled(!viewModel.adding);
         binding.buy.setOnClickListener(v -> onBuy());
     }
