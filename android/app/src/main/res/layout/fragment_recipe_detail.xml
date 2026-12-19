@@ -51,7 +51,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
                             android:text="@string/recipe_detail_not_found"
-                            android:textColor="@color/text_muted"
+                            android:textColor="@color/ink_secondary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -125,9 +125,9 @@
                                     android:layout_weight="1"
                                     android:text="@string/recipe_cooking_method"
                                     android:textAllCaps="false"
-                                    android:textColor="@color/green"
+                                    android:textColor="@color/brand_dark"
                                     app:cornerRadius="50dp"
-                                    app:strokeColor="@color/green" />
+                                    app:strokeColor="@color/brand_dark" />
 
                                 <com.google.android.material.button.MaterialButton
                                     android:id="@+id/share"
@@ -135,7 +135,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="7.5dp"
                                     android:layout_weight="1"
-                                    android:backgroundTint="@color/green"
+                                    android:backgroundTint="@color/brand_dark"
                                     android:text="@string/recipe_share"
                                     android:textAllCaps="false"
                                     android:textColor="@android:color/white"
@@ -146,7 +146,7 @@
                                 android:id="@+id/name"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/green"
+                                android:textColor="@color/brand_dark"
                                 android:textSize="17sp"
                                 android:textStyle="bold" />
 
@@ -156,7 +156,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
                                 android:paddingEnd="10dp"
-                                android:textColor="@color/text_muted"
+                                android:textColor="@color/ink_secondary"
                                 android:textSize="11sp" />
 
                             <TextView
@@ -186,7 +186,7 @@
                                 android:layout_height="0.5dp"
                                 android:layout_marginTop="15dp"
                                 android:layout_marginBottom="15dp"
-                                android:background="@color/green" />
+                                android:background="@color/brand_dark" />
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -268,7 +268,7 @@
                                         android:id="@+id/total"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:textColor="@color/green"
+                                        android:textColor="@color/brand_dark"
                                         android:textSize="15sp"
                                         android:textStyle="bold" />
                                 </LinearLayout>
@@ -277,7 +277,7 @@
                                     android:id="@+id/shopping"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:backgroundTint="@color/green"
+                                    android:backgroundTint="@color/brand_dark"
                                     android:text="@string/recipe_shopping"
                                     android:textAllCaps="false"
                                     android:textColor="@android:color/white" />

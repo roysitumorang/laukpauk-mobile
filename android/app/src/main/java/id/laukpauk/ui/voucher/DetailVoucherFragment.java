@@ -48,7 +48,7 @@ public class DetailVoucherFragment extends Fragment {
                 .get(DetailVoucherViewModel.class);
         AppBars.setup(this, binding.appBar, getString(R.string.voucher_detail_title));
         Images.asset(binding.notFoundImage, "empty.png");
-        binding.refresh.setColorSchemeResources(R.color.green);
+        binding.refresh.setColorSchemeResources(R.color.brand_dark);
         binding.refresh.setOnRefreshListener(viewModel::load);
 
         viewModel.getDetail().observe(getViewLifecycleOwner(), res -> render());
@@ -96,7 +96,7 @@ public class DetailVoucherFragment extends Fragment {
 
         binding.toggle.setText(used ? R.string.voucher_cancel_use : R.string.voucher_use);
         binding.toggle.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(requireContext(),
-                used ? R.color.text_danger : R.color.green)));
+                used ? R.color.text_danger : R.color.brand_dark)));
         binding.toggle.setOnClickListener(x -> {
             boolean nowUsed = viewModel.toggle();
             String name = v.name == null ? "" : v.name;

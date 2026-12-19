@@ -6,5 +6,5 @@
     android:minHeight="48dp"
     android:paddingStart="15dp"
     android:paddingEnd="15dp"
-    android:textColor="@color/orders_black87"
+    android:textColor="@color/ink"
     android:textSize="12sp" />

@@ -34,7 +34,7 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/search_hint_default"
         android:src="@drawable/ic_search"
-        app:tint="@color/green" />
+        app:tint="@color/brand_dark" />
 
     <ImageButton
         android:id="@+id/clearButton"

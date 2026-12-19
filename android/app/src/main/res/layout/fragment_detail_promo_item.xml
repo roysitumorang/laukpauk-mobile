@@ -51,7 +51,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="20dp"
                             android:text="@string/promo_detail_not_found"
-                            android:textColor="@color/text_muted"
+                            android:textColor="@color/ink_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -94,7 +94,7 @@
                                         android:id="@+id/productName"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:textColor="@color/green"
+                                        android:textColor="@color/brand_dark"
                                         android:textSize="17sp"
                                         android:textStyle="bold" />
 
@@ -104,7 +104,7 @@
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="5dp"
                                         android:layout_marginBottom="15dp"
-                                        android:textColor="@color/text_muted"
+                                        android:textColor="@color/ink_secondary"
                                         android:textSize="11sp" />
                                 </LinearLayout>
 
@@ -213,7 +213,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="15dp"
                                 android:text="@string/promo_product_description"
-                                android:textColor="@color/text_muted"
+                                android:textColor="@color/ink_secondary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -222,7 +222,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="5dp"
-                                android:textColor="@color/text_muted"
+                                android:textColor="@color/ink_secondary"
                                 android:textSize="11sp" />
 
                             <TextView
@@ -230,7 +230,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="10dp"
                                 android:text="@string/promo_promo_note"
-                                android:textColor="@color/text_muted"
+                                android:textColor="@color/ink_secondary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -239,7 +239,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="5dp"
-                                android:textColor="@color/text_muted"
+                                android:textColor="@color/ink_secondary"
                                 android:textSize="11sp" />
                         </LinearLayout>
                     </LinearLayout>

@@ -110,7 +110,7 @@ public class CheckoutFragment extends Fragment {
         watch(binding.etName, vm::setName);
         watch(binding.etPhone, vm::setPhone);
         watch(binding.etNote, vm::setNote);
-        binding.refresh.setColorSchemeResources(R.color.green);
+        binding.refresh.setColorSchemeResources(R.color.brand_dark);
         binding.refresh.setOnRefreshListener(() -> {
             vm.refresh();
             binding.refresh.setRefreshing(false);

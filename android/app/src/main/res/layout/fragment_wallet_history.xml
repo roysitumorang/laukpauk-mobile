@@ -58,7 +58,7 @@
                         android:id="@+id/payoutButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:backgroundTint="@color/green"
+                        android:backgroundTint="@color/brand_dark"
                         android:text="@string/account_payout_button"
                         android:textAllCaps="false"
                         android:textSize="12sp" />
@@ -87,9 +87,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="25dp"
-                        app:tabIndicatorColor="@color/green"
+                        app:tabIndicatorColor="@color/brand_dark"
                         app:tabMode="scrollable"
-                        app:tabSelectedTextColor="@color/green"
+                        app:tabSelectedTextColor="@color/brand_dark"
                         app:tabTextColor="@color/text_muted" />
 
                     <ProgressBar
@@ -126,7 +126,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
                             android:text="@string/account_wallet_empty"
-                            android:textColor="@color/text_muted"
+                            android:textColor="@color/ink_secondary"
                             android:textSize="13sp" />
                     </LinearLayout>
                 </LinearLayout>

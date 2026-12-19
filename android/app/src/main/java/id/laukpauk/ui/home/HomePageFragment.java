@@ -58,7 +58,7 @@ public class HomePageFragment extends Fragment {
 
         binding.header.bind(this);
 
-        binding.refresh.setColorSchemeColors(requireContext().getColor(R.color.green));
+        binding.refresh.setColorSchemeColors(requireContext().getColor(R.color.brand_dark));
         binding.refresh.setOnRefreshListener(() -> {
             viewModel.refresh();
             productViewModel.reload();

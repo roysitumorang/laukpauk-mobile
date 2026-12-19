@@ -13,7 +13,7 @@
         android:id="@+id/name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/green"
+        android:textColor="@color/brand_dark"
         android:textSize="15sp"
         android:textStyle="bold" />
 
@@ -21,6 +21,6 @@
         android:id="@+id/address"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/nearly_black"
+        android:textColor="@color/ink"
         android:textSize="12sp" />
 </LinearLayout>

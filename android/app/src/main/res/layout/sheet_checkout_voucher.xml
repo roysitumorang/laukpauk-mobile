@@ -70,7 +70,7 @@
                     android:layout_marginBottom="10dp"
                     android:gravity="center"
                     android:text="@string/checkout_voucher_empty"
-                    android:textColor="@color/text_muted"
+                    android:textColor="@color/ink_secondary"
                     android:textSize="13sp" />
             </LinearLayout>
         </FrameLayout>

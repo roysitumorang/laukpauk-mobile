@@ -109,7 +109,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:maxLines="2"
-                            android:textColor="@color/text_muted"
+                            android:textColor="@color/ink_secondary"
                             android:textSize="11sp" />
                     </HorizontalScrollView>
 
@@ -125,7 +125,7 @@
                             android:id="@+id/netPrice"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/green"
+                            android:textColor="@color/brand_dark"
                             android:textSize="9sp"
                             android:textStyle="bold" />
 
@@ -134,7 +134,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3.5dp"
-                            android:textColor="@color/nearly_black"
+                            android:textColor="@color/ink"
                             android:textSize="9sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -146,7 +146,7 @@
                         android:layout_marginStart="10dp"
                         android:layout_marginTop="5dp"
                         android:layout_marginEnd="10dp"
-                        android:backgroundTint="@color/green"
+                        android:backgroundTint="@color/brand_dark"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="0dp"

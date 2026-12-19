@@ -140,7 +140,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="15dp"
                             android:gravity="center"
-                            android:textColor="@color/product_black87"
+                            android:textColor="@color/ink"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -167,7 +167,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
                             android:text="@string/product_list_processing"
-                            android:textColor="@color/product_black87"
+                            android:textColor="@color/ink"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -176,14 +176,14 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="5dp"
                             android:text="@string/product_list_please_wait"
-                            android:textColor="@color/text_muted"
+                            android:textColor="@color/ink_secondary"
                             android:textSize="12sp" />
 
                         <ProgressBar
                             android:layout_width="19dp"
                             android:layout_height="19dp"
                             android:layout_marginTop="15dp"
-                            android:indeterminateTint="@color/green" />
+                            android:indeterminateTint="@color/brand_dark" />
                     </LinearLayout>
                 </FrameLayout>
             </LinearLayout>

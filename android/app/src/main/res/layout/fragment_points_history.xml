@@ -53,9 +53,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="15dp"
-                        app:tabIndicatorColor="@color/green"
+                        app:tabIndicatorColor="@color/brand_dark"
                         app:tabMode="scrollable"
-                        app:tabSelectedTextColor="@color/green"
+                        app:tabSelectedTextColor="@color/brand_dark"
                         app:tabTextColor="@color/text_muted" />
 
                     <ProgressBar

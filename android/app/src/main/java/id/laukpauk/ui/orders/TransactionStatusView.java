@@ -54,7 +54,7 @@ public class TransactionStatusView extends LinearLayout {
         if (lc.equals("received")) {
             reached = 4;
         }
-        int green = ContextCompat.getColor(getContext(), R.color.green);
+        int green = ContextCompat.getColor(getContext(), R.color.brand_dark);
         int muted = ContextCompat.getColor(getContext(), R.color.text_muted);
         LayoutInflater inflater = LayoutInflater.from(getContext());
         for (int i = 0; i < ICONS.length; i++) {

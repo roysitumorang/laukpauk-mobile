@@ -20,6 +20,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:text="@string/delivery_expired_message"
-        android:textColor="@color/nearly_black"
+        android:textColor="@color/ink"
         android:textSize="14sp" />
 </LinearLayout>

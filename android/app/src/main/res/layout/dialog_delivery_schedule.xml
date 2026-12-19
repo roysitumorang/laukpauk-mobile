@@ -18,7 +18,7 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
             android:text="@string/delivery_schedule_subtitle"
-            android:textColor="@color/nearly_black"
+            android:textColor="@color/ink"
             android:textSize="14sp" />
 
         <ProgressBar
@@ -62,7 +62,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:text="@string/delivery_schedule_delivered_to"
-                android:textColor="@color/nearly_black"
+                android:textColor="@color/ink"
                 android:textSize="11sp" />
 
             <TextView

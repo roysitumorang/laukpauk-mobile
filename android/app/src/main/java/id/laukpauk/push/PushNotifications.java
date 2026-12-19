@@ -82,7 +82,7 @@ public final class PushNotifications {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(context, context.getString(R.string.push_channel_id))
                 .setSmallIcon(R.drawable.ic_stat_icon_apps)
-                .setColor(ContextCompat.getColor(context, R.color.green))
+                .setColor(ContextCompat.getColor(context, R.color.brand))
                 .setContentTitle(title != null && !title.isEmpty() ? title : context.getString(R.string.app_name))
                 .setContentText(body)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(body))

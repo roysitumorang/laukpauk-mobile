@@ -71,7 +71,7 @@ public class IntroPageFragment extends Fragment {
         }
         activePage = page;
         float density = getResources().getDisplayMetrics().density;
-        int active = ContextCompat.getColor(requireContext(), R.color.green);
+        int active = ContextCompat.getColor(requireContext(), R.color.brand);
         int inactive = ContextCompat.getColor(requireContext(), R.color.nearly_white);
         for (int i = 0; i < dots.size(); i++) {
             final View dot = dots.get(i);

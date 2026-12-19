@@ -67,10 +67,10 @@ public class ScheduleAdapter extends ListAdapter<DeliverySchedule, ScheduleAdapt
         boolean selected = selectedKey.equals(j.readable());
         boolean disabled = !j.isSelectable();
         int textColor = ContextCompat.getColor(c, disabled ? R.color.text_muted
-                : selected ? R.color.nearly_white : R.color.green);
+                : selected ? R.color.nearly_white : R.color.brand_dark);
         b.card.setCardBackgroundColor(ContextCompat.getColor(c, disabled ? R.color.text_light_muted
-                : selected ? R.color.green : R.color.nearly_white));
-        b.card.setStrokeColor(ContextCompat.getColor(c, disabled ? R.color.text_light_muted : R.color.green));
+                : selected ? R.color.brand_dark : R.color.nearly_white));
+        b.card.setStrokeColor(ContextCompat.getColor(c, disabled ? R.color.text_light_muted : R.color.brand_dark));
         b.day.setText(j.day);
         b.session.setText(c.getString(R.string.delivery_delivery_schedule, j.session));
         b.hour.setText(c.getString(R.string.delivery_schedule_hour, j.timeRange));

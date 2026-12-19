@@ -30,7 +30,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/promo_yuhu_title"
-            android:textColor="@color/nearly_black"
+            android:textColor="@color/ink"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -39,7 +39,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="3.25dp"
             android:text="@string/promo_yuhu_text"
-            android:textColor="@color/nearly_black"
+            android:textColor="@color/ink"
             android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>
