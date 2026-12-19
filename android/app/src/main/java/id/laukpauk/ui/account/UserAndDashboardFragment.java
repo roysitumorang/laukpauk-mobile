@@ -23,7 +23,6 @@ import id.laukpauk.ui.common.AuthGate;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.ui.common.Messages;
 import id.laukpauk.ui.common.NavResults;
-import id.laukpauk.ui.common.StatusBar;
 import id.laukpauk.util.Currency;
 
 /** The "Akun" bottom-navigation tab. */
@@ -43,7 +42,6 @@ public class UserAndDashboardFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        StatusBar.green(this);
         AppContainer c = AppContainer.from(requireContext());
         viewModel = new ViewModelProvider(this,
                 ViewModelFactory.of(() -> new UserAndDashboardViewModel(c.userRepository, c.settingRepository)))
