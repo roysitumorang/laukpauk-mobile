@@ -42,7 +42,6 @@ public class HeaderView extends LinearLayout {
         this.owner = owner;
         AppContainer c = AppContainer.from(getContext());
         LifecycleOwner lifecycle = owner.getViewLifecycleOwner();
-        StatusBar.green(owner);
 
         c.deliveryRepository.selection().observe(lifecycle, this::showSelection);
         c.cartRepository.cartCount().observe(lifecycle, n -> showBadge(binding.cartBadge, n));
@@ -70,5 +69,7 @@ public class HeaderView extends LinearLayout {
     private void showBadge(TextView badge, @Nullable Integer count) {
         int n = count == null ? 0 : count;
         badge.setText(n >= 10 ? getContext().getString(R.string.home_badge_9plus) : String.valueOf(n));
+        // no badge when there is nothing to count
+        badge.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
     }
 }

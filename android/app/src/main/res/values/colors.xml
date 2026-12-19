@@ -4,8 +4,6 @@
     <color name="black">#000000</color>
     <color name="grey">#7A7A7A</color>
     <color name="theme">#66CC99</color>
-    <!-- Selected and unselected labels were both Colors.grey[400] -->
-    <color name="nav_label">#BDBDBD</color>
     <color name="green">#66CC99</color>
     <!-- the palette of util/CustomColors -->
     <color name="light_green">#5566CC99</color>

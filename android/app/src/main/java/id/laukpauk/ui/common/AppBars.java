@@ -5,13 +5,12 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import id.laukpauk.databinding.ViewAppBarBinding;
 
-/** Sets up the shared green app bar ({@code @layout/view_app_bar}): title, back arrow, green status bar. */
+/** Sets up the shared top bar ({@code @layout/view_app_bar}): title and back arrow, under a white status bar. */
 public final class AppBars {
     private AppBars() {}
 
     public static void setup(Fragment fragment, ViewAppBarBinding appBar, CharSequence title) {
         appBar.toolbar.setTitle(title);
         appBar.toolbar.setNavigationOnClickListener(v -> NavHostFragment.findNavController(fragment).navigateUp());
-        StatusBar.green(fragment);
     }
 }

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Design system of the revamp (weights are separate font files, so they work below API 28 too): text, buttons, cards, badges and the top and bottom bars. Screens move to these
+     as they are revamped; colours are in colors_design.xml. -->
+<resources>
+    <!-- Text -->
+    <style name="TextAppearance.Laukpauk.Title" parent="TextAppearance.MaterialComponents.Subtitle1">
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="fontFamily">@font/poppins_semibold</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <style name="TextAppearance.Laukpauk.Body" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <style name="TextAppearance.Laukpauk.Caption" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/ink_secondary</item>
+    </style>
+
+    <style name="TextAppearance.Laukpauk.Price" parent="TextAppearance.Laukpauk.Body">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/poppins_bold</item>
+        <item name="fontFamily">@font/poppins_bold</item>
+    </style>
+
+    <style name="TextAppearance.Laukpauk.Link" parent="TextAppearance.Laukpauk.Body">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/brand_dark</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="fontFamily">@font/poppins_semibold</item>
+    </style>
+
+    <style name="TextAppearance.Laukpauk.NavLabel" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <style name="TextAppearance.Laukpauk.NavLabel.Active">
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="fontFamily">@font/poppins_semibold</item>
+    </style>
+
+    <!-- Buttons: filled dark green with white text (5.9:1), or outlined -->
+    <style name="Widget.Laukpauk.Button" parent="Widget.MaterialComponents.Button">
+        <item name="android:minHeight">44dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="backgroundTint">@color/brand_dark</item>
+        <item name="cornerRadius">10dp</item>
+    </style>
+
+    <style name="Widget.Laukpauk.Button.Outlined" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:minHeight">44dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/brand_dark</item>
+        <item name="strokeColor">@color/brand_dark</item>
+        <item name="cornerRadius">10dp</item>
+    </style>
+
+    <!-- A white card with rounded corners on the grey background -->
+    <style name="Widget.Laukpauk.Card" parent="">
+        <item name="android:background">@drawable/bg_card</item>
+    </style>
+
+    <!-- Red count badge on an icon (cart, bell) -->
+    <style name="Widget.Laukpauk.Badge" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">18dp</item>
+        <item name="android:minWidth">18dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:background">@drawable/bg_badge</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="fontFamily">@font/poppins_semibold</item>
+    </style>
+
+    <!-- Top bar of the detail screens: white, dark title and icons, a hairline below -->
+    <style name="Widget.Laukpauk.TopBar" parent="Widget.MaterialComponents.Toolbar">
+        <item name="android:background">@color/surface</item>
+        <item name="titleTextAppearance">@style/TextAppearance.Laukpauk.Title</item>
+        <item name="titleTextColor">@color/ink</item>
+        <item name="navigationIconTint">@color/ink</item>
+    </style>
+
+    <!-- Bottom bar: Beranda, Pesanan, Resep, Promo, Akun -->
+    <style name="Widget.Laukpauk.BottomNav" parent="Widget.MaterialComponents.BottomNavigationView">
+        <item name="android:background">@color/surface</item>
+        <item name="itemIconTint">@color/bottom_nav_icon</item>
+        <item name="itemTextColor">@color/bottom_nav_label</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.Laukpauk.NavLabel</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.Laukpauk.NavLabel.Active</item>
+        <item name="itemRippleColor">@color/brand_tint</item>
+        <item name="labelVisibilityMode">labeled</item>
+    </style>
+</resources>
