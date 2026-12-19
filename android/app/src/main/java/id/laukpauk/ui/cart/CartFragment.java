@@ -106,7 +106,7 @@ public class CartFragment extends Fragment {
         binding.togetherList.setAdapter(togetherAdapter);
         Images.asset(binding.emptyImage, "empty-cart.png");
 
-        binding.refresh.setColorSchemeResources(R.color.green);
+        binding.refresh.setColorSchemeResources(R.color.brand_dark);
         binding.refresh.setOnRefreshListener(viewModel::load);
         binding.checkout.setOnClickListener(v -> onCheckout(nav));
         binding.clear.setOnClickListener(v -> confirmClear());

@@ -15,7 +15,7 @@
             android:gravity="center_horizontal" android:orientation="vertical" android:paddingTop="25dp" android:paddingBottom="25dp">
             <ProgressBar android:layout_width="30dp" android:layout_height="30dp" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp"
-                android:text="@string/home_product_searching" android:textColor="@color/home_text" android:textSize="12sp" />
+                android:text="@string/home_product_searching" android:textColor="@color/ink" android:textSize="12sp" />
         </LinearLayout>
         <androidx.recyclerview.widget.RecyclerView android:id="@+id/productList" android:layout_width="match_parent"
             android:layout_height="275dp" android:orientation="horizontal" android:visibility="gone"

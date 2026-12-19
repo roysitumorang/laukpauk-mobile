@@ -31,6 +31,6 @@
         android:layout_marginTop="8dp"
         android:gravity="center"
         android:text="@string/startup_update_message"
-        android:textColor="@color/text_muted"
+        android:textColor="@color/ink_secondary"
         android:textSize="14sp" />
 </LinearLayout>

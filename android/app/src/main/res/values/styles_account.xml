@@ -48,7 +48,7 @@
 
     <!-- CustomForm.textField with the green 1dp border -->
     <style name="Account.Field" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="boxStrokeColor">@color/green</item>
+        <item name="boxStrokeColor">@color/brand_dark</item>
         <item name="hintEnabled">false</item>
         <item name="boxCornerRadiusTopStart">8dp</item>
         <item name="boxCornerRadiusTopEnd">8dp</item>

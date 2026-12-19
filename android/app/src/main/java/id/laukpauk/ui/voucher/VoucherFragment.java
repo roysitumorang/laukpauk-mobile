@@ -49,7 +49,7 @@ public class VoucherFragment extends Fragment {
         });
         binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.list.setAdapter(adapter);
-        binding.refresh.setColorSchemeResources(R.color.green);
+        binding.refresh.setColorSchemeResources(R.color.brand_dark);
         binding.refresh.setOnRefreshListener(viewModel::load);
 
         AuthGate.require(this, () -> {

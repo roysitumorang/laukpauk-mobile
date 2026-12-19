@@ -93,7 +93,7 @@ public class DetailPromoItemFragment extends Fragment {
         binding.action.setVisibility(View.VISIBLE);
         binding.action.setText(R.string.promo_buy);
         binding.action.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                ContextCompat.getColor(requireContext(), R.color.green)));
+                ContextCompat.getColor(requireContext(), R.color.brand_dark)));
         binding.action.setOnClickListener(v -> ProductActions.buy(this, nn(item.productId), nn(item.productName)));
 
         // a listed promotion is running; bought once already, the next order is at the normal price

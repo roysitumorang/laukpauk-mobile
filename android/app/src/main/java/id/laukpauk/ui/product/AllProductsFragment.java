@@ -108,7 +108,7 @@ public class AllProductsFragment extends Fragment {
                     : id == R.id.sortNewest ? "id:desc" : null);
         });
 
-        binding.refresh.setColorSchemeResources(R.color.green);
+        binding.refresh.setColorSchemeResources(R.color.brand_dark);
         binding.refresh.setOnRefreshListener(() -> {
             viewModel.refresh();
             binding.refresh.setRefreshing(false);

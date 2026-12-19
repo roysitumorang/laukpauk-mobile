@@ -52,7 +52,7 @@
                     android:paddingTop="2.5dp"
                     android:paddingEnd="10dp"
                     android:paddingBottom="2.5dp"
-                    android:textColor="@color/product_black87"
+                    android:textColor="@color/ink"
                     android:textSize="10sp"
                     android:visibility="gone" />
 

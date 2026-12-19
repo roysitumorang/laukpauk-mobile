@@ -110,7 +110,7 @@ class IngredientAdapter extends ListAdapter<IngredientRow, IngredientAdapter.Hol
 
             b.cart.setImageResource(row.selected ? R.drawable.ic_delete : R.drawable.ic_add_shopping_cart);
             b.cart.setImageTintList(android.content.res.ColorStateList.valueOf(ContextCompat.getColor(ctx,
-                    row.selected ? R.color.text_danger : R.color.green)));
+                    row.selected ? R.color.text_danger : R.color.brand_dark)));
             b.cart.setOnClickListener(v -> listener.onCart(row));
         }
 

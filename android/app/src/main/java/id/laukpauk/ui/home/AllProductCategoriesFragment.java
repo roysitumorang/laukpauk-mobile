@@ -47,7 +47,7 @@ public class AllProductCategoriesFragment extends Fragment {
         binding.list.setLayoutManager(new GridLayoutManager(requireContext(), 3));
         binding.list.setAdapter(adapter);
         binding.empty.emptyText.setText(R.string.home_category_empty);
-        binding.refresh.setColorSchemeColors(requireContext().getColor(R.color.green));
+        binding.refresh.setColorSchemeColors(requireContext().getColor(R.color.brand_dark));
         binding.refresh.setOnRefreshListener(viewModel::load);
         SearchBox.bind(binding.search, getString(R.string.home_search_category_hint), viewModel.getQuery(), q -> {
             String lower = q.toLowerCase(Locale.getDefault());

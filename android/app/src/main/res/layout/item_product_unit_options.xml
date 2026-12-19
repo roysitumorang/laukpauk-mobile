@@ -68,7 +68,7 @@
             android:id="@+id/quantity"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/product_black87"
+            android:textColor="@color/ink"
             android:textSize="11sp" />
 
         <ImageView

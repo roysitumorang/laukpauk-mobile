@@ -32,5 +32,5 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:singleLine="true"
-        android:textColor="@color/product_black87" />
+        android:textColor="@color/ink" />
 </LinearLayout>

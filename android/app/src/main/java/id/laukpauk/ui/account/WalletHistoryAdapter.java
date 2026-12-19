@@ -66,7 +66,7 @@ public class WalletHistoryAdapter extends ListAdapter<BuyerWallet, WalletHistory
         b.date.setText("Pada " + date(item.createdAt));
         b.value.setText(Currency.formatRupiah(item.amount, 0));
         b.value.setTextColor(ContextCompat.getColor(b.getRoot().getContext(),
-                item.amount >= 0 ? R.color.green : R.color.text_danger));
+                item.amount >= 0 ? R.color.brand_dark : R.color.text_danger));
     }
 
     /** The label of a {@code wallet_transfer_type}. */

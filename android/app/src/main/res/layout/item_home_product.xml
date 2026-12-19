@@ -14,7 +14,7 @@
                 <TextView android:id="@+id/saving" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_gravity="top|end" android:layout_margin="5dp" android:background="@drawable/bg_home_pill_amber"
                     android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingTop="2.5dp" android:paddingBottom="2.5dp"
-                    android:textColor="@color/home_text" android:textSize="10sp" android:visibility="gone" />
+                    android:textColor="@color/ink" android:textSize="10sp" android:visibility="gone" />
                 <TextView android:id="@+id/promo" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_gravity="top|start" android:layout_margin="5dp" android:background="@drawable/bg_discount_tag"
                     android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="1dp" android:paddingBottom="1dp"

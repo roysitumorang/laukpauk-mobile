@@ -66,7 +66,7 @@ public class OthersAdapter extends ListAdapter<BuyerProduct, OthersAdapter.Holde
             b.name.setTextSize(nameSizeSp);
             ((ViewGroup.MarginLayoutParams) b.name.getLayoutParams()).topMargin = (int) (gapDp * d);
             if (withBorder) {
-                b.card.setStrokeColor(ContextCompat.getColor(b.getRoot().getContext(), R.color.green));
+                b.card.setStrokeColor(ContextCompat.getColor(b.getRoot().getContext(), R.color.brand_dark));
                 b.card.setStrokeWidth((int) Math.max(1, 0.5f * d));
             }
         }

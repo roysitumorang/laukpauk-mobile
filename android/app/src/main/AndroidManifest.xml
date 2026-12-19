@@ -95,7 +95,7 @@
             android:resource="@drawable/ic_stat_icon_apps" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
-            android:resource="@color/green" />
+            android:resource="@color/brand" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="@string/push_channel_id" />

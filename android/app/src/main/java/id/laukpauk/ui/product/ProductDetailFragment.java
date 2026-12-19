@@ -66,7 +66,7 @@ public class ProductDetailFragment extends Fragment {
         Images.asset(binding.yuhu.yuhuImage, "icons/scale.png");
         Images.asset(binding.notFoundImage, "empty.png");
         Images.asset(binding.othersEmptyImage, "empty.png");
-        binding.refresh.setColorSchemeResources(R.color.green);
+        binding.refresh.setColorSchemeResources(R.color.brand_dark);
         binding.refresh.setOnRefreshListener(viewModel::load);
 
         othersAdapter = new OthersAdapter(false, 10f, 7, this::openProduct);

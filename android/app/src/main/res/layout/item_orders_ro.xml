@@ -29,7 +29,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
                 android:text="@string/orders_ro_shopping_items"
-                android:textColor="@color/orders_black87"
+                android:textColor="@color/ink"
                 android:textSize="12sp" />
 
             <LinearLayout
