@@ -9,8 +9,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -22,6 +20,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.chip.Chip;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.Calendar;
@@ -194,35 +193,29 @@ public class MyOrdersFragment extends Fragment {
     }
 
     private void setupFilter() {
-        // "Hari Ini": all statuses, or one of them
+        // "Hari Ini": chips for all statuses ("Semua") or one of them
         int[] statuses = BuyerTransaction.STATUSES;
         String[] labels = new String[statuses.length + 1];
         labels[0] = getString(R.string.orders_status_all);
         for (int i = 0; i < statuses.length; i++) {
             labels[i + 1] = OrderUi.statusLabel(requireContext(), statuses[i]);
         }
-        ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(requireContext(), R.layout.item_orders_spinner,
-                labels);
-        spinnerAdapter.setDropDownViewResource(R.layout.item_orders_spinner_dropdown);
-        binding.statusSpinner.setAdapter(spinnerAdapter);
         Integer chosen = viewModel.getTodayStatus();
-        int selection = 0;
-        for (int i = 0; chosen != null && i < statuses.length; i++) {
-            if (statuses[i] == chosen) {
-                selection = i + 1;
-            }
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        binding.statusChips.removeAllViews();
+        for (int i = 0; i < labels.length; i++) {
+            final Integer status = i == 0 ? null : statuses[i - 1];
+            Chip chip = (Chip) inflater.inflate(R.layout.item_orders_status_chip, binding.statusChips, false);
+            chip.setId(View.generateViewId());
+            chip.setText(labels[i]);
+            chip.setChecked(java.util.Objects.equals(status, chosen));
+            chip.setOnCheckedChangeListener((button, checked) -> {
+                if (checked) {
+                    viewModel.setTodayStatus(status);
+                }
+            });
+            binding.statusChips.addView(chip);
         }
-        binding.statusSpinner.setSelection(selection, false);
-        binding.statusSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View v, int position, long id) {
-                viewModel.setTodayStatus(position == 0 ? null : statuses[position - 1]);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
         binding.startDate.setOnClickListener(v -> showDatePicker(true));
         binding.endDate.setOnClickListener(v -> showDatePicker(false));
         binding.clearDates.setOnClickListener(v -> {
@@ -235,7 +228,7 @@ public class MyOrdersFragment extends Fragment {
     private void renderFilter() {
         boolean today = viewModel.getTab() == MyOrdersViewModel.TAB_TODAY;
         binding.statusBox.setVisibility(today ? View.VISIBLE : View.GONE);
-        binding.dateBox.setVisibility(today ? View.GONE : View.VISIBLE);
+        binding.dateField.setVisibility(today ? View.GONE : View.VISIBLE);
         binding.startDate.setText(viewModel.getStartDate());
         binding.endDate.setText(viewModel.getEndDate());
         binding.clearDates.setVisibility(viewModel.hasDateRange() ? View.VISIBLE : View.GONE);

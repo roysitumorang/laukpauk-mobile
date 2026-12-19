@@ -19,7 +19,10 @@ import id.laukpauk.databinding.ItemCartProductBinding;
 import id.laukpauk.ui.common.Images;
 import id.laukpauk.util.Currency;
 
-/** The cart lines of {@code GET buyer/cart}: photo, name, line total, "2 x ikat", unit price, edit, delete, note. */
+/**
+ * The cart lines of {@code GET buyer/cart}: checkbox (ordered or not; out of stock can't be), photo, name, line total,
+ * unit price, note, delete and the -/+ stepper (tap the number to type it).
+ */
 public class CartProductAdapter extends ListAdapter<BuyerCartItem, CartProductAdapter.Holder> {
 
     public interface Listener {
@@ -30,6 +33,13 @@ public class CartProductAdapter extends ListAdapter<BuyerCartItem, CartProductAd
         void onDelete(BuyerCartItem item);
 
         void onEditNote(BuyerCartItem item);
+
+        /** -/+: the new quantity (0 asks to delete). */
+        void onStep(BuyerCartItem item, long quantity);
+
+        boolean isOrdered(BuyerCartItem item);
+
+        void onOrderedChanged(BuyerCartItem item, boolean ordered);
     }
 
     private final Listener listener;
@@ -57,19 +67,26 @@ public class CartProductAdapter extends ListAdapter<BuyerCartItem, CartProductAd
         b.name.setText(item.productName == null ? "" : item.productName);
         b.name.setOnClickListener(v -> listener.onOpenProduct(item));
         b.total.setText(Currency.formatRupiah(item.lineTotal(), 0));
-        b.quantity.setText(ctx.getString(R.string.cart_qty_unit, String.valueOf(item.quantity), unit));
+        b.quantity.setText(String.valueOf(item.quantity));
         b.unitPrice.setText(ctx.getString(R.string.cart_unit_price, unit, Currency.formatRupiah(item.unitPrice(), 0)));
         boolean discounted = item.discounted();
         b.strikePrice.setVisibility(discounted ? View.VISIBLE : View.GONE);
         b.strikePrice.setText(Currency.formatRupiah(item.sellingPrice, 0));
         b.strikePrice.setPaintFlags(b.strikePrice.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
         b.outOfStock.setVisibility(item.productReadyStock ? View.GONE : View.VISIBLE);
-        b.editQuantity.setOnClickListener(v -> listener.onEditQuantity(item));
         b.quantity.setOnClickListener(v -> listener.onEditQuantity(item));
+        b.minus.setOnClickListener(v -> listener.onStep(item, item.quantity - 1));
+        b.plus.setOnClickListener(v -> listener.onStep(item, item.quantity + 1));
+        b.select.setOnCheckedChangeListener(null);
+        b.select.setEnabled(item.productReadyStock);
+        b.select.setChecked(listener.isOrdered(item));
+        b.select.setContentDescription(item.productName);
+        b.select.setOnCheckedChangeListener((button, checked) -> listener.onOrderedChanged(item, checked));
         b.delete.setOnClickListener(v -> listener.onDelete(item));
 
         boolean hasNote = item.note != null && !item.note.trim().isEmpty();
         b.addNote.setVisibility(hasNote ? View.GONE : View.VISIBLE);
+        b.noteSpace.setVisibility(hasNote ? View.VISIBLE : View.GONE);
         b.addNote.setOnClickListener(v -> listener.onEditNote(item));
         b.noteBox.setVisibility(hasNote ? View.VISIBLE : View.GONE);
         b.note.setText(hasNote ? item.note.trim() : null);

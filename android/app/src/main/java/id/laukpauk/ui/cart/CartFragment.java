@@ -45,8 +45,10 @@ import id.laukpauk.util.Currency;
  */
 public class CartFragment extends Fragment {
 
-    /** The subtotal on screen (the buyer cart's total); checkout needs it above 0. */
+    /** The total of the checked lines on screen; checkout needs it above 0. */
     private long shownTotal;
+    /** The lines on screen. */
+    private List<BuyerCartItem> shownItems = new ArrayList<>();
 
     private FragmentCartBinding binding;
     private CartViewModel viewModel;
@@ -94,6 +96,26 @@ public class CartFragment extends Fragment {
             public void onEditNote(BuyerCartItem item) {
                 editNote(item);
             }
+
+            @Override
+            public void onStep(BuyerCartItem item, long quantity) {
+                if (quantity < 1) {
+                    confirmDelete(item);
+                } else {
+                    viewModel.setQuantity(item.productVariantId, quantity, CartFragment.this::onSaved);
+                }
+            }
+
+            @Override
+            public boolean isOrdered(BuyerCartItem item) {
+                return checkout().isOrdered(item);
+            }
+
+            @Override
+            public void onOrderedChanged(BuyerCartItem item, boolean ordered) {
+                checkout().setOrdered(item.productVariantId, ordered);
+                renderSelection();
+            }
         });
         binding.products.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.products.setAdapter(adapter);
@@ -110,6 +132,14 @@ public class CartFragment extends Fragment {
         binding.refresh.setOnRefreshListener(viewModel::load);
         binding.checkout.setOnClickListener(v -> onCheckout(nav));
         binding.clear.setOnClickListener(v -> confirmClear());
+        binding.selectAll.setOnClickListener(v -> {
+            boolean all = binding.selectAll.isChecked();
+            for (BuyerCartItem item : shownItems) {
+                checkout().setOrdered(item.productVariantId, all);
+            }
+            adapter.notifyItemRangeChanged(0, adapter.getItemCount());
+            renderSelection();
+        });
         binding.shop.setOnClickListener(v -> {
             if (!nav.popBackStack(R.id.homePageFragment, false)) {
                 nav.navigate(R.id.homePageFragment);
@@ -161,9 +191,13 @@ public class CartFragment extends Fragment {
                 }
             }
             boolean any = !items.isEmpty();
-            adapter.submitList(items);
-            shownTotal = cart == null ? 0 : cart.total();
-            binding.total.setText(Currency.formatRupiah(shownTotal, 0));
+            shownItems = items;
+            adapter.submitList(items, () -> {
+                if (binding != null) {
+                    adapter.notifyItemRangeChanged(0, adapter.getItemCount()); // the checkboxes
+                }
+            });
+            renderSelection();
             binding.total.setVisibility(View.VISIBLE);
             binding.productsCard.setVisibility(any ? View.VISIBLE : View.GONE);
             binding.summaryGroup.setVisibility(any ? View.VISIBLE : View.GONE);
@@ -171,6 +205,39 @@ public class CartFragment extends Fragment {
             renderGift(any && cart != null ? cart.gift : null);
             loadTogether(items);
         });
+    }
+
+    /**
+     * The checked lines: "Pilih semua (N)" (checked when every in-stock line is), and "Total (N barang)" with
+     * their value at the bottom; Checkout orders only them.
+     */
+    private void renderSelection() {
+        CheckoutRepository checkout = checkout();
+        long total = 0;
+        long count = 0;
+        int inStock = 0;
+        int checked = 0;
+        for (BuyerCartItem item : shownItems) {
+            if (item.productReadyStock) {
+                inStock++;
+            }
+            if (checkout.isOrdered(item)) {
+                checked++;
+                total += item.lineTotal();
+                count += item.quantity;
+            }
+        }
+        shownTotal = total;
+        binding.total.setText(Currency.formatRupiah(total, 0));
+        binding.totalLabel.setText(getString(R.string.cart_selected_total, (int) count));
+        binding.selectAll.setText(getString(R.string.cart_select_all, shownItems.size()));
+        binding.selectAll.setEnabled(inStock > 0);
+        binding.selectAll.setChecked(inStock > 0 && checked == inStock);
+        binding.checkout.setEnabled(checked > 0);
+    }
+
+    private CheckoutRepository checkout() {
+        return AppContainer.from(requireContext()).checkoutRepository;
     }
 
     /** The gift the cart reached (it goes with the order); hidden without one. */

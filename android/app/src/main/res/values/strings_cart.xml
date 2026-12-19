@@ -8,7 +8,6 @@
     <string name="cart_gift_title">Kamu dapat hadiah</string>
     <string name="cart_add_note">Tambah Catatan</string>
     <string name="cart_note_title">Catatan Tambahan : </string>
-    <string name="cart_qty_unit">%1$s x %2$s</string>
     <string name="cart_unit_price">@%1$s %2$s</string>
     <string name="cart_pack_unit">Paket</string>
     <string name="cart_delete_title">Konfirmasi Hapus Keranjang!</string>
@@ -33,5 +32,9 @@
     <string name="cart_quantity_hint">Jumlah (%1$s). Isi 0 untuk menghapus item ini.</string>
     <string name="cart_confirm_phone_first">Konfirmasi nomor HP mamak dulu untuk checkout.</string>
     <string name="cart_out_of_stock">Stok habis, hapus atau ganti item ini sebelum checkout</string>
+    <string name="cart_select_all">Pilih semua (%1$d)</string>
+    <string name="cart_selected_total">Total (%1$d barang)</string>
+    <string name="cart_decrease">Kurangi</string>
+    <string name="cart_increase">Tambah</string>
     <string name="cart_edit_failed">Gagal mengubah keranjang ! %1$s</string>
 </resources>

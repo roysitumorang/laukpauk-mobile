@@ -15,6 +15,7 @@ import id.laukpauk.data.model.account.AccountResponses;
 import id.laukpauk.data.model.account.UserDetail;
 import id.laukpauk.data.model.address.BuyerAddress;
 import id.laukpauk.data.model.cart.BuyerCart;
+import id.laukpauk.data.model.cart.BuyerCartItem;
 import id.laukpauk.data.model.cart.CartResponses;
 import id.laukpauk.data.model.checkout.CheckoutInit;
 import id.laukpauk.data.model.checkout.ShippingSchedule;
@@ -163,19 +164,66 @@ public class CheckoutRepository extends BaseRepository {
     }
 
     /** Totals, delivery cost, wallet, points, buyer details. Always SUCCESS. */
+    /**
+     * The cart items (by variant) the buyer unchecked on Keranjang: checkout orders the rest, and the unchecked
+     * stay in the cart. Kept while the app runs; out-of-stock items are never ordered.
+     */
+    private final java.util.Set<String> uncheckedVariantIds = new java.util.HashSet<>();
+
+    public boolean isOrdered(@androidx.annotation.Nullable BuyerCartItem item) {
+        return item != null && item.productReadyStock && item.quantity > 0
+                && !uncheckedVariantIds.contains(item.productVariantId);
+    }
+
+    public void setOrdered(@androidx.annotation.Nullable String variantId, boolean ordered) {
+        if (variantId == null) {
+            return;
+        }
+        if (ordered) {
+            uncheckedVariantIds.remove(variantId);
+        } else {
+            uncheckedVariantIds.add(variantId);
+        }
+    }
+
+    /** After an order: the items left in the cart are checked again. */
+    public void resetOrdered() {
+        uncheckedVariantIds.clear();
+    }
+
+    /** The cart items checkout orders: those checked on Keranjang and in stock. */
+    public java.util.List<BuyerCartItem> orderedItems(@androidx.annotation.Nullable java.util.List<BuyerCartItem> items) {
+        java.util.List<BuyerCartItem> ordered = new java.util.ArrayList<>();
+        if (items != null) {
+            for (BuyerCartItem item : items) {
+                if (isOrdered(item)) {
+                    ordered.add(item);
+                }
+            }
+        }
+        return ordered;
+    }
+
     public void loadInit(ResultCallback<CheckoutInit> callback) {
         final CheckoutInit d = new CheckoutInit();
         final String lat = savedLatitude();
         final String lng = savedLongitude();
-        // the shopping total is the buyer's cart (GET buyer/cart): Σ unit price × quantity; checked in the app
+        // the shopping total is the ordered items of the buyer's cart (GET buyer/cart): Σ unit price × quantity
         this.<CartResponses.BuyerCartEnvelope, BuyerCart>call(cartApi.buyerCart(),
                 b -> b.data, null, cart -> {
-                    long total = cart == null ? 0L : cart.total();
+                    // only the items checked on Keranjang are ordered; the rest stay in the cart
+                    java.util.List<BuyerCartItem> ordered = orderedItems(cart == null ? null : cart.items);
+                    long total = 0L;
+                    long count = 0L;
+                    for (BuyerCartItem item : ordered) {
+                        total += item.lineTotal();
+                        count += Math.max(0L, item.quantity);
+                    }
                     d.shoppingTotal = total;
                     d.cartId = cart == null ? null : cart.id;
-                    d.cartItems = cart == null ? null : cart.items;
-                    // "Total Harga (N Barang)": the cart's total quantity, as on the cart badge
-                    d.goodsCount = cart == null ? 0L : Math.max(0L, cart.quantity);
+                    d.cartItems = ordered;
+                    // "Total Harga (N Barang)": the ordered items' total quantity
+                    d.goodsCount = count;
                     if (!hasPositiveTotal(total)) {
                         callback.onResult(Resource.success(d));
                         return;
