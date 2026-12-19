@@ -84,7 +84,8 @@ public class MyOrdersAdapter extends ListAdapter<BuyerTransaction, MyOrdersAdapt
             b.time.setText(OrderUi.format(t.createdAt, "d MMMM yyyy HH:mm"));
             b.status.setText(c.getString(R.string.orders_order_status_format, OrderUi.statusLabel(c, t.displayStatus())));
             b.total.setText(Currency.formatRupiah(OrderUi.total(t), 0));
-            b.total.setTextColor(ContextCompat.getColor(c, cancelled ? R.color.text_muted : R.color.green));
+            b.total.setTextColor(ContextCompat.getColor(c, cancelled ? R.color.ink_secondary : R.color.ink));
+            b.status.setTextColor(ContextCompat.getColor(c, cancelled ? R.color.discount : R.color.brand_dark));
 
             b.progressRow.setVisibility(cancelled ? View.GONE : View.VISIBLE);
             b.steps.setup(OrderUi.step(t.status), 37.5f, 17f, true);

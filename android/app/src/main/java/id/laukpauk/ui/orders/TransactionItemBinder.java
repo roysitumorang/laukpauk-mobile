@@ -52,21 +52,21 @@ final class TransactionItemBinder {
         boolean unavailable = item.outOfStock;
         boolean revised = !unavailable && item.revisedQuantity != item.quantity;
         int statusText = R.string.orders_product_processed;
-        int statusColor = R.color.text_muted;
+        int statusColor = R.color.ink_secondary;
         if (unavailable) {
             statusText = R.string.orders_product_unavailable;
-            statusColor = R.color.text_danger;
+            statusColor = R.color.discount;
         }
         String unit = OrderUi.nz(item.stockUnit);
         String name = OrderUi.nz(item.productName);
         row.name.setText(f.getString(R.string.orders_item_name_format, name, item.quantity, unit));
         row.total.setText(Currency.formatRupiah(unavailable ? item.subtotal : item.revisedSubtotal, 0));
         row.total.setTextColor(ContextCompat.getColor(f.requireContext(),
-                unavailable ? R.color.text_muted : R.color.nearly_black));
+                unavailable ? R.color.ink_secondary : R.color.ink));
         row.total.getPaint().setStrikeThruText(unavailable);
         if (revised) {
             row.status.setText(f.getString(R.string.orders_revised_quantity_format, item.revisedQuantity, unit));
-            row.status.setTextColor(ContextCompat.getColor(f.requireContext(), R.color.text_danger));
+            row.status.setTextColor(ContextCompat.getColor(f.requireContext(), R.color.discount));
         } else {
             row.status.setText(statusText);
             row.status.setTextColor(ContextCompat.getColor(f.requireContext(), statusColor));

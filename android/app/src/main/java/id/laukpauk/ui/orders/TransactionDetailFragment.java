@@ -160,11 +160,11 @@ public class TransactionDetailFragment extends Fragment {
         String reason = OrderUi.nz(t.cancellationReason);
         if (reason.isEmpty()) {
             binding.reason.setText(R.string.orders_without_description);
-            binding.reason.setTextColor(requireContext().getColor(R.color.text_muted));
+            binding.reason.setTextColor(requireContext().getColor(R.color.ink_secondary));
             binding.reason.setTypeface(binding.reason.getTypeface(), android.graphics.Typeface.ITALIC);
         } else {
             binding.reason.setText(reason);
-            binding.reason.setTextColor(requireContext().getColor(R.color.nearly_black));
+            binding.reason.setTextColor(requireContext().getColor(R.color.ink));
         }
     }
 
