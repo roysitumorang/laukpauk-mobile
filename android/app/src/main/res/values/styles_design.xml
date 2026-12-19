@@ -114,4 +114,23 @@
         <item name="itemRippleColor">@color/brand_tint</item>
         <item name="labelVisibilityMode">labeled</item>
     </style>
+
+    <!-- Sort and filter chips: a light green pill when chosen, a grey outline otherwise -->
+    <style name="Widget.Laukpauk.Chip.Choice" parent="Widget.MaterialComponents.Chip.Choice">
+        <item name="chipBackgroundColor">@color/chip_sort_background</item>
+        <item name="chipStrokeColor">@color/chip_sort_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipMinHeight">32dp</item>
+        <item name="chipCornerRadius">16dp</item>
+        <item name="android:textColor">@color/chip_sort_text</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="rippleColor">@color/brand_tint</item>
+    </style>
+
+    <style name="ShapeAppearance.Laukpauk.Circle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
 </resources>

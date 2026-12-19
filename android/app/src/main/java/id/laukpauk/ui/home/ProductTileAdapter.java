@@ -22,6 +22,16 @@ public class ProductTileAdapter extends ListAdapter<HomeProduct, ProductTileAdap
     private final PriceSource prices;
     private final ProductListener listener;
 
+    /** Tiles in a 2-column grid fill their column at this height; in a horizontal row they keep their own size. */
+    private static final int GRID_TILE_HEIGHT_DP = 260;
+    private boolean grid;
+
+    /** Lays the tiles out as grid cells (see {@link #GRID_TILE_HEIGHT_DP}). */
+    public ProductTileAdapter asGrid() {
+        grid = true;
+        return this;
+    }
+
     public ProductTileAdapter(PriceSource prices, ProductListener listener) {
         super(HomeProductDiff.INSTANCE);
         this.prices = prices;
@@ -31,7 +41,14 @@ public class ProductTileAdapter extends ListAdapter<HomeProduct, ProductTileAdap
     @NonNull
     @Override
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new Holder(ItemHomeProductBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        ItemHomeProductBinding b = ItemHomeProductBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
+        if (grid) {
+            ViewGroup.LayoutParams lp = b.getRoot().getLayoutParams();
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = Math.round(GRID_TILE_HEIGHT_DP * parent.getResources().getDisplayMetrics().density);
+            b.getRoot().setLayoutParams(lp);
+        }
+        return new Holder(b);
     }
 
     @Override

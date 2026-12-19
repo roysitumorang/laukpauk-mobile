@@ -19,7 +19,6 @@ import id.laukpauk.databinding.FragmentAllProductCategoriesBinding;
 import id.laukpauk.di.AppContainer;
 import id.laukpauk.di.ViewModelFactory;
 import id.laukpauk.ui.common.AppBars;
-import id.laukpauk.ui.common.Messages;
 import id.laukpauk.ui.common.SearchBox;
 
 /** Category grid with a name filter; a tap lists the category's products. */
@@ -81,20 +80,7 @@ public class AllProductCategoriesFragment extends Fragment {
             return;
         }
         opening = true;
-        c.homeRepository.getProductInThisCategory(category.id, result -> {
-            opening = false;
-            if (!isAdded()) {
-                return;
-            }
-            if (result.data == null || result.data.isEmpty()) {
-                Messages.snack(this, getString(result.isSuccess() ? R.string.home_category_empty
-                        : R.string.home_category_failed));
-                return;
-            }
-            String name = category.name == null ? "" : category.name.toUpperCase(Locale.getDefault());
-            HomeNav.openProductList(this, getString(R.string.home_list_title),
-                    getString(R.string.home_list_subtitle_category, name), result.data);
-        });
+        HomeNav.openCategory(this, c, category, () -> opening = false);
     }
 
     @Override

@@ -30,6 +30,12 @@
                 <include android:id="@+id/wallet" layout="@layout/view_home_wallet" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_marginTop="8dp"
                     android:layout_marginEnd="16dp" />
+                <!-- categories: a row of round photos, scrolling sideways -->
+                <androidx.recyclerview.widget.RecyclerView android:id="@+id/categoryRow" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clipToPadding="false"
+                    android:nestedScrollingEnabled="false" android:orientation="horizontal" android:paddingStart="12dp"
+                    android:paddingEnd="12dp" android:visibility="gone"
+                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
                     android:paddingBottom="12dp">
                     <include android:id="@+id/buyAgain" layout="@layout/view_home_history"
