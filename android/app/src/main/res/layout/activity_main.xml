@@ -28,11 +28,8 @@
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/white"
-        android:elevation="10dp"
+        style="@style/Widget.Laukpauk.BottomNav"
+        android:elevation="8dp"
         android:visibility="gone"
-        app:itemIconTint="@null"
-        app:itemTextColor="@color/nav_label"
-        app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav" />
 </LinearLayout>

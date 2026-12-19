@@ -2,16 +2,20 @@
 <resources>
     <!-- Light only. Material Components is needed by BottomSheetDialog. -->
     <style name="AppTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <item name="colorPrimary">@color/theme</item>
-        <item name="colorPrimaryDark">@color/theme</item>
-        <item name="colorAccent">@color/theme</item>
+        <!-- dark green behind white text (buttons); the light brand green is for accents only -->
+        <item name="colorPrimary">@color/brand_dark</item>
+        <item name="colorPrimaryDark">@color/brand_dark</item>
+        <item name="colorAccent">@color/brand_dark</item>
+        <item name="colorSecondary">@color/brand_dark</item>
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:textColorPrimary">@android:color/black</item>
         <!-- Poppins everywhere -->
-        <item name="android:fontFamily">@font/poppins_regular</item>
-        <item name="fontFamily">@font/poppins_regular</item>
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="fontFamily">@font/poppins</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="materialButtonStyle">@style/Widget.Laukpauk.Button</item>
+        <item name="bottomNavigationStyle">@style/Widget.Laukpauk.BottomNav</item>
     </style>
 
     <!-- Shown by the system while the splash screen process starts. -->

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Design system colours of the revamp. Text on brand_dark is white (5.9:1); brand (#66CC99) is for accents only
+     (selected tab icon, indicators, tints), never behind white text (2.0:1). -->
+<resources>
+    <color name="brand">#66CC99</color>
+    <color name="brand_dark">#18732D</color>
+    <color name="brand_tint">#E3F5EB</color>
+    <color name="ink">#17262A</color>
+    <color name="ink_secondary">#5B6770</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="background">#F3F5F6</color>
+    <color name="divider">#E3E7EA</color>
+    <color name="outline">#D5DBDF</color>
+    <color name="badge">#C62828</color>
+    <color name="discount">#B3261E</color>
+    <color name="discount_tint">#FBE7E7</color>
+</resources>
