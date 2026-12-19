@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Subtotal + checkout card, "Bersihkan Keranjang" and the cart lines. -->
+<!-- The cart: its lines under "Kosongkan", the gift, products bought together, and a bar at the bottom with the
+     total and Checkout. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/light_grey"
+    android:background="@color/background"
     android:orientation="vertical">
 
     <include
@@ -30,140 +31,66 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="5dp">
+                    android:paddingBottom="12dp">
 
+                    <!-- the cart lines under a "Kosongkan" link; hidden while the cart is empty -->
                     <LinearLayout
-                        android:id="@+id/summaryGroup"
+                        android:id="@+id/productsCard"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:visibility="gone">
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_margin="4dp"
-                            app:cardBackgroundColor="@color/white"
-                            app:cardCornerRadius="10dp"
-                            app:cardElevation="8dp">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="vertical"
-                                android:paddingStart="15dp"
-                                android:paddingTop="20dp"
-                                android:paddingEnd="15dp"
-                                android:paddingBottom="20dp">
-
-                                <LinearLayout
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:orientation="horizontal">
-
-                                    <LinearLayout
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:orientation="vertical">
-
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:text="@string/cart_subtotal"
-                                            android:textColor="@color/black"
-                                            android:textSize="19sp" />
-
-                                        <FrameLayout
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content">
-
-                                            <ProgressBar
-                                                android:id="@+id/totalProgress"
-                                                android:layout_width="15dp"
-                                                android:layout_height="15dp"
-                                                android:layout_gravity="center" />
-
-                                            <TextView
-                                                android:id="@+id/total"
-                                                android:layout_width="wrap_content"
-                                                android:layout_height="wrap_content"
-                                                android:textColor="@color/green"
-                                                android:textSize="15sp"
-                                                android:textStyle="bold"
-                                                android:visibility="gone" />
-                                        </FrameLayout>
-                                    </LinearLayout>
-
-                                    <com.google.android.material.button.MaterialButton
-                                        android:id="@+id/checkout"
-                                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                                        android:layout_width="0dp"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginStart="30dp"
-                                        android:layout_weight="1"
-                                        android:text="@string/cart_checkout"
-                                        android:textAllCaps="false"
-                                        android:textColor="@color/green"
-                                        app:cornerRadius="50dp"
-                                        app:strokeColor="@color/green" />
-                                </LinearLayout>
-                            </LinearLayout>
-                        </com.google.android.material.card.MaterialCardView>
+                        android:background="@color/surface"
+                        android:orientation="vertical">
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="end"
-                            android:paddingStart="5dp"
-                            android:paddingTop="10dp"
-                            android:paddingEnd="5dp"
-                            android:paddingBottom="5dp">
+                            android:paddingStart="16dp"
+                            android:paddingTop="6dp"
+                            android:paddingEnd="8dp">
 
                             <TextView
                                 android:id="@+id/clear"
                                 android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
+                                android:layout_height="40dp"
+                                android:background="?attr/selectableItemBackground"
+                                android:fontFamily="@font/poppins_semibold"
+                                android:gravity="center"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="8dp"
                                 android:text="@string/cart_clear"
-                                android:textColor="@color/text_danger"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
+                                android:textColor="@color/discount"
+                                android:textSize="13sp" />
                         </LinearLayout>
-                    </LinearLayout>
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/productsCard"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="4dp"
-                        app:cardBackgroundColor="@color/white"
-                        app:cardCornerRadius="10dp"
-                        app:cardElevation="5dp">
 
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/products"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:nestedScrollingEnabled="false"
-                            android:padding="15dp" />
-                    </com.google.android.material.card.MaterialCardView>
+                            android:nestedScrollingEnabled="false" />
+                    </LinearLayout>
 
                     <!-- the gift the cart reached; hidden without one -->
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/giftCard"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_margin="4dp"
+                        android:layout_marginTop="8dp"
                         android:visibility="gone"
-                        app:cardBackgroundColor="@color/white"
-                        app:cardCornerRadius="10dp"
-                        app:cardElevation="5dp">
+                        app:cardBackgroundColor="@color/surface"
+                        app:cardCornerRadius="0dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:padding="15dp">
+                            android:paddingStart="16dp"
+                            android:paddingTop="14dp"
+                            android:paddingEnd="16dp"
+                            android:paddingBottom="14dp">
 
                             <ImageView
                                 android:id="@+id/giftPhoto"
@@ -182,24 +109,24 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
+                                    android:fontFamily="@font/poppins_semibold"
                                     android:text="@string/cart_gift_title"
-                                    android:textColor="@color/green"
-                                    android:textSize="12sp"
-                                    android:textStyle="bold" />
+                                    android:textColor="@color/brand_dark"
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/giftName"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textColor="@color/product_black87"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
+                                    android:fontFamily="@font/poppins_medium"
+                                    android:textColor="@color/ink"
+                                    android:textSize="14sp" />
 
                                 <TextView
                                     android:id="@+id/giftDescription"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textColor="@color/text_muted"
+                                    android:textColor="@color/ink_secondary"
                                     android:textSize="12sp" />
                             </LinearLayout>
                         </LinearLayout>
@@ -210,19 +137,21 @@
                         android:id="@+id/together"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@color/surface"
                         android:orientation="vertical"
-                        android:paddingStart="4dp"
-                        android:paddingEnd="4dp"
+                        android:paddingStart="16dp"
+                        android:paddingTop="14dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="14dp"
                         android:visibility="gone">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/product_bought_together"
-                            android:textColor="@color/product_black87"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                            android:textAppearance="@style/TextAppearance.Laukpauk.Title"
+                            android:textSize="14sp" />
 
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/togetherList"
@@ -252,9 +181,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="56dp"
-                            android:text="@string/cart_shop"
-                            android:textAllCaps="false"
-                            app:cornerRadius="50dp" />
+                            style="@style/Widget.Laukpauk.Button"
+                            android:paddingStart="28dp"
+                            android:paddingEnd="28dp"
+                            android:text="@string/cart_shop" />
                     </LinearLayout>
                 </LinearLayout>
             </androidx.core.widget.NestedScrollView>
@@ -266,4 +196,61 @@
             android:layout_height="25dp"
             android:layout_gravity="center" />
     </FrameLayout>
+
+    <!-- total and Checkout, always at hand; hidden while the cart is empty -->
+    <LinearLayout
+        android:id="@+id/summaryGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_bottom_bar"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="12dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/cart_subtotal"
+                android:textAppearance="@style/TextAppearance.Laukpauk.Caption" />
+
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <ProgressBar
+                    android:id="@+id/totalProgress"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_gravity="center_vertical" />
+
+                <TextView
+                    android:id="@+id/total"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/poppins_bold"
+                    android:textColor="@color/ink"
+                    android:textSize="18sp"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/checkout"
+            style="@style/Widget.Laukpauk.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="28dp"
+            android:paddingEnd="28dp"
+            android:text="@string/cart_checkout" />
+    </LinearLayout>
 </LinearLayout>
