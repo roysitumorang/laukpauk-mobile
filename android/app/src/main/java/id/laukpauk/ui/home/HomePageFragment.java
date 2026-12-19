@@ -5,6 +5,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import com.google.android.material.tabs.TabLayoutMediator;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -97,6 +99,8 @@ public class HomePageFragment extends Fragment {
         HeroAdapter hero = new HeroAdapter();
         binding.heroPager.setAdapter(hero);
         AutoPager.attach(binding.heroPager);
+        // a dot per banner under the pager
+        new TabLayoutMediator(binding.heroDots, binding.heroPager, (tab, position) -> { }).attach();
         viewModel.getBanners().observe(getViewLifecycleOwner(), res -> {
             if (res == null) {
                 return;
