@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PesananSayaItem: invoice / ETA row, status + total row, the 4-step indicator with its action button. -->
+<!-- An order card: invoice / ETA row, status + total row, the 4-step indicator with its action button. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="4dp"
+    android:layout_marginStart="12dp"
+    android:layout_marginTop="4dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="4dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@android:color/white"
-    app:cardCornerRadius="10dp"
-    app:cardElevation="5dp"
-    app:rippleColor="@color/orders_ripple">
+    app:cardBackgroundColor="@color/surface"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="0dp"
+    app:rippleColor="@color/orders_ripple"
+    app:strokeWidth="0dp">
 
     <LinearLayout
         android:id="@+id/inner"
@@ -19,7 +23,7 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_orders_item_normal"
         android:orientation="vertical"
-        android:padding="15dp">
+        android:padding="12dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -36,26 +40,25 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/orders_no_invoice"
-                    android:textColor="@color/text_muted"
-                    android:textSize="9sp" />
+                    android:textColor="@color/ink_secondary"
+                    android:textSize="10sp" />
 
                 <TextView
                     android:id="@+id/number"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2.5dp"
-                    android:textColor="@color/text_muted"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="@font/poppins_semibold"
+                    android:textColor="@color/ink"
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/method"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:textColor="@color/text_muted"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/ink_secondary"
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -68,47 +71,48 @@
                     android:id="@+id/eta"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fontFamily="@font/poppins_semibold"
                     android:gravity="end"
-                    android:textColor="@color/orders_black87"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/ink"
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2.5dp"
+                    android:layout_marginTop="2dp"
                     android:gravity="end"
-                    android:textColor="@color/text_muted"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/ink_secondary"
+                    android:textSize="10sp" />
             </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_top_divider"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingTop="10dp">
 
             <TextView
                 android:id="@+id/status"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="@color/orders_black87"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:fontFamily="@font/poppins_semibold"
+                android:textColor="@color/brand_dark"
+                android:textSize="11sp" />
 
             <TextView
                 android:id="@+id/total"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFamily="@font/poppins_bold"
                 android:gravity="end"
-                android:textColor="@color/green"
-                android:textSize="19sp"
-                android:textStyle="bold" />
+                android:textColor="@color/ink"
+                android:textSize="16sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -126,6 +130,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnOrderAgain"
+                style="@style/Widget.Laukpauk.Button.Outlined"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_marginStart="10dp"
@@ -134,14 +139,14 @@
                 android:insetBottom="0dp"
                 android:text="@string/orders_order_again"
                 android:textAllCaps="false"
-                android:textColor="@android:color/white"
-                android:textSize="11sp"
+                android:textSize="12sp"
                 android:visibility="gone"
-                app:backgroundTint="@color/green"
-                app:cornerRadius="18dp" />
+                android:minHeight="36dp"
+                app:cornerRadius="8dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnReceived"
+                style="@style/Widget.Laukpauk.Button"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_marginStart="10dp"
@@ -150,14 +155,14 @@
                 android:insetBottom="0dp"
                 android:text="@string/orders_received"
                 android:textAllCaps="false"
-                android:textColor="@android:color/white"
-                android:textSize="11sp"
+                android:textSize="12sp"
                 android:visibility="gone"
-                app:backgroundTint="@color/green"
-                app:cornerRadius="18dp" />
+                android:minHeight="36dp"
+                app:cornerRadius="8dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPay"
+                style="@style/Widget.Laukpauk.Button"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_marginStart="10dp"
@@ -166,11 +171,10 @@
                 android:insetBottom="0dp"
                 android:text="@string/orders_confirm_payment"
                 android:textAllCaps="false"
-                android:textColor="@android:color/white"
-                android:textSize="11sp"
+                android:textSize="12sp"
                 android:visibility="gone"
-                app:backgroundTint="@color/text_info"
-                app:cornerRadius="18dp" />
+                android:minHeight="36dp"
+                app:cornerRadius="8dp" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

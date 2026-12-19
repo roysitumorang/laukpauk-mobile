@@ -5,9 +5,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="4dp"
-    app:cardBackgroundColor="@android:color/white"
-    app:cardCornerRadius="10dp"
-    app:cardElevation="5dp">
+    app:cardBackgroundColor="@color/surface"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="0dp">
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -42,7 +42,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/orders_shopping_list"
-                    android:textColor="@color/nearly_black"
+                    android:textColor="@color/ink"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -82,7 +82,7 @@
                 android:layout_marginBottom="10dp"
                 android:gravity="center"
                 android:text="@string/orders_item_empty"
-                android:textColor="@color/text_muted"
+                android:textColor="@color/ink_secondary"
                 android:textSize="11sp" />
         </LinearLayout>
     </FrameLayout>
