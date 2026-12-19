@@ -13,11 +13,13 @@ import java.util.Map;
 
 import id.laukpauk.R;
 import id.laukpauk.data.model.home.HomeProduct;
+import id.laukpauk.data.model.home.ProductCategory;
 import id.laukpauk.data.model.home.Content;
 import id.laukpauk.data.model.home.ContentItem;
 import id.laukpauk.data.repository.HomeRepository;
 import id.laukpauk.databinding.ViewHomeProductBinding;
 import id.laukpauk.di.AppContainer;
+import id.laukpauk.ui.common.Messages;
 import id.laukpauk.ui.startup.MainRouter;
 
 /** Navigation shared by the home page and the search screen. */
@@ -35,6 +37,27 @@ public final class HomeNav {
     }
 
     /** productListFragment with the products as JSON text. */
+    /**
+     * Opens a category's products: loads them, then the product list, or a message when there are none or loading
+     * failed. {@code done} runs once the answer is in (to let the screen open another category).
+     */
+    public static void openCategory(Fragment f, AppContainer c, ProductCategory category, Runnable done) {
+        c.homeRepository.getProductInThisCategory(category.id, result -> {
+            done.run();
+            if (!f.isAdded()) {
+                return;
+            }
+            if (result.data == null || result.data.isEmpty()) {
+                Messages.snack(f, f.getString(result.isSuccess() ? R.string.home_category_empty
+                        : R.string.home_category_failed));
+                return;
+            }
+            String name = category.name == null ? "" : category.name.toUpperCase(Locale.getDefault());
+            openProductList(f, f.getString(R.string.home_list_title),
+                    f.getString(R.string.home_list_subtitle_category, name), result.data);
+        });
+    }
+
     public static void openProductList(Fragment f, String title, String subTitle, List<? extends HomeProduct> product) {
         Bundle args = new Bundle();
         args.putString("title", title);

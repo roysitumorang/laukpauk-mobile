@@ -1,5 +1,6 @@
 package id.laukpauk.ui.home;
 
+import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import id.laukpauk.data.Resource;
+import id.laukpauk.data.model.home.ProductCategory;
 import id.laukpauk.data.model.home.Banner;
 import id.laukpauk.data.model.home.Content;
 import id.laukpauk.data.model.home.WalletInfo;
@@ -50,6 +52,16 @@ public class HomeViewModel extends ViewModel {
             started = true;
             loadContent();
         }
+    }
+
+    @Nullable private LiveData<Resource<List<ProductCategory>>> categories;
+
+    /** Every category, for the home screen's row (loaded once; a rotation keeps it). */
+    public LiveData<Resource<List<ProductCategory>>> getCategories() {
+        if (categories == null) {
+            categories = home.getProductCategory();
+        }
+        return categories;
     }
 
     public LiveData<Resource<List<Banner>>> getBanners() {

@@ -28,6 +28,8 @@ import id.laukpauk.util.Currency;
 
 /** Header, hero slider, wallet, "Beli lagi", "Untuk Anda", the first products, "Terakhir dilihat" and konten blocks. */
 public class HomePageFragment extends Fragment {
+    /** True while a category's products load (a second tap waits). */
+    private boolean openingCategory;
 
     private FragmentHomePageBinding binding;
     private HomeViewModel viewModel;
@@ -69,7 +71,8 @@ public class HomePageFragment extends Fragment {
         new ProductSection(this, binding.product, productViewModel);
         new HistorySection(this, binding.buyAgain, R.string.home_buy_again_title, historyViewModel.getBuyAgain(),
                 0, null);
-        new HistorySection(this, binding.forYou, R.string.home_for_you_title, historyViewModel.getForYou(), 0, null);
+        new HistorySection(this, binding.forYou, R.string.home_for_you_title, historyViewModel.getForYou(), 0, null,
+                true);
         new HistorySection(this, binding.recentlyViewed, R.string.home_recently_viewed_title,
                 historyViewModel.getRecentlyViewed(), R.string.home_recently_viewed_clear,
                 v -> historyViewModel.clearRecentlyViewed(() -> {
@@ -101,6 +104,19 @@ public class HomePageFragment extends Fragment {
         AutoPager.attach(binding.heroPager);
         // a dot per banner under the pager
         new TabLayoutMediator(binding.heroDots, binding.heroPager, (tab, position) -> { }).attach();
+
+        CategoryRowAdapter categories = new CategoryRowAdapter(k -> {
+            if (!openingCategory) {
+                openingCategory = true;
+                HomeNav.openCategory(this, AppContainer.from(requireContext()), k, () -> openingCategory = false);
+            }
+        });
+        binding.categoryRow.setAdapter(categories);
+        viewModel.getCategories().observe(getViewLifecycleOwner(), res -> {
+            boolean has = res != null && res.isSuccess() && res.data != null && !res.data.isEmpty();
+            categories.submitList(has ? res.data : null);
+            binding.categoryRow.setVisibility(has ? View.VISIBLE : View.GONE);
+        });
         viewModel.getBanners().observe(getViewLifecycleOwner(), res -> {
             if (res == null) {
                 return;
