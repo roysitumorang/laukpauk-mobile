@@ -5,6 +5,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.res.ResourcesCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
@@ -41,10 +42,12 @@ public class NotificationAdapter extends ListAdapter<BuyerNotification, Notifica
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         BuyerNotification n = getItem(position);
         ItemNotificationInfoBinding b = holder.binding;
-        b.getRoot().setBackgroundColor(n.isRead() ? 0xFFFFFFFF : 0x2566CC99);
+        // unread: light green row, semibold dark title; read: white row
+        b.getRoot().setBackgroundResource(n.isRead() ? R.drawable.bg_list_row : R.drawable.bg_list_row_unread);
         b.heading.setText(n.subject == null ? "" : n.subject);
-        b.heading.setTextColor(ContextCompat.getColor(b.getRoot().getContext(),
-                n.isRead() ? R.color.nearly_black : R.color.text_success));
+        b.heading.setTypeface(ResourcesCompat.getFont(b.getRoot().getContext(),
+                n.isRead() ? R.font.poppins_medium : R.font.poppins_semibold));
+        b.heading.setTextColor(ContextCompat.getColor(b.getRoot().getContext(), R.color.ink));
         String body = n.body == null ? "" : n.body;
         b.message.setText(body.length() >= 75 ? body.substring(0, 75) + ".." : body);
         b.date.setText(WalletHistoryAdapter.date(n.createdAt));
