@@ -18,9 +18,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.ImageView;
+import com.google.android.material.chip.Chip;
 
 import id.laukpauk.R;
 import id.laukpauk.data.Resource;
@@ -182,7 +181,7 @@ public class ProductDetailFragment extends Fragment {
     }
 
     /**
-     * The "Pilihan Satuan" select box: one option per variant ("unit - price"). The chosen variant's price (its
+     * The "Pilihan Satuan" chips: one per variant ("unit - price"). The chosen variant's price (its
      * selling price struck through when discounted), discount and note show below it. The choice survives a reload.
      */
     private void renderVariants(@Nullable List<BuyerProductVariant> variants) {
@@ -199,33 +198,31 @@ public class ProductDetailFragment extends Fragment {
         binding.variantInfo.setVisibility(empty ? View.GONE : View.VISIBLE);
         binding.variantsEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         if (empty) {
-            binding.variantSelect.setAdapter(null);
+            binding.variantBox.removeAllViews();
             return;
         }
-        List<String> options = new ArrayList<>();
+        binding.variantBox.removeAllViews();
         int selected = 0;
         for (int i = 0; i < list.size(); i++) {
-            BuyerProductVariant v = list.get(i);
-            options.add(getString(R.string.product_variant_option, v.stockUnit == null ? "" : v.stockUnit,
-                    Currency.formatRupiah(v.price(), 0)));
-            if (v.id != null && v.id.equals(selectedVariantId)) {
+            if (list.get(i).id != null && list.get(i).id.equals(selectedVariantId)) {
                 selected = i;
             }
         }
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, options);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        binding.variantSelect.setAdapter(adapter);
-        binding.variantSelect.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                showVariant(list.get(position));
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-        binding.variantSelect.setSelection(selected, false);
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (int i = 0; i < list.size(); i++) {
+            final BuyerProductVariant v = list.get(i);
+            Chip chip = (Chip) inflater.inflate(R.layout.item_product_unit_chip, binding.variantBox, false);
+            chip.setId(View.generateViewId());
+            chip.setText(getString(R.string.product_variant_option, v.stockUnit == null ? "" : v.stockUnit,
+                    Currency.formatRupiah(v.price(), 0)));
+            chip.setChecked(i == selected);
+            chip.setOnCheckedChangeListener((button, checked) -> {
+                if (checked) {
+                    showVariant(v);
+                }
+            });
+            binding.variantBox.addView(chip);
+        }
         showVariant(list.get(selected));
     }
 

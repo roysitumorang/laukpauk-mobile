@@ -29,6 +29,6 @@
     <!-- a product list price: the cheapest variant -->
     <string name="product_price_from">Mulai %1$s</string>
     <!-- one option of the Pilihan Satuan select box: unit - price -->
-    <string name="product_variant_option">%1$s - %2$s</string>
+    <string name="product_variant_option">%1$s · %2$s</string>
     <string name="product_discount_from_quantity">%1$s untuk pembelian min. %2$d</string>
 </resources>

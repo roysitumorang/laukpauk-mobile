@@ -393,6 +393,9 @@ public class CheckoutViewModel extends ViewModel {
         orderBusy.setValue(true);
         payment.createTransaction(o, res -> {
             orderBusy.setValue(false);
+            if (res.isSuccess() && res.data != null) {
+                checkout.resetOrdered(); // the items left in the cart are checked again
+            }
             orderResult.setValue(new Event<>(res.isSuccess() && res.data != null
                     ? new OrderOutcome(res.data, null)
                     : new OrderOutcome(null, res.message)));

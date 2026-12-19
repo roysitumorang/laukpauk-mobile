@@ -49,7 +49,27 @@
                     app:tabTextAppearance="@style/OrdersTabText"
                     app:tabTextColor="@color/ink_secondary" />
 
+                <!-- "Hari Ini": the status chips (Semua or one status) -->
+                <HorizontalScrollView
+                    android:id="@+id/statusBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:scrollbars="none">
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/statusChips"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/orders_status"
+                        app:chipSpacingHorizontal="8dp"
+                        app:selectionRequired="true"
+                        app:singleLine="true"
+                        app:singleSelection="true" />
+                </HorizontalScrollView>
+
                 <LinearLayout
+                    android:id="@+id/dateField"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -60,36 +80,11 @@
                     android:paddingEnd="15dp">
 
                     <LinearLayout
-                        android:id="@+id/statusBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <Spinner
-                            android:id="@+id/statusSpinner"
-                            android:layout_width="0dp"
-                            android:layout_height="48dp"
-                            android:layout_weight="1"
-                            android:background="@null"
-                            android:paddingStart="0dp"
-                            android:paddingEnd="0dp" />
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_arrow_drop_down"
-                            app:tint="@color/ink_secondary" />
-                    </LinearLayout>
-
-                    <LinearLayout
                         android:id="@+id/dateBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:visibility="gone">
+                        android:orientation="horizontal">
 
                         <EditText
                             android:id="@+id/startDate"

@@ -129,6 +129,12 @@
         <item name="rippleColor">@color/brand_tint</item>
     </style>
 
+    <!-- a unit chip on the product page: 36dp tall, 8dp corners -->
+    <style name="Widget.Laukpauk.Chip.Unit" parent="Widget.Laukpauk.Chip.Choice">
+        <item name="chipMinHeight">36dp</item>
+        <item name="chipCornerRadius">8dp</item>
+    </style>
+
     <style name="ShapeAppearance.Laukpauk.Circle" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
