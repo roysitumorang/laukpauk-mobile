@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A product's detail: photo, name, category, units, "Beli" and the description. -->
+<!-- A product's detail: square photo, price and name, units, description, similar products and products bought
+     together, with "Beli" in a bar at the bottom. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nearly_white"
+    android:background="@color/background"
     android:orientation="vertical">
 
     <id.laukpauk.ui.common.HeaderView
@@ -32,95 +34,39 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <ImageView
-                        android:id="@+id/image"
+                    <!-- the photo, square -->
+                    <androidx.constraintlayout.widget.ConstraintLayout
                         android:layout_width="match_parent"
-                        android:layout_height="225dp"
-                        android:importantForAccessibility="no" />
+                        android:layout_height="wrap_content">
 
+                        <ImageView
+                            android:id="@+id/image"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:background="@color/brand_tint"
+                            android:importantForAccessibility="no"
+                            android:scaleType="centerCrop"
+                            app:layout_constraintDimensionRatio="1:1"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toTopOf="parent" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+
+                    <!-- price, name, category -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:background="@color/surface"
                         android:orientation="vertical"
-                        android:paddingStart="17dp"
-                        android:paddingTop="20dp"
-                        android:paddingEnd="17dp"
-                        android:paddingBottom="15dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal">
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/name"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:textColor="@color/green"
-                                    android:textSize="17sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/category"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="5dp"
-                                    android:textColor="@color/text_muted"
-                                    android:textSize="11sp" />
-
-                            </LinearLayout>
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/outOfStock"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="@string/product_out_of_stock"
-                            android:textColor="@color/text_danger"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            android:visibility="gone" />
-
-                        <include
-                            android:id="@+id/yuhu"
-                            layout="@layout/view_product_yuhu" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="15dp"
-                            android:text="@string/product_unit_options"
-                            android:textColor="@color/text_muted"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <FrameLayout
-                            android:id="@+id/variantBox"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:background="@drawable/bg_product_variant">
-
-                            <Spinner
-                                android:id="@+id/variantSelect"
-                                android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:contentDescription="@string/product_unit_options"
-                                android:spinnerMode="dropdown" />
-                        </FrameLayout>
+                        android:paddingStart="16dp"
+                        android:paddingTop="14dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="14dp">
 
                         <LinearLayout
                             android:id="@+id/variantInfo"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
                             android:orientation="vertical">
 
                             <LinearLayout
@@ -133,16 +79,16 @@
                                     android:id="@+id/variantPrice"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textColor="@color/green"
-                                    android:textSize="16sp"
-                                    android:textStyle="bold" />
+                                    android:fontFamily="@font/poppins_bold"
+                                    android:textColor="@color/ink"
+                                    android:textSize="22sp" />
 
                                 <TextView
                                     android:id="@+id/variantStrikePrice"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="8dp"
-                                    android:textColor="@color/text_muted"
+                                    android:textColor="@color/ink_secondary"
                                     android:textSize="12sp"
                                     android:visibility="gone" />
                             </LinearLayout>
@@ -152,70 +98,152 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:textColor="@color/text_danger"
-                                android:textSize="11sp"
-                                android:visibility="gone" />
-
-                            <TextView
-                                android:id="@+id/variantNote"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:textColor="@color/text_muted"
-                                android:textSize="11sp"
+                                android:fontFamily="@font/poppins_semibold"
+                                android:textColor="@color/brand_dark"
+                                android:textSize="12sp"
                                 android:visibility="gone" />
                         </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:fontFamily="@font/poppins_medium"
+                            android:lineSpacingExtra="2dp"
+                            android:textColor="@color/ink"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:id="@+id/category"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textAppearance="@style/TextAppearance.Laukpauk.Caption"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/outOfStock"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_discount_tag"
+                            android:fontFamily="@font/poppins_semibold"
+                            android:paddingStart="8dp"
+                            android:paddingTop="2dp"
+                            android:paddingEnd="8dp"
+                            android:paddingBottom="2dp"
+                            android:text="@string/product_out_of_stock"
+                            android:textColor="@color/discount"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+
+                        <include
+                            android:id="@+id/yuhu"
+                            layout="@layout/view_product_yuhu" />
+                    </LinearLayout>
+
+                    <!-- the unit (variant) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@color/surface"
+                        android:orientation="vertical"
+                        android:paddingStart="16dp"
+                        android:paddingTop="14dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/product_unit_options"
+                            android:textAppearance="@style/TextAppearance.Laukpauk.Title"
+                            android:textSize="14sp" />
+
+                        <FrameLayout
+                            android:id="@+id/variantBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_product_variant">
+
+                            <Spinner
+                                android:id="@+id/variantSelect"
+                                android:layout_width="match_parent"
+                                android:layout_height="44dp"
+                                android:contentDescription="@string/product_unit_options"
+                                android:spinnerMode="dropdown" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/variantNote"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:textAppearance="@style/TextAppearance.Laukpauk.Caption"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
 
                         <TextView
                             android:id="@+id/variantsEmpty"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
+                            android:layout_marginTop="6dp"
                             android:text="@string/product_without_price"
-                            android:textColor="@color/text_muted"
-                            android:textSize="11sp"
-                            android:textStyle="italic"
+                            android:textAppearance="@style/TextAppearance.Laukpauk.Caption"
+                            android:textSize="12sp"
                             android:visibility="gone" />
+                    </LinearLayout>
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buy"
-                            style="@style/ProductButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:text="@string/product_buy" />
+                    <!-- description -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@color/surface"
+                        android:orientation="vertical"
+                        android:paddingStart="16dp"
+                        android:paddingTop="14dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="14dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="15dp"
                             android:text="@string/product_product_description"
-                            android:textColor="@color/text_muted"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:textAppearance="@style/TextAppearance.Laukpauk.Title"
+                            android:textSize="14sp" />
 
                         <TextView
                             android:id="@+id/description"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
-                            android:textColor="@color/text_muted"
-                            android:textSize="11sp" />
+                            android:layout_marginTop="6dp"
+                            android:lineSpacingMultiplier="1.3"
+                            android:textColor="@color/ink_secondary"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
+                    <!-- Produk Serupa -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@color/surface"
                         android:orientation="vertical"
-                        android:padding="15dp">
+                        android:paddingStart="16dp"
+                        android:paddingTop="14dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="14dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/product_other_products"
-                            android:textColor="@color/product_black87"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                            android:textAppearance="@style/TextAppearance.Laukpauk.Title"
+                            android:textSize="14sp" />
 
                         <ProgressBar
                             android:id="@+id/othersProgress"
@@ -252,20 +280,31 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="5dp"
                                 android:text="@string/product_other_products_empty"
-                                android:textColor="@color/text_muted"
+                                android:textAppearance="@style/TextAppearance.Laukpauk.Caption"
                                 android:textSize="12sp" />
                         </LinearLayout>
+                    </LinearLayout>
 
-                        <!-- "Sering dibeli bersamaan": bought_together of the detail; hidden when there are none -->
+                    <!-- "Sering dibeli bersamaan": bought_together of the detail; hidden when there are none -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="12dp"
+                        android:background="@color/surface"
+                        android:orientation="vertical"
+                        android:paddingStart="16dp"
+                        android:paddingTop="14dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="14dp">
+
                         <TextView
                             android:id="@+id/togetherTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="20dp"
                             android:text="@string/product_bought_together"
-                            android:textColor="@color/product_black87"
+                            android:textAppearance="@style/TextAppearance.Laukpauk.Title"
                             android:textSize="14sp"
-                            android:textStyle="bold"
                             android:visibility="gone" />
 
                         <androidx.recyclerview.widget.RecyclerView
@@ -283,7 +322,7 @@
             android:id="@+id/notFound"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/nearly_white"
+            android:background="@color/background"
             android:gravity="center"
             android:orientation="vertical"
             android:visibility="gone">
@@ -311,4 +350,24 @@
             android:layout_height="25dp"
             android:layout_gravity="center" />
     </FrameLayout>
+
+    <!-- Beli: always at hand at the bottom; hidden when the product is out of stock -->
+    <LinearLayout
+        android:id="@+id/buyBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_bottom_bar"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="12dp"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buy"
+            style="@style/Widget.Laukpauk.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/product_buy" />
+    </LinearLayout>
 </LinearLayout>
