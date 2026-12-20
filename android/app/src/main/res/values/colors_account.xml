@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 0xDD000000: the default dark text -->
+    <color name="account_text">#DD000000</color>
+    <color name="account_text_secondary">#8A000000</color>
+    <color name="account_info_button">#FF138496</color>
+</resources>

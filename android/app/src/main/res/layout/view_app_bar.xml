@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared top bar of the detail screens: white, back arrow and centred dark title, a hairline below. Include it and
+     call AppBars.setup(fragment, binding.appBar, title). -->
+<com.google.android.material.appbar.MaterialToolbar xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/toolbar"
+    style="@style/Widget.Laukpauk.TopBar"
+    android:layout_width="match_parent"
+    android:layout_height="?attr/actionBarSize"
+    android:background="@drawable/bg_top_bar"
+    app:navigationIcon="@drawable/ic_arrow_back_ios"
+    app:navigationIconTint="@color/ink"
+    app:titleCentered="true"
+    app:titleTextAppearance="@style/TextAppearance.Laukpauk.Title"
+    app:titleTextColor="@color/ink" />

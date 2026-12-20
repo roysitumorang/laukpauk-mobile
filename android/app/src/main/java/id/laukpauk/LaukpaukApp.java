@@ -2,27 +2,26 @@ package id.laukpauk;
 
 import android.app.Application;
 
-import id.laukpauk.core.App;
-import id.laukpauk.core.AppState;
-import id.laukpauk.model.MainModel;
+import id.laukpauk.di.AppContainer;
+import id.laukpauk.ui.startup.AppStartup;
 
 /**
- * Replaces Flutter's main(): WidgetsFlutterBinding.ensureInitialized(), the HeaderViewModel provider
- * and the push-notification set-up that lived in _MyAppState._initialization.
+ * Creates the dependency container once, before any screen, and starts the app-wide services (push
+ * notifications, the delivery-schedule expiry watcher, the Play update check).
  */
 public class LaukpaukApp extends Application {
+
+    private AppContainer appContainer;
+
     @Override
     public void onCreate() {
         super.onCreate();
-        App.init(this);
+        appContainer = new AppContainer(this);
+        AppStartup.start(this, appContainer);
+    }
 
-        // main.dart: _sP.setBool('showMakeSureADJD', true); _sP.setBool('showAlertGift', true);
-        id.laukpauk.core.Prefs.setBool("showMakeSureADJD", true);
-        id.laukpauk.core.Prefs.setBool("showAlertGift", true);
-
-        MainModel.initOneSignal(this);
-        // MainActivity.java (delivery-schedule expiry timer + Play in-app update check), now process-wide
-        MainModel.startBackgroundWatchers(this);
-        AppState.get().init();
+    /** The app's dependency container. Screens use {@link AppContainer#from(android.content.Context)}. */
+    public AppContainer appContainer() {
+        return appContainer;
     }
 }

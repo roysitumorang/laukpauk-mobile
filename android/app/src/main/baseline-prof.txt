@@ -1,0 +1,24 @@
+# Baseline Profile: the classes and methods compiled ahead of time at install, so the first launch and the first
+# scroll don't wait for the JIT. Written by hand for the start-up path (app, splash, home, networking, data);
+# androidx and the other libraries ship their own. AGP compiles this file into the APK/AAB; androidx.profileinstaller
+# applies it on installs that don't come from Play.
+HSPLid/laukpauk/LaukpaukApp;->**(**)**
+HSPLid/laukpauk/MainActivity;->**(**)**
+HSPLid/laukpauk/di/**;->**(**)**
+HSPLid/laukpauk/data/**;->**(**)**
+HSPLid/laukpauk/util/**;->**(**)**
+HSPLid/laukpauk/ui/common/**;->**(**)**
+HSPLid/laukpauk/ui/startup/**;->**(**)**
+HSPLid/laukpauk/ui/home/**;->**(**)**
+HSPLid/laukpauk/ui/product/**;->**(**)**
+HSPLid/laukpauk/ui/cart/**;->**(**)**
+Lid/laukpauk/LaukpaukApp;
+Lid/laukpauk/MainActivity;
+Lid/laukpauk/di/**;
+Lid/laukpauk/data/**;
+Lid/laukpauk/util/**;
+Lid/laukpauk/ui/common/**;
+Lid/laukpauk/ui/startup/**;
+Lid/laukpauk/ui/home/**;
+Lid/laukpauk/ui/product/**;
+Lid/laukpauk/ui/cart/**;

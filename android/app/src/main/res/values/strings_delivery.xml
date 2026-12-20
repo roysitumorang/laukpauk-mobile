@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="delivery_laukpauk">Laukpauk</string>
+    <string name="delivery_ok">OK</string>
+    <string name="delivery_close">Tutup</string>
+    <string name="delivery_yes">Ya</string>
+    <string name="delivery_other_address">Alamat Lain</string>
+    <string name="delivery_address_title">Alamat Pengantaran</string>
+    <string name="delivery_address_content">Apakah belanjaan akan diantarkan ke alamat tempat anda berada sekarang ?</string>
+    <!-- checkout: the address list (GET buyer/delivery_addresses) and the address form -->
+    <string name="address_list_title">Alamat Pengantaran</string>
+    <string name="address_list_message">Pilih alamat pengantaran, atau tambah / ubah alamat dari lokasi mamak sekarang.</string>
+    <string name="address_add">Tambah Alamat Baru</string>
+    <string name="address_main">UTAMA</string>
+    <string name="address_edit">Ubah</string>
+    <string name="address_close">Tutup</string>
+    <string name="address_load_failed">Gagal memuat daftar alamat. %1$s</string>
+    <string name="address_loading">Memuat alamat…</string>
+    <string name="address_saving">Menyimpan alamat…</string>
+    <string name="address_form_new">Alamat Baru</string>
+    <string name="address_form_edit">Ubah Alamat</string>
+    <string name="address_label">Label alamat (mis. Rumah, Kantor)</string>
+    <string name="address_street">Alamat lengkap</string>
+    <string name="address_street_address_note">Catatan untuk kurir (opsional)</string>
+    <string name="address_set_main">Jadikan alamat utama</string>
+    <string name="address_required">Wajib diisi</string>
+    <string name="address_save">Simpan</string>
+    <string name="address_cancel">Batal</string>
+    <string name="address_default_label">Rumah</string>
+    <!-- checkout: the location activation popup -->
+    <string name="delivery_location_title">Aktifkan Lokasi</string>
+    <string name="delivery_location_message">Untuk checkout, mamak perlu mengaktifkan lokasi supaya kami bisa mendeteksi alamat pengantaran dari posisi mamak sekarang.</string>
+    <string name="delivery_location_activate">Aktifkan</string>
+    <string name="delivery_location_later">Nanti</string>
+    <string name="delivery_gps_off">Supaya mamak bisa belanja, aktifkan GPSnya dulu ya mak :)</string>
+    <string name="delivery_detection_failed_title">Pendeteksian Lokasi</string>
+    <string name="delivery_detection_failed">Gagal mendeteksi lokasi anda saat ini !</string>
+    <string name="delivery_schedule_title">Jadwal Delivery</string>
+    <string name="delivery_schedule_subtitle">Silahkan pilih jadwal pengantaran yang anda inginkan :</string>
+    <string name="delivery_schedule_none">Tidak ada jadwal pengantaran</string>
+    <string name="delivery_schedule_later">Nanti Saja</string>
+    <string name="delivery_schedule_delivered_to">Belanjaan anda akan diantar ke sekitar</string>
+    <string name="delivery_delivery_schedule">Delivery %1$s</string>
+    <string name="delivery_schedule_hour">Jam %1$s</string>
+    <string name="delivery_full">Full</string>
+    <string name="delivery_open">Buka</string>
+    <string name="delivery_change_subtitle">Alamat pengantaran yang anda tentukan berada di sekitar : </string>
+    <string name="delivery_change_reset">Reset</string>
+    <string name="delivery_change_edit">Ubah</string>
+    <string name="delivery_expired_title">Jadwal Pengantaran Kadaluarsa</string>
+    <string name="delivery_expired_message">Mak, jadwal pengantaran yang mamak pilih sudah kadaluarsa. Keranjang belanja dikosongkan dan mamak harus tentukan alamat dan jadwal pengantaran lagi ya mak.....</string>
+    <string name="delivery_pin_title_default">Pilih Alamat Pengantaran</string>
+    <string name="delivery_pin_search_hint">Cari Alamat di Sini</string>
+    <string name="delivery_pin_not_found">Lokasi yang kamu cari tidak ada</string>
+    <string name="delivery_pin_set">Tetapkan Lokasi</string>
+    <string name="delivery_pin_unknown_address">Alamat Tidak Diketahui</string>
+</resources>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="product_buy">Beli</string>
+    <string name="product_yuhu_title">Yuhuuu…</string>
+    <string name="product_yuhu_text">Akan kami hubungi jika ada selisih timbangan ya…</string>
+    <string name="product_unit_options">Pilihan Satuan</string>
+    <string name="product_choose_unit_hint">Silahkan pilih satuan dan quantity yang anda mau : </string>
+    <string name="product_category_unknown">Kategori Produk Tidak Diketahui</string>
+    <string name="product_out_of_stock">Stok tidak tersedia</string>
+    <string name="product_without_price">Mohon maaf, produk ini tidak memiliki daftar harga</string>
+    <string name="product_cart_success">Berhasil ditambahkan ke dalam keranjang !</string>
+    <string name="product_cart">Keranjang</string>
+    <string name="product_cart_failed">Item gagal ditambahkan ke dalam keranjang! </string>
+    <string name="product_detail_not_found">Detail Produk Tidak Ditemukan</string>
+    <string name="product_product_description">Deskripsi Produk</string>
+    <string name="product_description_empty">Deskripsi tidak ada</string>
+    <string name="product_other_products">Produk Serupa</string>
+    <string name="product_bought_together">Sering dibeli bersamaan</string>
+    <string name="product_sort_default">Rekomendasi</string>
+    <string name="product_sort_popular">Terlaris</string>
+    <string name="product_sort_cheapest">Termurah</string>
+    <string name="product_sort_newest">Terbaru</string>
+    <!-- orders_30_days of a product: the completed orders of the last 30 days holding it -->
+    <string name="product_sold_recently">%1$s pesanan dalam 30 hari</string>
+    <string name="product_other_products_empty">Maaf mak, tidak ada produk serupa…</string>
+    <string name="product_discount">Diskon %1$s %%</string>
+    <!-- product detail variants: a fixed-amount discount, and the quantity it starts from -->
+    <string name="product_discount_amount">Diskon %1$s</string>
+    <!-- a product list price: the cheapest variant -->
+    <string name="product_price_from">Mulai %1$s</string>
+    <!-- one option of the Pilihan Satuan select box: unit - price -->
+    <string name="product_variant_option">%1$s · %2$s</string>
+    <string name="product_discount_from_quantity">%1$s untuk pembelian min. %2$d</string>
+</resources>

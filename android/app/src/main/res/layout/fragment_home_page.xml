@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/background" android:orientation="vertical">
+    <id.laukpauk.ui.common.HeaderView android:id="@+id/header" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout android:id="@+id/refresh" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1">
+        <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="match_parent">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <!-- promo banners: rounded, 2.4:1, with page dots -->
+                <com.google.android.material.card.MaterialCardView android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_marginTop="12dp"
+                    android:layout_marginEnd="16dp" app:cardBackgroundColor="@color/brand_tint" app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp" app:strokeWidth="0dp">
+                    <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+                        <androidx.viewpager2.widget.ViewPager2 android:id="@+id/heroPager" android:layout_width="0dp"
+                            android:layout_height="0dp" app:layout_constraintDimensionRatio="2.4:1"
+                            app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toTopOf="parent" />
+                        <ProgressBar android:id="@+id/heroProgress" android:layout_width="30dp" android:layout_height="30dp"
+                            app:layout_constraintBottom_toBottomOf="@id/heroPager" app:layout_constraintEnd_toEndOf="@id/heroPager"
+                            app:layout_constraintStart_toStartOf="@id/heroPager" app:layout_constraintTop_toTopOf="@id/heroPager" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.tabs.TabLayout android:id="@+id/heroDots" android:layout_width="wrap_content"
+                    android:layout_height="12dp" android:layout_gravity="center_horizontal" android:layout_marginTop="6dp"
+                    android:background="@android:color/transparent" app:tabBackground="@drawable/home_hero_dot"
+                    app:tabGravity="center" app:tabIndicatorHeight="0dp" app:tabMaxWidth="14dp" app:tabMinWidth="14dp"
+                    app:tabPaddingEnd="0dp" app:tabPaddingStart="0dp" app:tabRippleColor="@null" />
+                <include android:id="@+id/wallet" layout="@layout/view_home_wallet" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_marginTop="8dp"
+                    android:layout_marginEnd="16dp" />
+                <!-- categories: a row of round photos, scrolling sideways -->
+                <androidx.recyclerview.widget.RecyclerView android:id="@+id/categoryRow" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clipToPadding="false"
+                    android:nestedScrollingEnabled="false" android:orientation="horizontal" android:paddingStart="12dp"
+                    android:paddingEnd="12dp" android:visibility="gone"
+                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+                    android:paddingBottom="12dp">
+                    <include android:id="@+id/buyAgain" layout="@layout/view_home_history"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" />
+                    <include android:id="@+id/forYou" layout="@layout/view_home_history"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" />
+                    <include android:id="@+id/product" layout="@layout/view_home_product"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" />
+                    <include android:id="@+id/recentlyViewed" layout="@layout/view_home_history"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" />
+                    <ProgressBar android:id="@+id/contentProgress" android:layout_width="30dp" android:layout_height="30dp"
+                        android:layout_gravity="center_horizontal" android:layout_marginTop="25dp" android:layout_marginBottom="25dp" />
+                    <androidx.recyclerview.widget.RecyclerView android:id="@+id/contentList" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="8dp" android:nestedScrollingEnabled="false"
+                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+</LinearLayout>
