@@ -55,12 +55,18 @@ fun SmallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 
 /** White with a dark green outline (`Widget.Laukpauk.Button.Outlined` in XML). */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = MaterialTheme.shapes.medium,
+) {
     OutlinedButton(
         onClick,
         modifier.heightIn(min = 44.dp),
         enabled,
-        shape = MaterialTheme.shapes.medium,
+        shape = shape,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
         border = BorderStroke(1.dp, with(MaterialTheme.colorScheme) { if (enabled) primary else outline }),
     ) { Text(text) }

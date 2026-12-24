@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.view.inspector.WindowInspector
+import android.widget.AdapterView
 import android.widget.EditText
 import android.widget.TextView
 import androidx.compose.ui.node.RootForTest
@@ -28,7 +30,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowDialog
 import java.time.Duration
 
 /** The app with a backend in memory; what a test doesn't answer is offline. */
@@ -98,7 +99,7 @@ abstract class ScreenTest {
         idle()
     }
 
-    /** The visible texts and content descriptions, from top to bottom; those of an open dialog when there is one. */
+    /** The visible texts and content descriptions, from top to bottom; those of an open dialog or menu when there is one. */
     protected fun texts(): List<String> {
         idle()
         return nodes().mapNotNull { it.text }.filter { it.isNotEmpty() }
@@ -134,8 +135,9 @@ abstract class ScreenTest {
     )
 
     private fun nodes(): List<Node> {
-        val dialog = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
-        return mutableListOf<Node>().also { collect(dialog?.window?.decorView ?: activity.window.decorView, it) }
+        // the last window: an open dialog, sheet or menu, else the activity
+        val window = WindowInspector.getGlobalWindowViews().last { it.isAttachedToWindow && it.visibility == View.VISIBLE }
+        return mutableListOf<Node>().also { collect(window, it) }
     }
 
     private fun collect(view: View, into: MutableList<Node>) {
@@ -159,6 +161,14 @@ abstract class ScreenTest {
     }
 
     private fun tap(view: View) {
+        // a row of a menu
+        val row = generateSequence(view) { it.parent as? View }.firstOrNull { it.parent is AdapterView<*> }
+        if (row != null) {
+            val list = row.parent as AdapterView<*>
+            val position = list.getPositionForView(row)
+            list.performItemClick(row, position, list.getItemIdAtPosition(position))
+            return
+        }
         val target = generateSequence(view) { it.parent as? View }.firstOrNull { it.hasOnClickListeners() }
             ?: throw AssertionError("nothing to tap at $view")
         if (target.isEnabled) {
