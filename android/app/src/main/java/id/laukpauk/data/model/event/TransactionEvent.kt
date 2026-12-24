@@ -1,16 +1,15 @@
-package id.laukpauk.data.model.event;
+package id.laukpauk.data.model.event
 
-import androidx.annotation.Nullable;
-
-import com.squareup.moshi.Json;
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
 
 /**
- * Event {@code transaction} of {@code GET buyer/events}: one of the buyer's orders changed. {@code event} is what
- * happened ({@code paid}, {@code processed}, {@code shipped}, {@code completed}, {@code cancelled}, ...).
+ * Event `transaction` of `GET buyer/events`: one of the buyer's orders changed. `event` is what
+ * happened (`paid`, `processed`, `shipped`, `completed`, `cancelled`, ...).
  */
-public final class TransactionEvent {
-
-    @Nullable public String id;
-    @Nullable public String event;
-    @Json(name = "unread_notifications") public long unreadNotifications;
+@JsonClass(generateAdapter = true)
+class TransactionEvent {
+    @JvmField var id: String? = null
+    @JvmField var event: String? = null
+    @Json(name = "unread_notifications") @JvmField var unreadNotifications: Long = 0
 }

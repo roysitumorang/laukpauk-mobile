@@ -1,16 +1,12 @@
-package id.laukpauk.data.model.account;
+package id.laukpauk.data.model.account
 
-import com.squareup.moshi.Json;
-
-import java.util.List;
+import com.squareup.moshi.JsonClass
 
 /** Response envelopes of the account endpoints. */
-public final class AccountResponses {
-    private AccountResponses() {}
-
-    /** {@code GET buyer/users/me}: the backend envelope; the user is in {@code data}. */
-    public static class Me {
-        @androidx.annotation.Nullable public UserDetail data;
+object AccountResponses {
+    /** `GET buyer/users/me`: the backend envelope; the user is in `data`. */
+    @JsonClass(generateAdapter = true)
+    class Me {
+        @JvmField var data: UserDetail? = null
     }
-
 }

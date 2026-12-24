@@ -1,48 +1,45 @@
-package id.laukpauk.data.model.account;
+package id.laukpauk.data.model.account
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
 
-import com.squareup.moshi.Json;
+/** A payout of `buyer/payouts`: wallet money the buyer asked to move to their bank account. */
+@JsonClass(generateAdapter = true)
+class BuyerPayout {
+    @JvmField var id: String? = null
+    @JvmField var status: Int = 0
+    @JvmField var amount: Long = 0
+    @Json(name = "bank_name") @JvmField var bankName: String? = null
+    @Json(name = "bank_account_number") @JvmField var bankAccountNumber: String? = null
+    @Json(name = "bank_account_holder") @JvmField var bankAccountHolder: String? = null
+    @JvmField var note: String? = null
+    @Json(name = "transfer_reference") @JvmField var transferReference: String? = null
+    @Json(name = "rejection_reason") @JvmField var rejectionReason: String? = null
+    @Json(name = "created_at") @JvmField var createdAt: String? = null
 
-import java.util.List;
-
-/** A payout of {@code buyer/payouts}: wallet money the buyer asked to move to their bank account. */
-public class BuyerPayout {
-    /** Waiting for the seller, who transfers it. */
-    public static final int STATUS_PENDING = 0;
-    /** Transferred by the seller ({@code transfer_reference}). */
-    public static final int STATUS_APPROVED = 1;
-    /** Rejected ({@code rejection_reason}); the amount went back to the wallet. */
-    public static final int STATUS_REJECTED = 2;
-
-    public String id;
-    public int status;
-    public long amount;
-    @Json(name = "bank_name")
-    public String bankName;
-    @Json(name = "bank_account_number")
-    public String bankAccountNumber;
-    @Json(name = "bank_account_holder")
-    public String bankAccountHolder;
-    @Nullable public String note;
-    @Json(name = "transfer_reference")
-    @Nullable public String transferReference;
-    @Json(name = "rejection_reason")
-    @Nullable public String rejectionReason;
-    @Json(name = "created_at")
-    public String createdAt;
-
-    /** {@code POST buyer/payouts}: the backend envelope; the payout is in {@code data}. */
-    public static class One {
-        @Nullable public BuyerPayout data;
+    /** `POST buyer/payouts`: the backend envelope; the payout is in `data`. */
+    @JsonClass(generateAdapter = true)
+    class One {
+        @JvmField var data: BuyerPayout? = null
     }
 
-    /** {@code GET buyer/payouts}: the backend envelope; {@code data} is a page. */
-    public static class Envelope {
-        @Nullable public Page data;
+    /** `GET buyer/payouts`: the backend envelope; `data` is a page. */
+    @JsonClass(generateAdapter = true)
+    class Envelope {
+        @JvmField var data: Page? = null
     }
 
-    public static class Page {
-        @Nullable public List<BuyerPayout> rows;
+    @JsonClass(generateAdapter = true)
+    class Page {
+        @JvmField var rows: List<BuyerPayout?>? = null
+    }
+
+    companion object {
+        /** Waiting for the seller, who transfers it. */
+        const val STATUS_PENDING = 0
+        /** Transferred by the seller (`transfer_reference`). */
+        const val STATUS_APPROVED = 1
+        /** Rejected (`rejection_reason`); the amount went back to the wallet. */
+        const val STATUS_REJECTED = 2
     }
 }

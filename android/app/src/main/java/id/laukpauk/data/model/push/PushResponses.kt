@@ -1,17 +1,17 @@
-package id.laukpauk.data.model.push;
+package id.laukpauk.data.model.push
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.JsonClass
 
-/** Responses of {@link id.laukpauk.data.remote.PushApi}. */
-public final class PushResponses {
-    private PushResponses() {}
-
-    public static final class NotificationTargetEnvelope {
-        @Nullable public NotificationTarget data;
+/** Responses of [id.laukpauk.data.remote.PushApi]. */
+object PushResponses {
+    @JsonClass(generateAdapter = true)
+    class NotificationTargetEnvelope {
+        @JvmField var data: NotificationTarget? = null
     }
 
-    public static final class NotificationTarget {
-        @Nullable public String id;
-        @Nullable public String fid;
+    @JsonClass(generateAdapter = true)
+    class NotificationTarget {
+        @JvmField var id: String? = null
+        @JvmField var fid: String? = null
     }
 }

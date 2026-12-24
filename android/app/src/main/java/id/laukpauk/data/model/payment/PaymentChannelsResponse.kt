@@ -1,10 +1,9 @@
-package id.laukpauk.data.model.payment;
+package id.laukpauk.data.model.payment
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.JsonClass
 
-import java.util.List;
-
-/** {@code GET buyer/payment_channels}: the backend envelope; the channels are in {@code data} (null when none). */
-public class PaymentChannelsResponse {
-    @Nullable public List<PaymentChannel> data;
+/** `GET buyer/payment_channels`: the backend envelope; the channels are in `data` (null when none). */
+@JsonClass(generateAdapter = true)
+class PaymentChannelsResponse {
+    @JvmField var data: List<PaymentChannel?>? = null
 }

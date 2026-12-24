@@ -1,46 +1,46 @@
-package id.laukpauk.data.model.account;
+package id.laukpauk.data.model.account
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
 
-import com.squareup.moshi.Json;
+/** One row of `GET buyer/wallets`: a change to the buyer's wallet (signed; the wallet is their sum). */
+@JsonClass(generateAdapter = true)
+class BuyerWallet {
+    @JvmField var id: String? = null
+    @Json(name = "wallet_transfer_type") @JvmField var walletTransferType: Int = 0
+    @JvmField var amount: Long = 0
+    @JvmField var description: String? = null
+    @Json(name = "transaction_reference_number") @JvmField var transactionReferenceNumber: String? = null
+    @Json(name = "created_at") @JvmField var createdAt: String? = null
 
-import java.util.List;
-
-/** One row of {@code GET buyer/wallets}: a change to the buyer's wallet (signed; the wallet is their sum). */
-public class BuyerWallet {
-    /** {@code wallet_transfer_type}: spent on a transaction (a negative amount). */
-    public static final int TYPE_PAYMENT = 0;
-    /** Given back when a transaction is cancelled. */
-    public static final int TYPE_CANCELLATION_REFUND = 1;
-    /** What the seller's revisions took off a completed transaction. */
-    public static final int TYPE_REVISION_REFUND = 2;
-    /** Moved to the buyer's bank account (a negative amount). */
-    public static final int TYPE_PAYOUT = 3;
-    /** A rejected payout given back. */
-    public static final int TYPE_PAYOUT_REJECTED = 4;
-
-    public String id;
-    @Json(name = "wallet_transfer_type")
-    public int walletTransferType;
-    public long amount;
-    public String description;
-    @Json(name = "transaction_reference_number")
-    @Nullable public String transactionReferenceNumber;
-    @Json(name = "created_at")
-    public String createdAt;
-
-    /** {@code GET buyer/wallets}: the backend envelope; {@code data} is a page. */
-    public static class Envelope {
-        @Nullable public Page data;
+    /** `GET buyer/wallets`: the backend envelope; `data` is a page. */
+    @JsonClass(generateAdapter = true)
+    class Envelope {
+        @JvmField var data: Page? = null
     }
 
-    public static class Page {
-        @Nullable public Links links;
-        @Nullable public List<BuyerWallet> rows;
+    @JsonClass(generateAdapter = true)
+    class Page {
+        @JvmField var links: Links? = null
+        @JvmField var rows: List<BuyerWallet?>? = null
     }
 
-    /** {@code next} is the full URL of the next page; empty on the last one. */
-    public static class Links {
-        @Nullable public String next;
+    /** `next` is the full URL of the next page; empty on the last one. */
+    @JsonClass(generateAdapter = true)
+    class Links {
+        @JvmField var next: String? = null
+    }
+
+    companion object {
+        /** `wallet_transfer_type`: spent on a transaction (a negative amount). */
+        const val TYPE_PAYMENT = 0
+        /** Given back when a transaction is cancelled. */
+        const val TYPE_CANCELLATION_REFUND = 1
+        /** What the seller's revisions took off a completed transaction. */
+        const val TYPE_REVISION_REFUND = 2
+        /** Moved to the buyer's bank account (a negative amount). */
+        const val TYPE_PAYOUT = 3
+        /** A rejected payout given back. */
+        const val TYPE_PAYOUT_REJECTED = 4
     }
 }

@@ -1,16 +1,12 @@
-package id.laukpauk.data.model.gift;
+package id.laukpauk.data.model.gift
 
-import androidx.annotation.Nullable;
-
-import java.util.List;
+import com.squareup.moshi.JsonClass
 
 /** The backend envelopes of the gift endpoints. */
-public final class GiftResponses {
-    private GiftResponses() {
-    }
-
-    /** {@code GET buyer/gifts}: the gifts valid now in {@code data} ([] while gifts are off). */
-    public static final class Gifts {
-        @Nullable public List<Gift> data;
+object GiftResponses {
+    /** `GET buyer/gifts`: the gifts valid now in `data` ([] while gifts are off). */
+    @JsonClass(generateAdapter = true)
+    class Gifts {
+        @JvmField var data: List<Gift?>? = null
     }
 }

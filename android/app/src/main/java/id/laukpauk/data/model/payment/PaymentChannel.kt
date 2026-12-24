@@ -1,12 +1,14 @@
-package id.laukpauk.data.model.payment;
+package id.laukpauk.data.model.payment
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
 
-/** A payment channel of {@code GET buyer/payment_channels} ({@code data[]}). */
-public class PaymentChannel {
-    @Nullable public String id;
+/** A payment channel of `GET buyer/payment_channels` (`data[]`). */
+@JsonClass(generateAdapter = true)
+class PaymentChannel {
+    @JvmField var id: String? = null
     /** e.g. "BCA Virtual Account". */
-    @Nullable public String name;
+    @JvmField var name: String? = null
     /** e.g. "BCA_VIRTUAL_ACCOUNT". */
-    @Nullable public String channel_code;
+    @Json(name = "channel_code") @JvmField var channelCode: String? = null
 }

@@ -1,24 +1,20 @@
-package id.laukpauk.data.model.gift;
+package id.laukpauk.data.model.gift
 
-import androidx.annotation.Nullable;
-
-import com.squareup.moshi.Json;
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
 
 /**
- * A gift the seller adds to an order ({@code GET buyer/gifts}, the cart's {@code gift}): a cart reaching its
- * {@code minimum_purchase} while it is valid gets it, and the order takes it.
+ * A gift the seller adds to an order (`GET buyer/gifts`, the cart's `gift`): a cart reaching its
+ * `minimum_purchase` while it is valid gets it, and the order takes it.
  */
-public class Gift {
-    public String id;
-    @Nullable public String name;
-    @Nullable public String description;
-    /** Full URL of the picture ({@code photo_url}); null without one. */
-    @Json(name = "photo_url")
-    @Nullable public String photo;
-    @Json(name = "minimum_purchase")
-    public long minimumPurchase;
-    @Json(name = "valid_from")
-    @Nullable public String validFrom;
-    @Json(name = "valid_until")
-    @Nullable public String validUntil;
+@JsonClass(generateAdapter = true)
+class Gift {
+    @JvmField var id: String? = null
+    @JvmField var name: String? = null
+    @JvmField var description: String? = null
+    /** Full URL of the picture (`photo_url`); null without one. */
+    @Json(name = "photo_url") @JvmField var photo: String? = null
+    @Json(name = "minimum_purchase") @JvmField var minimumPurchase: Long = 0
+    @Json(name = "valid_from") @JvmField var validFrom: String? = null
+    @Json(name = "valid_until") @JvmField var validUntil: String? = null
 }

@@ -1,13 +1,12 @@
-package id.laukpauk.data.model.setting;
+package id.laukpauk.data.model.setting
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.JsonClass
 
-/** Envelopes of the {@code buyer/setting} endpoint (the payload is in {@code data}). */
-public final class SettingResponses {
-    private SettingResponses() {}
-
-    /** {@code GET buyer/setting}. */
-    public static class Buyer {
-        @Nullable public BuyerSetting data;
+/** Envelopes of the `buyer/setting` endpoint (the payload is in `data`). */
+object SettingResponses {
+    /** `GET buyer/setting`. */
+    @JsonClass(generateAdapter = true)
+    class Buyer {
+        @JvmField var data: BuyerSetting? = null
     }
 }

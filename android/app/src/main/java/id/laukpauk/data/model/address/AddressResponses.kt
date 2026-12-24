@@ -1,30 +1,30 @@
-package id.laukpauk.data.model.address;
+package id.laukpauk.data.model.address
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.JsonClass
 
-import java.util.List;
-
-/** Envelopes of the {@code buyer/delivery_addresses} endpoints (the payload is in {@code data}). */
-public final class AddressResponses {
-    private AddressResponses() {}
-
-    /** {@code GET buyer/delivery_addresses}: a page of addresses. */
-    public static class AddressList {
-        @Nullable public Page data;
+/** Envelopes of the `buyer/delivery_addresses` endpoints (the payload is in `data`). */
+object AddressResponses {
+    /** `GET buyer/delivery_addresses`: a page of addresses. */
+    @JsonClass(generateAdapter = true)
+    class AddressList {
+        @JvmField var data: Page? = null
     }
 
-    public static class Page {
-        @Nullable public Links links;
-        @Nullable public List<BuyerAddress> rows;
+    @JsonClass(generateAdapter = true)
+    class Page {
+        @JvmField var links: Links? = null
+        @JvmField var rows: List<BuyerAddress?>? = null
     }
 
-    public static class Links {
+    @JsonClass(generateAdapter = true)
+    class Links {
         /** Full URL of the next page; empty on the last page. */
-        @Nullable public String next;
+        @JvmField var next: String? = null
     }
 
-    /** {@code POST buyer/delivery_addresses} and {@code PUT buyer/delivery_addresses/:id}: the saved address. */
-    public static class Saved {
-        @Nullable public BuyerAddress data;
+    /** `POST buyer/delivery_addresses` and `PUT buyer/delivery_addresses/:id`: the saved address. */
+    @JsonClass(generateAdapter = true)
+    class Saved {
+        @JvmField var data: BuyerAddress? = null
     }
 }

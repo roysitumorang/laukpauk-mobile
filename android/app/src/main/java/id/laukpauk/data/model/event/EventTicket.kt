@@ -1,14 +1,15 @@
-package id.laukpauk.data.model.event;
+package id.laukpauk.data.model.event
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.JsonClass
 
-/** {@code POST buyer/events/ticket}: a ticket that opens one {@code GET buyer/events} within a minute. */
-public final class EventTicket {
-
-    @Nullable public String ticket;
+/** `POST buyer/events/ticket`: a ticket that opens one `GET buyer/events` within a minute. */
+@JsonClass(generateAdapter = true)
+class EventTicket {
+    @JvmField var ticket: String? = null
 
     /** The response envelope. */
-    public static final class Envelope {
-        @Nullable public EventTicket data;
+    @JsonClass(generateAdapter = true)
+    class Envelope {
+        @JvmField var data: EventTicket? = null
     }
 }

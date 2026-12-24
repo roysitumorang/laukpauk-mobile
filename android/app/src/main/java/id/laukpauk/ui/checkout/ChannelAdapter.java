@@ -30,7 +30,7 @@ final class ChannelAdapter extends ListAdapter<PaymentChannel, ChannelAdapter.Ho
         super(new DiffUtil.ItemCallback<PaymentChannel>() {
             @Override
             public boolean areItemsTheSame(@NonNull PaymentChannel a, @NonNull PaymentChannel b) {
-                return a.channel_code != null && a.channel_code.equals(b.channel_code);
+                return a.channelCode != null && a.channelCode.equals(b.channelCode);
             }
 
             @Override
@@ -56,7 +56,7 @@ final class ChannelAdapter extends ListAdapter<PaymentChannel, ChannelAdapter.Ho
     public void onBindViewHolder(@NonNull Holder h, int position) {
         PaymentChannel ch = getItem(position);
         ItemCheckoutChannelBinding b = h.b;
-        String code = ch.channel_code == null ? "" : ch.channel_code;
+        String code = ch.channelCode == null ? "" : ch.channelCode;
         b.name.setText(ch.name);
         b.radio.setChecked(code.toLowerCase(Locale.ROOT).equals(selectedCode));
         b.row.setOnClickListener(v -> listener.onChannel(ch));

@@ -79,7 +79,7 @@ final class PaymentSheet {
             return;
         }
         selected = ch;
-        adapter.setSelected(ch.channel_code == null ? "" : ch.channel_code.toLowerCase(Locale.ROOT));
+        adapter.setSelected(ch.channelCode == null ? "" : ch.channelCode.toLowerCase(Locale.ROOT));
         b.btnOrder.setVisibility(View.VISIBLE);
     }
 }

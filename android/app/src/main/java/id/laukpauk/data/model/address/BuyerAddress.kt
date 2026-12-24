@@ -1,32 +1,24 @@
-package id.laukpauk.data.model.address;
+package id.laukpauk.data.model.address
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
 
-import com.squareup.moshi.Json;
-
-/** One of the buyer's delivery addresses ({@code buyer/delivery_addresses}). */
-public class BuyerAddress {
-    @Nullable public String id;
+/** One of the buyer's delivery addresses (`buyer/delivery_addresses`). */
+@JsonClass(generateAdapter = true)
+class BuyerAddress {
+    @JvmField var id: String? = null
     /** Decimal degrees of the delivery point. */
-    @Json(name = "destination_longitude")
-    @Nullable public String destinationLongitude;
-    @Json(name = "destination_latitude")
-    @Nullable public String destinationLatitude;
+    @Json(name = "destination_longitude") @JvmField var destinationLongitude: String? = null
+    @Json(name = "destination_latitude") @JvmField var destinationLatitude: String? = null
     /** Road distance from the store, rounded up to whole kilometres (set by the backend). */
-    @Json(name = "distance_km")
-    public long distanceKm;
-    @Json(name = "street_address")
-    @Nullable public String streetAddress;
+    @Json(name = "distance_km") @JvmField var distanceKm: Long = 0
+    @Json(name = "street_address") @JvmField var streetAddress: String? = null
     /** A note for the courier, e.g. "Pagar hijau". */
-    @Json(name = "street_address_note")
-    @Nullable public String streetAddressNote;
+    @Json(name = "street_address_note") @JvmField var streetAddressNote: String? = null
     /** e.g. "Rumah", "Kantor". */
-    @Nullable public String label;
+    @JvmField var label: String? = null
     /** The buyer's main address (listed first). */
-    public boolean main;
+    @JvmField var main: Boolean = false
 
-    public boolean hasLocation() {
-        return destinationLatitude != null && !destinationLatitude.trim().isEmpty()
-                && destinationLongitude != null && !destinationLongitude.trim().isEmpty();
-    }
+    fun hasLocation(): Boolean = !destinationLatitude.isNullOrBlank() && !destinationLongitude.isNullOrBlank()
 }
