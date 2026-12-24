@@ -6,7 +6,7 @@ file at the first start).
 
 ## Build
 
-Requirements: JDK 17, Android SDK platform 36 and build-tools 36.0.0.
+Requirements: JDK 17, Android SDK platform 37 and build-tools 36.0.0.
 
 ```bash
 cp laukpauk.properties.example laukpauk.properties   # fill in the backend URL and keys (git-ignored)
@@ -43,7 +43,7 @@ Prefer Play App Signing with a fresh upload key: the old `laukpauk.keystore` was
 | 16 KB memory pages | AGP 9.5 packages native libraries uncompressed and 16 KB-aligned; CI runs `zipalign -c -P 16` on the APK |
 | Play target-API deadline (Aug 31, 2026: new apps and updates must target API 36) | `targetSdk 37`, `compileSdk 37` |
 
-Toolchain: Android Gradle Plugin 9.5.1, Gradle 9.9.0, JDK 17, minSdk 24.
+Toolchain: Android Gradle Plugin 9.5.3, Gradle 9.9.4, Kotlin 2.4.21, KSP 2.3.16, JDK 17, minSdk 24.
 
 ## Architecture
 
@@ -67,7 +67,7 @@ Data layer                                              data/repository/XxxRepos
 | `ui/delivery`, `ui/product/ProductActions` | cross-feature flows: choosing the delivery address + schedule, the "Beli" unit sheet + add to cart |
 | `data/repository` | one repository per domain (`CartRepository`, `DeliveryRepository`, `ProductRepository`, …). UI-free; network through Retrofit `enqueue`, results as `Resource<T>` (`LOADING` / `SUCCESS` / `ERROR`) |
 | `data/remote` | Retrofit interfaces, `ApiClient` (OkHttp + Moshi; JSON bodies, and the `X-Version-Code`, `X-Request-Id` and `Authorization: Bearer` headers on every backend request), `LenientJsonAdapterFactory` (the backend sends `"1"`/`1`/`true`, `""`/`false` for missing objects) |
-| `data/model/<feature>` | typed JSON DTOs: public fields named like the JSON keys, `@Json(name = …)` where they differ. Genuinely dynamic payloads are untyped trees (`Map<String, Object>` / `List<Object>`, read with `util/Json`; whole numbers are `Long`, see `util/JsonTreeAdapter`) |
+| `data/model/<feature>` | typed JSON DTOs: public fields named like the JSON keys, `@Json(name = …)` where they differ. Genuinely dynamic payloads are untyped trees (`Map<String, Object>` / `List<Object>`, read with `util/Json`; whole numbers are `Long`, see `util/JsonTreeAdapter`). The app is moving from Java to Kotlin: a Kotlin DTO needs `@JsonClass(generateAdapter = true)` and nullable strings, objects and lists; `KotlinDtoTest` shows the pattern |
 | `data/local` | `Prefs` (the stored values; moves the first version's values over once, so its users stay signed in) and `SessionStore` |
 | `di` | `AppContainer` (generated) and `ViewModelFactory` |
 | `util` | stateless helpers and constants (`Json`, `Currency`, `ServerPath`, …) |

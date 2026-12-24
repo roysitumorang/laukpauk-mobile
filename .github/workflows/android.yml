@@ -43,10 +43,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - name: Install Android SDK platform 36
+      - name: Install Android SDK platform 37
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
 
       # Real configuration comes from the repository secret LAUKPAUK_PROPERTIES (the full text of
       # laukpauk.properties, see android/laukpauk.properties.example). Without it, app/build.gradle falls back
