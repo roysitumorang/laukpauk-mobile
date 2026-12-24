@@ -21,7 +21,7 @@ public class BuyerPaymentChannelsTest {
         PaymentChannel ch = PaymentRepository.channels(body).get(0);
         assertEquals("c1", ch.id);
         assertEquals("BCA Virtual Account", ch.name);
-        assertEquals("BCA_VIRTUAL_ACCOUNT", ch.channel_code);
+        assertEquals("BCA_VIRTUAL_ACCOUNT", ch.channelCode);
     }
 
     @Test

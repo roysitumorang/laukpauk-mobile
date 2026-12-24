@@ -16,6 +16,8 @@ import org.junit.Test;
 import java.io.File;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +25,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import id.laukpauk.data.model.notification.BuyerNotification;
+import id.laukpauk.data.model.setting.BuyerSetting;
 
 /** The app's Moshi setup ({@link ApiClient#createMoshi()}) against the backend's loosely typed JSON. */
 public class MoshiJsonTest {
@@ -112,7 +115,11 @@ public class MoshiJsonTest {
         assertTrue(k.data.isRead());
     }
 
-    /** Every class in data/model must be readable by Moshi (no platform types, no inner classes). */
+    /** Classes of data/model the app builds itself and never reads from JSON or writes to it. */
+    private static final Set<Class<?>> NOT_JSON = new HashSet<>(Arrays.asList(
+            BuyerSetting.Contact.class));
+
+    /** Every other class in data/model must be readable by Moshi: a Kotlin one needs @JsonClass. */
     @Test
     public void everyDtoHasAnAdapter() throws Exception {
         Set<String> names = modelClassNames();
@@ -124,7 +131,7 @@ public class MoshiJsonTest {
             Class<?> c = Class.forName(name);
             if (c.isInterface() || Modifier.isAbstract(c.getModifiers()) || c.isAnonymousClass()
                     || c.getEnclosingClass() != null && !Modifier.isStatic(c.getModifiers())
-                    || Modifier.isPrivate(c.getModifiers())) {
+                    || Modifier.isPrivate(c.getModifiers()) || isKotlinObject(c) || NOT_JSON.contains(c)) {
                 continue;
             }
             try {
@@ -138,6 +145,16 @@ public class MoshiJsonTest {
             fail(String.join("\n", failures));
         }
         assertTrue(checked > 50);
+    }
+
+    /** A Kotlin {@code object}, such as the holders of the response envelopes. */
+    private static boolean isKotlinObject(Class<?> c) {
+        for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+            if (f.getName().equals("INSTANCE") && f.getType() == c) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Test
