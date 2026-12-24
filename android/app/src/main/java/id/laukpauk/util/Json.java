@@ -4,8 +4,6 @@ import androidx.annotation.Nullable;
 
 import com.squareup.moshi.JsonAdapter;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,11 +42,6 @@ public final class Json {
         return obj(parse(text));
     }
 
-    /** Parses text as an array; returns an empty (mutable) array when it is not one. */
-    public static List<Object> parseArray(@Nullable String text) {
-        return arr(parse(text));
-    }
-
     /** A new, ordered, mutable JSON object. */
     public static Map<String, Object> newObject() {
         return new LinkedHashMap<>();
@@ -76,27 +69,12 @@ public final class Json {
         return e instanceof Map;
     }
 
-    public static boolean isArray(@Nullable Object e) {
-        return e instanceof List;
-    }
-
-    /** True for the literal JSON {@code false} (the API answers {@code false} for "nothing found"). */
-    public static boolean isFalse(@Nullable Object e) {
-        return Boolean.FALSE.equals(e);
-    }
-
     // ------------------------------------------------------------------ element coercion
 
     /** The element as an object, or a new EMPTY object (never null). */
     @SuppressWarnings("unchecked")
     public static Map<String, Object> obj(@Nullable Object e) {
         return e instanceof Map ? (Map<String, Object>) e : newObject();
-    }
-
-    /** The element as an array, or a new EMPTY array (never null). */
-    @SuppressWarnings("unchecked")
-    public static List<Object> arr(@Nullable Object e) {
-        return e instanceof List ? (List<Object>) e : new ArrayList<>();
     }
 
     public static String asStr(@Nullable Object e) {
@@ -119,58 +97,6 @@ public final class Json {
             return String.valueOf(e);
         }
         return toJson(e);
-    }
-
-    public static int asInt(@Nullable Object e, int def) {
-        if (e instanceof Number) {
-            return (int) ((Number) e).doubleValue();
-        }
-        if (e instanceof Boolean) {
-            return (Boolean) e ? 1 : 0;
-        }
-        if (e instanceof String) {
-            return parseInt((String) e, def);
-        }
-        return def;
-    }
-
-    public static long asLong(@Nullable Object e, long def) {
-        if (e instanceof Number) {
-            return (long) ((Number) e).doubleValue();
-        }
-        if (e instanceof Boolean) {
-            return (Boolean) e ? 1L : 0L;
-        }
-        if (e instanceof String) {
-            String t = ((String) e).trim();
-            try {
-                return Long.parseLong(t);
-            } catch (NumberFormatException ex) {
-                try {
-                    return (long) Double.parseDouble(t);
-                } catch (NumberFormatException ex2) {
-                    return def;
-                }
-            }
-        }
-        return def;
-    }
-
-    public static double asDbl(@Nullable Object e, double def) {
-        if (e instanceof Number) {
-            return ((Number) e).doubleValue();
-        }
-        if (e instanceof Boolean) {
-            return (Boolean) e ? 1.0 : 0.0;
-        }
-        if (e instanceof String) {
-            try {
-                return Double.parseDouble(((String) e).trim());
-            } catch (NumberFormatException ex) {
-                return def;
-            }
-        }
-        return def;
     }
 
     /** Truthy values: true, 1, "1", "true", "yes". Falsy: false, 0, "0", "false", "", "no". */
@@ -201,11 +127,6 @@ public final class Json {
         return o == null ? null : o.get(key);
     }
 
-    /** True when the member exists and is not JSON null. */
-    public static boolean has(@Nullable Map<String, ?> o, String key) {
-        return o != null && o.get(key) != null;
-    }
-
     /** Empty string when missing/null. */
     public static String str(@Nullable Map<String, ?> o, String key) {
         return asStr(get(o, key), "");
@@ -218,31 +139,12 @@ public final class Json {
     /** null when missing/null. */
     @Nullable
     public static String strOrNull(@Nullable Map<String, ?> o, String key) {
-        return has(o, key) ? asStr(get(o, key), "") : null;
-    }
-
-    public static int intVal(@Nullable Map<String, ?> o, String key) {
-        return asInt(get(o, key), 0);
-    }
-
-    public static int intVal(@Nullable Map<String, ?> o, String key, int def) {
-        return asInt(get(o, key), def);
-    }
-
-    public static long longVal(@Nullable Map<String, ?> o, String key) {
-        return asLong(get(o, key), 0L);
-    }
-
-    public static double dbl(@Nullable Map<String, ?> o, String key) {
-        return asDbl(get(o, key), 0.0);
+        Object e = get(o, key);
+        return e == null ? null : asStr(e, "");
     }
 
     public static boolean bool(@Nullable Map<String, ?> o, String key) {
         return asBool(get(o, key), false);
-    }
-
-    public static boolean bool(@Nullable Map<String, ?> o, String key, boolean def) {
-        return asBool(get(o, key), def);
     }
 
     /** Nested object, or a new EMPTY object when missing. */
@@ -255,47 +157,5 @@ public final class Json {
     public static Map<String, Object> objectOrNull(@Nullable Map<String, ?> o, String key) {
         Object e = get(o, key);
         return e instanceof Map ? obj(e) : null;
-    }
-
-    /** Nested array, or a new EMPTY array when missing. */
-    public static List<Object> array(@Nullable Map<String, ?> o, String key) {
-        return arr(get(o, key));
-    }
-
-    // ------------------------------------------------------------------ array helpers
-
-    /** The i-th element as an object (EMPTY object when out of range / not an object). */
-    public static Map<String, Object> objAt(@Nullable List<?> a, int i) {
-        return a != null && i >= 0 && i < a.size() ? obj(a.get(i)) : newObject();
-    }
-
-    public static String strAt(@Nullable List<?> a, int i) {
-        return a != null && i >= 0 && i < a.size() ? asStr(a.get(i), "") : "";
-    }
-
-    /** An unmodifiable empty list when null. */
-    public static <T> List<T> nonNull(@Nullable List<T> list) {
-        return list == null ? Collections.<T>emptyList() : list;
-    }
-
-    // ------------------------------------------------------------------ misc
-
-    public static int parseInt(@Nullable String s, int def) {
-        if (s == null) {
-            return def;
-        }
-        String t = s.trim();
-        if (t.isEmpty()) {
-            return def;
-        }
-        try {
-            return Integer.parseInt(t);
-        } catch (NumberFormatException e) {
-            try {
-                return (int) Double.parseDouble(t);
-            } catch (NumberFormatException e2) {
-                return def;
-            }
-        }
     }
 }
