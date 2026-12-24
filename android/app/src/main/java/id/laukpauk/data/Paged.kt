@@ -1,21 +1,13 @@
-package id.laukpauk.data;
-
-import androidx.annotation.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
+package id.laukpauk.data
 
 /** One page of an infinite scroll list: its items and the URL of the next page (null = last page). */
-public final class Paged<T> {
-    public final List<T> items;
-    @Nullable public final String next;
+class Paged<T>(@JvmField val items: List<T>, next: String?) {
 
-    public Paged(List<T> items, @Nullable String next) {
-        this.items = items;
-        this.next = next == null || next.trim().isEmpty() ? null : next;
-    }
+    @JvmField
+    val next: String? = next?.takeUnless { it.isBlank() }
 
-    public static <T> Paged<T> empty() {
-        return new Paged<>(new ArrayList<T>(), null);
+    companion object {
+        @JvmStatic
+        fun <T> empty(): Paged<T> = Paged(ArrayList(), null)
     }
 }

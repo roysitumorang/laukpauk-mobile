@@ -1,14 +1,17 @@
-package id.laukpauk.data.model.search;
+package id.laukpauk.data.model.search
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.JsonClass
 
-/** One search result: a product of {@code GET buyer/products?q=}. */
-public class SearchSuggestion {
-    public String id;
+/** One search result: a product of `GET buyer/products?q=`. */
+@JsonClass(generateAdapter = true)
+class SearchSuggestion {
+    @JvmField var id: String? = null
+
     /** A pack (several products); otherwise a single product. */
-    public boolean isPackage;
-    /** The product type's name ({@code product_type_name}), shown instead of "Produk"/"Paket" when set. */
-    @Nullable public String typeName;
-    public String productPhoto;
-    public String productName;
+    @JvmField var isPackage: Boolean = false
+
+    /** The product type's name (`product_type_name`), shown instead of "Produk"/"Paket" when set. */
+    @JvmField var typeName: String? = null
+    @JvmField var productPhoto: String? = null
+    @JvmField var productName: String? = null
 }
