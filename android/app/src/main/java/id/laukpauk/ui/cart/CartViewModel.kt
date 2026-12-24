@@ -1,80 +1,142 @@
-package id.laukpauk.ui.cart;
+package id.laukpauk.ui.cart
 
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MediatorLiveData;
-import androidx.lifecycle.ViewModel;
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import id.laukpauk.R
+import id.laukpauk.data.Resource
+import id.laukpauk.data.model.cart.BuyerCart
+import id.laukpauk.data.model.cart.BuyerCartItem
+import id.laukpauk.data.model.gift.Gift
+import id.laukpauk.data.model.product.BuyerProduct
+import id.laukpauk.data.repository.CartRepository
+import id.laukpauk.data.repository.CheckoutRepository
+import id.laukpauk.data.repository.ProductRepository
+import id.laukpauk.ui.common.Reloader
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-import java.util.List;
+/** A cart line and whether checkout orders it. */
+data class CartLine(val item: BuyerCartItem, val isOrdered: Boolean)
 
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.cart.BuyerCart;
-import id.laukpauk.data.repository.BaseRepository;
-import id.laukpauk.data.repository.CartRepository;
+data class CartUiState(
+    /** Null until the cart was loaded. */
+    val lines: List<CartLine>? = null,
+    /** The gift the cart reached (it goes with the order). */
+    val gift: Gift? = null,
+    /** Products often bought with the cart's. */
+    val together: List<BuyerProduct> = emptyList(),
+    val isRefreshing: Boolean = false,
+) {
+    private val ordered get() = lines.orEmpty().filter { it.isOrdered }
 
-/** State of the Keranjang screen: the buyer's cart ({@code GET buyer/cart}). */
-public class CartViewModel extends ViewModel {
+    /** What the ordered lines cost; checkout needs it above 0. */
+    val total: Long get() = ordered.sumOf { it.item.lineTotal() }
+    val quantity: Long get() = ordered.sumOf { it.item.quantity }
 
-    /** A LiveData that can be re-pointed at a freshly loaded source (refresh). */
-    private static final class Slot<T> {
-        final MediatorLiveData<Resource<T>> live = new MediatorLiveData<>();
-        private LiveData<Resource<T>> source;
+    /** Out-of-stock lines can't be ordered. */
+    val canOrder: Boolean get() = lines.orEmpty().any { it.item.productReadyStock }
+    val isAllOrdered: Boolean get() = canOrder && lines.orEmpty().all { it.isOrdered || !it.item.productReadyStock }
+}
 
-        void set(LiveData<Resource<T>> next) {
-            if (source != null) {
-                live.removeSource(source);
-            }
-            source = next;
-            live.addSource(next, live::setValue);
+/** Shown once; [detail] is the text's %1$s. */
+data class CartMessage(@StringRes val text: Int, val detail: String = "")
+
+/** State of Keranjang: the buyer's cart (`GET buyer/cart`); every change is saved at once (`POST buyer/cart`). */
+class CartViewModel(
+    private val repository: CartRepository,
+    private val checkout: CheckoutRepository,
+    private val products: ProductRepository,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(CartUiState())
+    val state: StateFlow<CartUiState> = _state.asStateFlow()
+
+    private val cart = Reloader(viewModelScope, repository::buyerCart)
+
+    private val _messages = Channel<CartMessage>(Channel.BUFFERED)
+    val messages: Flow<CartMessage> = _messages.receiveAsFlow()
+
+    /** Set while the buyer went to Login or the phone confirmation from the Checkout button. */
+    var continuesCheckout = false
+
+    init {
+        viewModelScope.launch { cart.results.collect(::take) }
+    }
+
+    /** Each time the screen is shown. */
+    fun load() = cart.load()
+
+    fun refresh() {
+        _state.update { it.copy(isRefreshing = true) }
+        cart.load()
+    }
+
+    private fun take(answer: Resource<BuyerCart>) {
+        _state.update { it.copy(isRefreshing = false) }
+        if (answer.isSuccess) {
+            show(answer.data)
+        } else {
+            _state.update { it.copy(lines = it.lines.orEmpty()) }
+            _messages.trySend(CartMessage(R.string.cart_load_failed))
         }
+    }
 
-        void post(Resource<T> value) {
-            if (source != null) {
-                live.removeSource(source);
-                source = null;
+    private fun show(cart: BuyerCart?) {
+        val items = cart?.items.orEmpty().filterNotNull().filter { it.quantity > 0 }
+        _state.update { it.copy(lines = lines(items), gift = cart?.gift?.takeIf { items.isNotEmpty() }) }
+        loadTogether(items.mapNotNull { it.productId }.distinct())
+    }
+
+    private fun lines(items: List<BuyerCartItem>) = items.map { CartLine(it, checkout.isOrdered(it)) }
+
+    private fun loadTogether(productIds: List<String>) {
+        if (productIds.isEmpty()) {
+            _state.update { it.copy(together = emptyList()) }
+            return
+        }
+        products.getBoughtTogether(productIds) { result ->
+            _state.update { state ->
+                val isCurrent = state.lines.orEmpty().mapNotNull { it.item.productId }.distinct() == productIds
+                if (isCurrent) state.copy(together = result.data.orEmpty()) else state
             }
-            live.setValue(value);
         }
     }
 
-    private final CartRepository repository;
-    private final Slot<BuyerCart> cart = new Slot<>();
+    // ------------------------------------------------------------------ what is ordered
 
-    /** Set while the buyer went to Login from the Checkout button. */
-    public boolean checkoutAfterLogin;
+    fun order(item: BuyerCartItem, isOrdered: Boolean) = order(listOf(item), isOrdered)
 
-    public CartViewModel(CartRepository repository) {
-        this.repository = repository;
+    fun orderAll(isOrdered: Boolean) = order(state.value.lines.orEmpty().map { it.item }, isOrdered)
+
+    private fun order(items: List<BuyerCartItem>, isOrdered: Boolean) {
+        items.forEach { checkout.setOrdered(it.productVariantId, isOrdered) }
+        _state.update { state -> state.copy(lines = state.lines?.let { lines -> lines(lines.map { it.item }) }) }
     }
 
-    public LiveData<Resource<BuyerCart>> getCart() {
-        return cart.live;
-    }
+    // ------------------------------------------------------------------ changes
 
-    /** Loads everything (first open, pull-to-refresh, back from Login). */
-    public void load() {
-        cart.set(repository.buyerCart());
-    }
+    /** 0 removes the line. */
+    fun setQuantity(item: BuyerCartItem, quantity: Long) =
+        repository.setVariantQuantity(item.productVariantId, quantity, ::takeSaved)
 
-    /** Sets an item's quantity (0 removes it); the saved cart replaces the shown one. */
-    public void setQuantity(String variantId, long quantity, BaseRepository.ResultCallback<BuyerCart> callback) {
-        repository.setVariantQuantity(variantId, quantity, saved(callback));
-    }
+    /** "" removes the note. */
+    fun setNote(item: BuyerCartItem, note: String) = repository.setVariantNote(item.productVariantId, note, ::takeSaved)
 
-    /** Sets an item's note; an empty note removes it. */
-    public void setNote(String variantId, String note, BaseRepository.ResultCallback<BuyerCart> callback) {
-        repository.setVariantNote(variantId, note, saved(callback));
-    }
+    fun clear() = repository.clearBuyerCart(::takeSaved)
 
-    public void clearCart(BaseRepository.ResultCallback<BuyerCart> callback) {
-        repository.clearBuyerCart(saved(callback));
-    }
-
-    private BaseRepository.ResultCallback<BuyerCart> saved(BaseRepository.ResultCallback<BuyerCart> callback) {
-        return result -> {
-            if (result.isSuccess()) {
-                cart.post(Resource.success(result.data == null ? new BuyerCart() : result.data));
-            }
-            callback.onResult(result);
-        };
+    /** The saved cart replaces the shown one; a failure shows the backend's reason. */
+    private fun takeSaved(answer: Resource<BuyerCart>) {
+        if (answer.isSuccess) {
+            show(answer.data)
+        } else {
+            _messages.trySend(CartMessage(R.string.cart_edit_failed, answer.message.orEmpty().trim()))
+        }
     }
 }
