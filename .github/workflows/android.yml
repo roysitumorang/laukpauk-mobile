@@ -1,4 +1,4 @@
-name: Android (Java) build
+name: Android build
 
 on:
   push:
@@ -30,9 +30,10 @@ jobs:
       # re-run the generator (or edited the file by hand).
       - name: Check generated AppContainer is up to date
         run: |
+          (cd tools && python3 -m unittest)
           python3 tools/gen_container.py
-          if ! git diff --exit-code -- app/src/main/java/id/laukpauk/di/AppContainer.java; then
-            echo "::error file=android/app/src/main/java/id/laukpauk/di/AppContainer.java::Out of date: run python3 android/tools/gen_container.py and commit the result"
+          if ! git diff --exit-code -- app/src/main/java/id/laukpauk/di/AppContainer.kt; then
+            echo "::error file=android/app/src/main/java/id/laukpauk/di/AppContainer.kt::Out of date: run python3 android/tools/gen_container.py and commit the result"
             exit 1
           fi
 
@@ -43,10 +44,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - name: Install Android SDK platform 36
+      - name: Install Android SDK platform 37
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
 
       # Real configuration comes from the repository secret LAUKPAUK_PROPERTIES (the full text of
       # laukpauk.properties, see android/laukpauk.properties.example). Without it, app/build.gradle falls back

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="product_buy">Beli</string>
-    <string name="product_yuhu_title">Yuhuuu…</string>
-    <string name="product_yuhu_text">Akan kami hubungi jika ada selisih timbangan ya…</string>
     <string name="product_unit_options">Pilihan Satuan</string>
     <string name="product_choose_unit_hint">Silahkan pilih satuan dan quantity yang anda mau : </string>
     <string name="product_category_unknown">Kategori Produk Tidak Diketahui</string>

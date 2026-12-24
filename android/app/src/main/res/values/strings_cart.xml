@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="cart_title">Keranjang</string>
-    <string name="cart_subtotal">SUBTOTAL</string>
     <string name="cart_checkout">Checkout</string>
     <string name="cart_clear">Bersihkan Keranjang</string>
     <string name="cart_shop">Belanja Yuk</string>
@@ -9,7 +8,6 @@
     <string name="cart_add_note">Tambah Catatan</string>
     <string name="cart_note_title">Catatan Tambahan : </string>
     <string name="cart_unit_price">@%1$s %2$s</string>
-    <string name="cart_pack_unit">Paket</string>
     <string name="cart_delete_title">Konfirmasi Hapus Keranjang!</string>
     <string name="cart_delete_message">Apakah anda yakin akan menghapus produk %1$s dari keranjang ?</string>
     <string name="cart_no">Tidak</string>
@@ -17,14 +15,7 @@
     <string name="cart_clear_title">Konfirmasi Keranjang</string>
     <string name="cart_clear_message">Benarkah anda akan menghapus seluruh item belanjaan anda di keranjang?</string>
     <string name="cart_clear_yes">Ya, lanjutkan !</string>
-    <string name="cart_empty_checkout">Anda belum membeli item apapun, silahkan belanja untuk bisa checkout.</string>
-    <string name="cart_edit_failed_qty">Gagal mengubah item keranjang ! Silahkan coba lagi.</string>
-    <string name="cart_edit_failed_add_note">Gagal mengubah item keranjang! Coba lagi!</string>
-    <string name="cart_edit_failed_edit_note">Gagal mengubah item keranjang! SIlahkan coba lagi!</string>
-    <string name="cart_retry">Coba Lagi</string>
-    <string name="cart_ok">OK</string>
     <string name="cart_edit_title">Edit Keranjang Item</string>
-    <string name="cart_edit_hint">Silahkan sesuaikan dengan kebutuhan belanja anda</string>
     <string name="cart_quantity">Quantity</string>
     <string name="cart_note_input">Catatan Tambahan</string>
     <string name="cart_save">Simpan Perubahan</string>

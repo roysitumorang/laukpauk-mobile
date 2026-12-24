@@ -1,4 +1,4 @@
-# Laukpauk — native Android (Java)
+# Laukpauk — native Android (Kotlin)
 
 The Laukpauk buyer app. Package name `id.laukpauk`, so it ships as an update to the existing Play listing; users of
 the app's first version stay signed in (`data/local/Prefs` moves that version's stored values into the app's own
@@ -6,7 +6,7 @@ file at the first start).
 
 ## Build
 
-Requirements: JDK 17, Android SDK platform 36 and build-tools 36.0.0.
+Requirements: JDK 17, Android SDK platform 37 and build-tools 36.0.0.
 
 ```bash
 cp laukpauk.properties.example laukpauk.properties   # fill in the backend URL and keys (git-ignored)
@@ -34,25 +34,27 @@ Prefer Play App Signing with a fresh upload key: the old `laukpauk.keystore` was
 
 | Android 15/16 change | How the app handles it |
 | --- | --- |
-| Edge-to-edge enforced; opt-out ignored for targetSdk 36+ | `MainActivity` (the only Activity) applies status-bar, navigation-bar, cutout and keyboard insets once and paints a status-bar scrim (`setStatusBarColor`, green under headers via `ui/common/StatusBar`) |
-| Predictive back on by default; `onBackPressed()` and `KEYCODE_BACK` no longer delivered | `enableOnBackInvokedCallback="true"`; back is handled by the Navigation component, and screens that intercept back register an `OnBackPressedCallback` with their view lifecycle |
-| Orientation/resizability ignored on screens ≥ 600 dp | XML layouts use match_parent/weights, never fixed screen widths; Fragments + ViewModels keep state across configuration changes |
-| `scheduleAtFixedRate` / JobScheduler quota changes | No Timer, IntentService or JobService: the delivery-schedule expiry check is a main-thread Handler loop that runs only while `MainActivity` is resumed (`ui/startup/AppStartup`) |
+| Edge-to-edge enforced; opt-out ignored for targetSdk 36+ | `MainActivity` (the only Activity) keeps every screen inside the system bars, the cutout and above the keyboard (`safeDrawingPadding`) |
+| Predictive back on by default; `onBackPressed()` and `KEYCODE_BACK` no longer delivered | `enableOnBackInvokedCallback="true"`; back is handled by the Navigation component, and by Compose for dialogs and sheets |
+| Orientation/resizability ignored on screens ≥ 600 dp | Screens fill the width they get, never a fixed one; ViewModels and `rememberSaveable` keep state across configuration changes |
+| `scheduleAtFixedRate` / JobScheduler quota changes | No Timer, IntentService or JobService: the delivery-schedule expiry check runs only while `MainActivity` is resumed (`ui/startup/AppViewModel`) |
 | Photo access / partial media access | `ActivityResultContracts.PickVisualMedia` and `TakePicture` through `FileProvider` (`ui/common/ImagePicker`); no storage or media permissions |
 | `POST_NOTIFICATIONS` (13+) | Requested once at runtime on API 33+ |
 | 16 KB memory pages | AGP 9.5 packages native libraries uncompressed and 16 KB-aligned; CI runs `zipalign -c -P 16` on the APK |
 | Play target-API deadline (Aug 31, 2026: new apps and updates must target API 36) | `targetSdk 37`, `compileSdk 37` |
 
-Toolchain: Android Gradle Plugin 9.5.1, Gradle 9.9.0, JDK 17, minSdk 24.
+Toolchain: Android Gradle Plugin 9.5.3, Gradle 9.9.4, Kotlin 2.4.21, Jetpack Compose BOM 2026.09.00, KSP 2.3.16, JDK 17, minSdk 24.
 
 ## Architecture
 
-A standard single-Activity Android app in Java, following Google's "Guide to app architecture":
+A standard single-Activity Android app, in Kotlin and Jetpack Compose, following Google's "Guide to app architecture":
 
 ```
-UI layer       ui/<feature>/XxxFragment  ── observes ──▶  XxxViewModel (LiveData<Resource<T>>)
-                     │ ViewBinding (res/layout/*.xml)            │
-                     │ NavController (res/navigation/nav_graph)  ▼
+UI layer       ui/<feature>/XxxScreen   draws a state, has previews
+                     ▲ state, events
+               ui/<feature>/XxxRoute    ── collects ──▶  XxxViewModel (StateFlow, one-time events)
+                     │ ScreenHost (ui/nav): opens screens, messages    │
+                     ▼                                                 ▼
 Data layer                                              data/repository/XxxRepository
                                                           │ Retrofit API (data/remote/XxxApi)
                                                           │ DTOs (data/model/<feature>)
@@ -61,29 +63,34 @@ Data layer                                              data/repository/XxxRepos
 
 | Package | Contents |
 | --- | --- |
-| `MainActivity` | the only Activity: NavHostFragment, bottom navigation, insets, deep links (`ui/startup/MainRouter`) |
-| `ui/<feature>` | Fragments, their ViewModels, RecyclerView `ListAdapter`s and small custom views — one package per feature (auth, home, search, product, cart, checkout, orders, account, …) |
-| `ui/common` | shared UI: `HeaderView` (buyer header with cart/notification badges), `AppBars`, `Messages`, `SearchBox`, `ImagePicker`, `PhoneNumberHint` (offers the SIM phone number on the login, register and forgot-password screens via the Phone Number Hint API), `AuthGate` (sign-in gating), `NavResults` (results to the previous screen), `Images` (Glide) |
+| `MainActivity` | the only Activity: `AppNavHost`, bottom navigation, insets, the app's dialogs, deep links (`ui/startup/MainRouter`) |
+| `ui/nav` | `Screen` (every screen with its arguments), `AppNavHost` (what each shows), `ScreenHost` (what a screen uses of the app around it), `RequireSignIn` / `OnSignedIn`, `BottomBar` |
+| `ui/<feature>` | screens and their ViewModels — one package per feature (auth, home, search, product, cart, checkout, orders, account, …) |
+| `ui/common` | shared UI: `BuyerHeader` (delivery address, search, cart and notification badges), `TopBar`, `SearchField`, buttons, fields, lists, `Messages`, `ImagePicker`, `PhoneNumberHint` (offers the SIM phone number on the login, register and forgot-password screens via the Phone Number Hint API), `NetworkImage` / `AssetImage` (Coil) |
 | `ui/delivery`, `ui/product/ProductActions` | cross-feature flows: choosing the delivery address + schedule, the "Beli" unit sheet + add to cart |
-| `data/repository` | one repository per domain (`CartRepository`, `DeliveryRepository`, `ProductRepository`, …). UI-free; network through Retrofit `enqueue`, results as `Resource<T>` (`LOADING` / `SUCCESS` / `ERROR`) |
+| `data/repository` | one repository per domain (`CartRepository`, `DeliveryRepository`, `ProductRepository`, …). UI-free; every request is a `suspend` function that returns a `Resource<T>` (`SUCCESS` / `ERROR`) and doesn't throw |
 | `data/remote` | Retrofit interfaces, `ApiClient` (OkHttp + Moshi; JSON bodies, and the `X-Version-Code`, `X-Request-Id` and `Authorization: Bearer` headers on every backend request), `LenientJsonAdapterFactory` (the backend sends `"1"`/`1`/`true`, `""`/`false` for missing objects) |
-| `data/model/<feature>` | typed JSON DTOs: public fields named like the JSON keys, `@Json(name = …)` where they differ. Genuinely dynamic payloads are untyped trees (`Map<String, Object>` / `List<Object>`, read with `util/Json`; whole numbers are `Long`, see `util/JsonTreeAdapter`) |
+| `data/model/<feature>` | typed JSON DTOs: public fields named like the JSON keys, `@Json(name = …)` where they differ. Genuinely dynamic payloads are untyped trees (`Map<String, Object>` / `List<Object>`, read with `util/Json`; whole numbers are `Long`, see `util/JsonTreeAdapter`). A DTO needs `@JsonClass(generateAdapter = true)` and nullable strings, objects and lists; `KotlinDtoTest` shows the pattern |
 | `data/local` | `Prefs` (the stored values; moves the first version's values over once, so its users stay signed in) and `SessionStore` |
-| `di` | `AppContainer` (generated) and `ViewModelFactory` |
+| `di` | `AppContainer` (generated) |
 | `util` | stateless helpers and constants (`Json`, `Currency`, `ServerPath`, …) |
 
 ### Navigation
 
-Every screen is a destination in `res/navigation/nav_graph.xml`. Arguments are primitives; structured data is
-passed as JSON text and parsed with the app's Moshi (`apiClient.fromJson` / `toJson`). Screens that need a signed-in user call
-`AuthGate.require(this, this::load)`; `LoginFragment` reports back through the previous back-stack entry's
-`SavedStateHandle` (conditional navigation). Screens return results the same way (`NavResults`). Named server
-routes (push notifications, konten banners) go through `MainRouter.route(navController, "/produk", args)`.
+Every screen is a `Screen` (`ui/nav/Screen.kt`), a `@Serializable` object or data class with its arguments, and
+`AppNavHost` says what it shows. To add one: add it to `Screen`, write `ScreenHost.XxxRoute()` in its feature, and
+list it in `AppNavHost` (`MainActivityTest` fails until it is in its list, too, and then opens it).
+
+- `open(Screen.ProductDetail(id))` opens a screen, `replaceWith` in place of this one, `back()` closes it.
+- Arguments are primitives. A list or an order goes along as JSON text: `nav.openWith(json, screen)`, read as `entry.extra`.
+- A screen that needs a signed-in user loads in `RequireSignIn { … }`. One that opens Login itself goes on in
+  `OnSignedIn { … }` (the previous back stack entry's `SavedStateHandle`).
+- Named server routes (push notifications, konten banners) go through `MainRouter.route(nav, "/products", args)`.
 
 ### Dependency injection
 
 Manual constructor injection, no DI library. Each repository takes `RepositoryDeps` (Retrofit, session,
-prefs, executors) and may take other repositories (`CartRepository(RepositoryDeps, DeliveryRepository)`).
+prefs, app-wide coroutine scope) and may take other repositories (`CartRepository(deps, delivery)`).
 `di/AppContainer` creates every repository once, in dependency order, and lives in `LaukpaukApp`. It is
 **generated** by `tools/gen_container.py` from the classes in `data/repository`:
 
@@ -91,24 +98,42 @@ prefs, executors) and may take other repositories (`CartRepository(RepositoryDep
 python3 tools/gen_container.py   # after adding/removing a repository or changing its constructor
 ```
 
-CI fails when the committed `AppContainer` is out of date. Fragments reach the container once and hand the
-repositories to their ViewModel:
+CI fails when the committed `AppContainer` is out of date. A screen gets the container from its `ScreenHost` and hands
+the repositories to its ViewModel:
 
-```java
-AppContainer c = AppContainer.from(requireContext());
-viewModel = new ViewModelProvider(this,
-        ViewModelFactory.of(() -> new NotificationViewModel(c.notificationRepository)))
-        .get(NotificationViewModel.class);
+```kotlin
+val viewModel = viewModel { NotificationViewModel(container.notificationRepository) }
 ```
 
-`ui/notification` is the reference implementation of a feature (repository, API, DTOs, ViewModel, Fragment,
-adapters, layouts).
+`ui/notification` is the reference implementation of a feature: `NotificationViewModel` exposes one `StateFlow` of
+`NotificationUiState` and one-time events, `NotificationScreen` draws a state and has previews, and
+`NotificationRoute` connects them and opens other screens.
+
+### Requests
+
+```kotlin
+// data/remote                                                     data/repository
+@GET("vouchers") suspend fun vouchers(): Response<Vouchers>        suspend fun getVouchers() = load({ api.vouchers() }) { it?.data }
+```
+
+- `load` is for reading: it stops when the screen (its `viewModelScope`) is closed.
+- `send` is for changing something: the request finishes, and its answer is stored, also when the screen is closed
+  meanwhile. `toTheEnd { … }` does the same for several requests that belong together.
+- `scope.launch` in a repository is for what no screen waits for, such as `refreshCartCount()`.
+- A ViewModel loads what a screen shows with `Reloader`, or `PagedReloader` for a list that grows while scrolling.
+
+### Compose
+
+- `ui/theme/Theme.kt` has the design system: `LaukpaukTheme` (Material 3) with the colours, the text styles and the
+  button and card corners.
+- Tests run on the JVM with Robolectric, in `testDebugUnitTest`: composables (`CommonComposablesTest`) and the whole app
+  without a backend (`MainActivityTest` opens every screen, signed out and signed in). Extend `ScreenTest` to test a
+  screen in the running app with canned answers.
 
 ### Resources
 
-Layouts `fragment_<screen>`, `item_<feature>_*`, `view_<feature>_*`, `sheet_<feature>_*`, `dialog_<feature>_*`;
-strings in `values/strings_<feature>.xml`; Poppins (`res/font`) is the theme font; bitmap artwork stays in
-`assets/img` (loaded with `Images.asset`).
+Strings in `values/strings_<feature>.xml`; Poppins (`res/font`) is the theme font; bitmap artwork stays in
+`assets/img` (drawn with `AssetImage`).
 
 ## Push notifications (Firebase Cloud Messaging)
 
@@ -165,13 +190,14 @@ notification opens `MainActivity` with the data as extras and `MainRouter.handle
 | Need | Library |
 | --- | --- |
 | HTTP | Retrofit 3 + OkHttp 5 + Moshi (`data/remote`) |
-| State | ViewModel + LiveData, shared state in repositories (`cartCount()`, `selection()`, `unreadCount()`) |
+| Screens | Jetpack Compose, Material 3, Navigation Compose |
+| Images | Coil |
+| State | ViewModel + `StateFlow`; shared state as LiveData in repositories (`cartCount()`, `selection()`, `unreadCount()`) |
 | Stored values | `SharedPreferences` (`data/local/Prefs`) |
 | Location and map | Play services Fused Location, Maps SDK `MapView` |
 | Push notifications | Firebase Cloud Messaging (`push/`, `data/repository/PushRepository`) |
 | App links | Android App Links (`lp.me`). Firebase Dynamic Links shut down on Aug 25, 2025; `lp2021.page.link` links return 404 |
 | Photos | Photo picker / camera (`ui/common/ImagePicker`) |
-| Carousels | `ViewPager2` / RecyclerView |
 | Opening links, calls, sharing | `ACTION_VIEW` / `ACTION_DIAL` / `ACTION_SEND` |
 
 ## Not verified yet

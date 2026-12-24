@@ -1,5 +1,8 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.plugin.serialization'
+    id 'com.google.devtools.ksp'
 }
 
 // ---------------------------------------------------------------------------
@@ -26,7 +29,15 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     testOptions {
+        // Android's classes do nothing instead of throwing (FakeBackend needs an Application to exist)
+        unitTests.returnDefaultValues = true
+        // Robolectric (the Compose tests) reads the app's strings, colours and fonts
+        unitTests.includeAndroidResources = true
         unitTests.all {
+            // the shop's zone, wherever the tests run: the screens show times in the phone's zone
+            systemProperty 'user.timezone', 'Asia/Jakarta'
+            // one background thread for coroutines, so that a test can wait for it (awaitFailures)
+            systemProperty 'kotlinx.coroutines.scheduler.core.pool.size', '1'
             testLogging {
                 events 'failed'
                 exceptionFormat = 'full'
@@ -97,7 +108,7 @@ android {
 
     buildFeatures {
         buildConfig = true
-        viewBinding = true
+        compose = true
     }
 
     lint {
@@ -116,29 +127,41 @@ android {
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
+    // InstantTaskExecutorRule: LiveData without Android's main thread
+    testImplementation 'androidx.arch.core:core-testing:2.2.0'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
 
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 
-    // AndroidX / Material
-    implementation 'androidx.appcompat:appcompat:1.8.0'
+    // Jetpack Compose: the BOM sets the versions of all androidx.compose libraries. The next one (2026.11.01), and
+    // Coil 3.7.0, need compileSdk 37.1.
+    def composeBom = platform('androidx.compose:compose-bom:2026.09.00')
+    implementation composeBom
+    testImplementation composeBom
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.activity:activity-compose:1.13.1'
+    implementation 'androidx.compose.runtime:runtime-livedata'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.11.1'
+    implementation 'io.coil-kt.coil3:coil-compose:3.6.3'
+    implementation 'io.coil-kt.coil3:coil-network-okhttp:3.6.3'
+
     implementation 'androidx.activity:activity:1.13.1'
     implementation 'androidx.core:core:1.20.0'
     // applies src/main/baseline-prof.txt on installs that don't come from Play
     implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
-    implementation 'androidx.recyclerview:recyclerview:1.4.0'
-    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
-    implementation 'androidx.viewpager2:viewpager2:1.1.0'
-    implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
-    implementation 'com.google.android.material:material:1.14.0'
 
-    // Architecture: ViewModel + LiveData, Fragments, Navigation (single-Activity app)
+    // Architecture: ViewModel + LiveData, Navigation (single-Activity app)
     implementation 'androidx.lifecycle:lifecycle-viewmodel:2.11.1'
     implementation 'androidx.lifecycle:lifecycle-livedata:2.11.1'
-    implementation 'androidx.lifecycle:lifecycle-common-java8:2.11.1'
-    implementation 'androidx.fragment:fragment:1.9.2'
-    implementation 'androidx.navigation:navigation-fragment:2.10.2'
-    implementation 'androidx.navigation:navigation-ui:2.10.2'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1'
+    implementation 'androidx.navigation:navigation-compose:2.10.2'
+    // the screens' routes (ui/nav/Screen)
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.0'
 
     // Networking / JSON / images
     implementation 'com.squareup.okhttp3:okhttp:5.5.1'
@@ -146,7 +169,9 @@ dependencies {
     implementation 'com.squareup.retrofit2:retrofit:3.0.0'
     implementation 'com.squareup.retrofit2:converter-moshi:3.0.0'
     implementation 'com.squareup.moshi:moshi:1.15.2'
-    implementation 'com.github.bumptech.glide:glide:5.0.10'
+    // Writes the JSON adapters of the Kotlin DTOs (@JsonClass(generateAdapter = true)) at build time
+    ksp 'com.squareup.moshi:moshi-kotlin-codegen:1.15.2'
+    kspTest 'com.squareup.moshi:moshi-kotlin-codegen:1.15.2'
 
     // Google Play services: location and the map
     implementation 'com.google.android.gms:play-services-maps:20.1.0'

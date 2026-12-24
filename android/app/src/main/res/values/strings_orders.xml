@@ -5,7 +5,6 @@
     <string name="orders_tab_today">Hari Ini</string>
     <string name="orders_tab_all">Semua</string>
     <string name="orders_status_all">Semua</string>
-    <string name="orders_status">Status pesanan</string>
     <string name="orders_tab_unpaid">Belum Bayar</string>
     <string name="orders_tab_paid">Dibayar</string>
     <string name="orders_tab_in_process">Diproses</string>
@@ -14,13 +13,13 @@
     <string name="orders_tab_cancelled">Dibatalkan</string>
     <string name="orders_start_date">Tanggal Awal</string>
     <string name="orders_end_date">Tanggal Akhir</string>
+    <string name="orders_clear_dates">Hapus tanggal</string>
     <string name="orders_records_empty">Riwayat Transaksi tidak Ditemukan</string>
     <string name="orders_no_invoice">No. Invoice</string>
     <string name="orders_eta_format">%1$s, ETA jam %2$s</string>
     <string name="orders_order_status_format">Status Pesanan : %1$s</string>
     <string name="orders_order_again">Pesan Lagi</string>
     <string name="orders_received">Diterima</string>
-    <string name="orders_confirm_payment">Konfirmasi Bayar</string>
     <string name="orders_received_title">Pesanan Diterima</string>
     <string name="orders_received_message">Lakukan konfirmasi jika pesanan sudah diterima ya mak ...</string>
     <string name="orders_not_received">Belum Diterima</string>
@@ -34,8 +33,6 @@
     <string name="orders_simulate_payment">Simulasikan pembayaran (development)</string>
     <string name="orders_simulate_payment_sent">Pembayaran disimulasikan. Status berubah setelah notifikasi gateway diterima.</string>
     <string name="orders_simulate_payment_failed">Simulasi gagal: %1$s</string>
-    <string name="orders_confirmation_copied">Pesan konfirmasi disalin. Tempel dan kirim di chat Telegram toko.</string>
-    <string name="orders_wa_confirmation_format">Hai LaukPauk, saya ingin konfirmasi bahwa transaksi saya %1$s sudah dibayar melalui %2$s. Mohon untuk segera diproses. Terimakasih :)</string>
 
     <!-- Status steps -->
     <string name="orders_step_received">Diterima</string>
@@ -83,20 +80,16 @@
     <string name="orders_wallet_refund_format">Dana dikembalikan ke dompet: %1$s</string>
     <string name="orders_points_refund_format">Poin dikembalikan: %1$s</string>
     <string name="orders_refund_history_hint">Lihat rinciannya di Histori Dompet dan Histori Poin.</string>
-    <string name="orders_shipping_fee_refund_format">Ongkos Kirim %1$s</string>
-    <string name="orders_shopping_refund_format">Uang Belanja %1$s</string>
     <string name="orders_shipping_address">Alamat Pengantaran</string>
     <string name="orders_address_detail">Alamat Detail Pengantaran</string>
     <string name="orders_delivery_schedule">Jadwal Delivery</string>
     <string name="orders_schedule_format">%1$s, ETA Jam %2$s</string>
     <string name="orders_wallet_deduction">Potongan Dompet</string>
-    <string name="orders_promo_code_deduction">Potongan Kode Promo</string>
     <string name="orders_points_discount">Potongan Poin</string>
     <string name="orders_delivery_fee">Ongkos Kirim</string>
     <string name="orders_shipping_voucher_discount">Potongan Voucher Ongkir</string>
     <string name="orders_shopping_total">Total Belanja</string>
     <string name="orders_shopping_voucher_discount">Potongan Voucher Belanja</string>
-    <string name="orders_discount">Diskon</string>
     <string name="orders_total_paid">Total Yang Harus Dibayar</string>
     <string name="orders_minus_format">(%1$s)</string>
 
@@ -120,6 +113,7 @@
     <string name="orders_ro_failed">Gagal menambahkan ke keranjang belanjaan, coba lagi!</string>
     <string name="orders_ro_none_available">Semua belanjaan ini sudah tidak tersedia atau stoknya habis.</string>
     <string name="orders_ro_skipped_format">Yang sudah tidak tersedia: %1$s.</string>
+    <string name="orders_ro_add">Masukkan ke keranjang</string>
     <string name="orders_ro_success">Berhasil menambahkan ke keranjang!</string>
     <string name="orders_gift">Hadiah</string>
 </resources>

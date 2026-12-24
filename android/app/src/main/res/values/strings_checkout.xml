@@ -9,7 +9,7 @@
     <string name="checkout_total">TOTAL</string>
     <string name="checkout_pay">Bayar</string>
     <string name="checkout_form_incomplete">Anda harus melengkapi terlebih dahulu data - data yang diperlukan</string>
-    <string name="checkout_ok">OK</string>
+    <string name="checkout_load_failed">Data checkout gagal dimuat. Tarik ke bawah untuk mencoba lagi.</string>
     <string name="checkout_insufficient">Anda tidak dapat checkout karena total belanja anda Rp 0. Tambahkan produk ke keranjang dulu ya!</string>
     <string name="checkout_schedule_closed_title">Jadwal Pengantaran</string>
     <string name="checkout_schedule_closed">Yah, jadwal pengantarannya sudah ditutup mak! Pilih jadwal pengantaran lainnya yuk ...</string>
@@ -66,10 +66,5 @@
     <string name="checkout_success">Yeayy! Orderan berhasil. Pesanan sedang diproses ya mak...!</string>
     <string name="checkout_shop_again">Belanja Lagi</string>
     <string name="checkout_view_detail">Lihat Detail Transaksi</string>
-    <string name="checkout_detail">Detail Transaksi</string>
-    <string name="checkout_order_created">Orderan Berhasil Dibuat</string>
     <string name="checkout_creating_order">Membuat pesanan…</string>
-    <string name="checkout_transfer_to">Silahkan lakukan transfer ke nomor rekening di bawah ini :</string>
-    <string name="checkout_click_to_copy">Klik nomor rekening untuk salin</string>
-    <string name="checkout_transfer_warning">Silahkan transfer sesuai dengan nominal.\nJika tidak sesuai, transaksi Anda tidak akan ter-proses</string>
 </resources>

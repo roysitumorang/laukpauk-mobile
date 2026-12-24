@@ -1,0 +1,51 @@
+package id.laukpauk.ui.delivery
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
+import id.laukpauk.R
+import id.laukpauk.ui.nav.Screen
+
+/** The dialogs of [askDelivery] over whichever screen is open: windows of their own, MainActivity has them. */
+@Composable
+fun DeliveryFlowDialogs(vm: DeliveryFlowViewModel, nav: NavController) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    when (state.step) {
+        DeliveryStep.IDLE, DeliveryStep.GEOCODE, DeliveryStep.SAVING -> Unit
+        DeliveryStep.ADDRESS_LOADING -> ProgressDialog(R.string.address_loading)
+        DeliveryStep.ADDRESSES ->
+            AddressesDialog(state.addresses, vm::chooseAddress, vm::editAddress, vm::addNewAddress, vm::closeAddresses)
+        DeliveryStep.ADDRESS_FAILED -> Notice(
+            R.string.address_list_title, stringResource(R.string.address_load_failed, state.error.orEmpty()),
+            vm::closeAddresses,
+        )
+        DeliveryStep.DETECT -> DetectLocation(state.isDetecting, vm::detecting, vm::onLocation)
+        DeliveryStep.GPS_OFF ->
+            Notice(R.string.delivery_laukpauk, stringResource(R.string.delivery_gps_off), vm::cancelForm)
+        DeliveryStep.GEOCODE_FAILED -> Notice(
+            R.string.delivery_detection_failed_title, stringResource(R.string.delivery_detection_failed), vm::pickOnMap,
+        )
+        DeliveryStep.CONFIRM ->
+            ConfirmDialog(state.place?.address.orEmpty(), vm::openForm, vm::pickOnMap, vm::cancelForm)
+        DeliveryStep.PIN -> PickOnMap(vm, nav)
+        DeliveryStep.FORM -> AddressFormDialog(state, vm::saveForm, vm::cancelForm)
+        DeliveryStep.FORM_SAVING -> ProgressDialog(R.string.address_saving)
+        DeliveryStep.SCHEDULE -> ScheduleDialog(
+            state.place?.address.orEmpty(), state.schedules, state.selected, vm::select, vm::closeSchedule,
+        )
+    }
+}
+
+/** Opens the map screen and waits until it is closed. */
+@Composable
+private fun PickOnMap(vm: DeliveryFlowViewModel, nav: NavController) = LaunchedEffect(Unit) {
+    if (vm.takePinOpening()) {
+        val place = vm.state.value.place
+        nav.navigate(Screen.PickOnMap(place?.latitude, place?.longitude))
+    }
+    nav.currentBackStackEntryFlow.collect { vm.onScreen(isMap = it.destination.hasRoute<Screen.PickOnMap>()) }
+}

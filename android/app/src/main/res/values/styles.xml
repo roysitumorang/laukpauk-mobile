@@ -1,21 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Light only. Material Components is needed by BottomSheetDialog. -->
-    <style name="AppTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <!-- dark green behind white text (buttons); the light brand green is for accents only -->
-        <item name="colorPrimary">@color/brand_dark</item>
-        <item name="colorPrimaryDark">@color/brand_dark</item>
-        <item name="colorAccent">@color/brand_dark</item>
-        <item name="colorSecondary">@color/brand_dark</item>
+    <!-- Light only. What isn't Compose: the system's date picker, the window. -->
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/brand_dark</item>
+        <item name="android:colorPrimaryDark">@color/brand_dark</item>
+        <item name="android:colorAccent">@color/brand_dark</item>
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
-        <!-- Poppins everywhere -->
         <item name="android:fontFamily">@font/poppins</item>
-        <item name="fontFamily">@font/poppins</item>
         <item name="android:textColorPrimary">@color/ink</item>
-        <item name="materialButtonStyle">@style/Widget.Laukpauk.Button</item>
-        <item name="bottomNavigationStyle">@style/Widget.Laukpauk.BottomNav</item>
     </style>
 
     <!-- Shown by the system while the splash screen process starts. -->

@@ -53,5 +53,4 @@
     <string name="delivery_pin_search_hint">Cari Alamat di Sini</string>
     <string name="delivery_pin_not_found">Lokasi yang kamu cari tidak ada</string>
     <string name="delivery_pin_set">Tetapkan Lokasi</string>
-    <string name="delivery_pin_unknown_address">Alamat Tidak Diketahui</string>
 </resources>
