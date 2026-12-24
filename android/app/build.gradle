@@ -150,7 +150,6 @@ dependencies {
     implementation 'io.coil-kt.coil3:coil-compose:3.6.3'
     implementation 'io.coil-kt.coil3:coil-network-okhttp:3.6.3'
 
-    implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'androidx.activity:activity:1.13.1'
     implementation 'androidx.core:core:1.20.0'
     // applies src/main/baseline-prof.txt on installs that don't come from Play
@@ -160,7 +159,6 @@ dependencies {
     implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
     implementation 'androidx.viewpager2:viewpager2:1.1.0'
     implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
-    implementation 'com.google.android.material:material:1.14.0'
 
     // Architecture: ViewModel + LiveData, Navigation (single-Activity app)
     implementation 'androidx.lifecycle:lifecycle-viewmodel:2.11.1'

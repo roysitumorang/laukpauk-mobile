@@ -16,13 +16,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,20 +46,13 @@ import id.laukpauk.ui.common.Images
 import id.laukpauk.ui.common.LoadState
 import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.PrimaryButton
+import id.laukpauk.ui.common.Sheet
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Currency
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Sheet(onClose: () -> Unit, isLocked: Boolean = false, content: @Composable ColumnScope.() -> Unit) =
-    ModalBottomSheet(
-        { if (!isLocked) onClose() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        sheetGesturesEnabled = !isLocked,
-        containerColor = MaterialTheme.colorScheme.surface,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !isLocked),
-        dragHandle = null,
-    ) {
+private fun CheckoutSheet(onClose: () -> Unit, isLocked: Boolean = false, content: @Composable ColumnScope.() -> Unit) =
+    Sheet(onClose, isLocked) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 15.dp, vertical = 20.dp), content = content)
     }
 
@@ -81,7 +70,7 @@ internal fun VoucherSheet(
     used: Voucher?,
     onChoose: (Voucher) -> Unit,
     onClose: () -> Unit,
-) = Sheet(onClose) {
+) = CheckoutSheet(onClose) {
     Vouchers(shoppingTotal, vouchers, used) {
         onClose()
         onChoose(it)
@@ -157,7 +146,7 @@ internal fun PaymentSheet(
     isOrdering: Boolean,
     onOrder: (PaymentChannel) -> Unit,
     onClose: () -> Unit,
-) = Sheet(onClose, isLocked = isOrdering) { Channels(channels, isOrdering, onOrder) }
+) = CheckoutSheet(onClose, isLocked = isOrdering) { Channels(channels, isOrdering, onOrder) }
 
 @Composable
 private fun ColumnScope.Channels(

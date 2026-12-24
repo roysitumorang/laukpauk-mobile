@@ -1,8 +1,8 @@
 package id.laukpauk.ui.delivery
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import id.laukpauk.R
 import id.laukpauk.data.repository.DeliveryRepository
+import id.laukpauk.ui.common.AlertButton
 import id.laukpauk.ui.nav.Screen
 import id.laukpauk.ui.nav.ScreenHost
 
@@ -30,17 +30,16 @@ internal fun ScreenHost.askDelivery(onDone: (isSaved: Boolean) -> Unit = {}) {
 /** The header's address pill: "Ubah" clears the selection and asks again, "Reset" also empties the cart. */
 internal fun ScreenHost.changeDelivery() {
     val address = container.deliveryRepository.current().address ?: DeliveryRepository.DEFAULT_ADDRESS
-    MaterialAlertDialogBuilder(activity)
-        .setTitle(R.string.delivery_address_title)
-        .setMessage(getString(R.string.delivery_change_subtitle).trim() + "\n\n" + address)
-        .setCancelable(false)
-        .setNeutralButton(R.string.delivery_close, null)
-        .setNegativeButton(R.string.delivery_change_reset) { _, _ ->
+    alert(
+        getString(R.string.delivery_address_title),
+        getString(R.string.delivery_change_subtitle).trim() + "\n\n" + address,
+        AlertButton(getString(R.string.delivery_close)),
+        AlertButton(getString(R.string.delivery_change_reset)) {
             container.cartRepository.clearTransactionSession { container.deliveryRepository.reload() }
-        }
-        .setPositiveButton(R.string.delivery_change_edit) { _, _ ->
+        },
+        AlertButton(getString(R.string.delivery_change_edit)) {
             container.deliveryRepository.clear()
             askDelivery()
-        }
-        .show()
+        },
+    )
 }

@@ -1,18 +1,20 @@
 package id.laukpauk.ui.common
 
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.ComposeView
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import id.laukpauk.ui.theme.LaukpaukTheme
 
-/** Shows a bottom sheet over the screen; [content] gets the function that closes it. */
-internal fun ComponentActivity.showSheet(content: @Composable (dismiss: () -> Unit) -> Unit) {
-    val sheet = BottomSheetDialog(this)
-    sheet.setContentView(
-        ComposeView(this).apply { setContent { LaukpaukTheme { Surface { content(sheet::dismiss) } } } },
-    )
-    sheet.show()
-}
+/** A bottom sheet, as high as its content. [isLocked]: neither Back nor tapping beside it closes it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun Sheet(onClose: () -> Unit, isLocked: Boolean = false, content: @Composable () -> Unit) = ModalBottomSheet(
+    { if (!isLocked) onClose() },
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    sheetGesturesEnabled = !isLocked,
+    containerColor = MaterialTheme.colorScheme.surface,
+    properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !isLocked),
+    dragHandle = null,
+) { content() }

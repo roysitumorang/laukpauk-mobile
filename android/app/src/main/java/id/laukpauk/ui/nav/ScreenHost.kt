@@ -14,6 +14,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import id.laukpauk.R
 import id.laukpauk.di.AppContainer
+import id.laukpauk.ui.common.AlertButton
 import id.laukpauk.ui.common.Messages
 import id.laukpauk.ui.common.openUrl
 import kotlinx.coroutines.flow.Flow
@@ -77,22 +78,17 @@ class ScreenHost(
 
     /** Title, message and "OK". */
     fun info(title: String, message: String, onOk: () -> Unit = {}) =
-        alert(title, message, getString(android.R.string.ok), onOk)
+        alert(title, message, AlertButton(getString(android.R.string.ok), onOk))
 
-    /** An alert with [yes] and, when given, [no]; [isCancelable]: Back and tapping beside it close it too. */
-    fun alert(
-        title: String,
-        message: String,
-        yes: String,
-        onYes: () -> Unit = {},
-        no: String? = null,
-        onNo: () -> Unit = {},
-        isCancelable: Boolean = false,
-    ) {
+    /** The last of the [buttons] is the main one. [isCancelable]: Back and tapping beside the alert close it too. */
+    fun alert(title: String, message: String, vararg buttons: AlertButton, isCancelable: Boolean = false) {
         if (isShown) {
-            messages.alert(activity, title, message, yes, onYes, no, onNo, isCancelable)
+            messages.alert(title, message, buttons.toList(), isCancelable)
         }
     }
+
+    /** Shows a bottom sheet; [content] gets the function that closes it. */
+    fun sheet(content: @Composable (dismiss: () -> Unit) -> Unit) = messages.sheet(content)
 }
 
 /** Runs [action] for each value (e.g. a ViewModel's one-time event) while the screen is visible. */
