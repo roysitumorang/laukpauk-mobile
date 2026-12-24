@@ -132,28 +132,29 @@ public final class ApiClient {
         return moshi;
     }
 
-    /** Decodes JSON text into {@code type} (e.g. {@code Types.newParameterizedType(List.class, X.class)}); null when it can't. */
+    /** Decodes JSON text into {@code type} (e.g. {@code Types.newParameterizedType(List.class, X.class)}); null for bad JSON. */
     @Nullable
     public <T> T fromJson(@Nullable String json, Type type) {
         if (json == null || json.trim().isEmpty()) {
             return null;
         }
+        // outside the try: a type Moshi has no adapter for is a bug in the app, not bad JSON
+        JsonAdapter<T> adapter = moshi.adapter(type);
         try {
-            JsonAdapter<T> adapter = moshi.adapter(type);
             return adapter.lenient().fromJson(json);
         } catch (Exception e) {
             return null;
         }
     }
 
-    /** Converts an untyped tree ({@code Map}/{@code List}, see util.Json) into {@code type}; null when it can't. */
+    /** Converts an untyped tree ({@code Map}/{@code List}, see util.Json) into {@code type}; null when it doesn't fit. */
     @Nullable
     public <T> T fromTree(@Nullable Object tree, Type type) {
         if (tree == null) {
             return null;
         }
+        JsonAdapter<T> adapter = moshi.adapter(type); // outside the try, as in fromJson
         try {
-            JsonAdapter<T> adapter = moshi.adapter(type);
             return adapter.fromJsonValue(tree);
         } catch (Exception e) {
             return null;
