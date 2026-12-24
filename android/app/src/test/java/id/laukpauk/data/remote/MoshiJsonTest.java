@@ -24,7 +24,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
+import id.laukpauk.data.model.home.Content;
+import id.laukpauk.data.model.home.ContentItem;
+import id.laukpauk.data.model.home.WalletInfo;
 import id.laukpauk.data.model.notification.BuyerNotification;
+import id.laukpauk.data.model.product.Product;
+import id.laukpauk.data.model.product.UnitSheetData;
 import id.laukpauk.data.model.setting.BuyerSetting;
 
 /** The app's Moshi setup ({@link ApiClient#createMoshi()}) against the backend's loosely typed JSON. */
@@ -117,7 +122,9 @@ public class MoshiJsonTest {
 
     /** Classes of data/model the app builds itself and never reads from JSON or writes to it. */
     private static final Set<Class<?>> NOT_JSON = new HashSet<>(Arrays.asList(
-            BuyerSetting.Contact.class));
+            BuyerSetting.Contact.class, Content.class, ContentItem.class, WalletInfo.class, Product.class,
+            UnitSheetData.class, id.laukpauk.data.model.home.LowestPrice.class,
+            id.laukpauk.data.model.product.LowestPrice.class));
 
     /** Every other class in data/model must be readable by Moshi: a Kotlin one needs @JsonClass. */
     @Test

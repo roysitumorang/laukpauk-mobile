@@ -1,57 +1,41 @@
-package id.laukpauk.data.model.promotion;
+package id.laukpauk.data.model.promotion
 
-import androidx.annotation.Nullable;
-
-import com.squareup.moshi.Json;
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
 
 /**
- * An item of a product promotion ({@code GET buyer/promotions}): a product variant at {@code promo_price}, its
- * {@code sale_price} less {@code promotion_discount}, at most {@code max_quantity_per_buyer} units in one order per
- * buyer. Checkout applies the price by itself to that variant in the cart; {@code bought}: this buyer already did.
+ * An item of a product promotion (`GET buyer/promotions`): a product variant at `promo_price`, its
+ * `sale_price` less `promotion_discount`, at most `max_quantity_per_buyer` units in one order per
+ * buyer. Checkout applies the price by itself to that variant in the cart; `bought`: this buyer already did.
  */
-public class BuyerPromotionItem {
-    @Nullable public String id;
-    @Json(name = "promotion_id")
-    @Nullable public String promotionId;
-    @Json(name = "product_id")
-    @Nullable public String productId;
-    @Json(name = "product_name")
-    @Nullable public String productName;
+@JsonClass(generateAdapter = true)
+class BuyerPromotionItem {
+    @JvmField var id: String? = null
+    @Json(name = "promotion_id") @JvmField var promotionId: String? = null
+    @Json(name = "product_id") @JvmField var productId: String? = null
+    @Json(name = "product_name") @JvmField var productName: String? = null
     /** Full URL of the product photo. */
-    @Json(name = "product_photo_url")
-    @Nullable public String productPhoto;
-    @Json(name = "product_category_name")
-    @Nullable public String productCategoryName;
-    @Json(name = "product_variant_id")
-    @Nullable public String productVariantId;
-    @Json(name = "stock_unit")
-    @Nullable public String stockUnit;
-    @Json(name = "selling_price")
-    public long sellingPrice;
-    @Json(name = "sale_price")
-    public long salePrice;
-    @Json(name = "promotion_discount")
-    public long promotionDiscount;
-    @Json(name = "promo_price")
-    public long promoPrice;
-    @Nullable public String description;
-    @Json(name = "max_quantity_per_buyer")
-    public long maxQuantityPerBuyer;
-    @Json(name = "total_quantity")
-    public long totalQuantity;
-    @Json(name = "sold_quantity")
-    public long soldQuantity;
-    @Nullable public Boolean bought;
+    @Json(name = "product_photo_url") @JvmField var productPhoto: String? = null
+    @Json(name = "product_category_name") @JvmField var productCategoryName: String? = null
+    @Json(name = "product_variant_id") @JvmField var productVariantId: String? = null
+    @Json(name = "stock_unit") @JvmField var stockUnit: String? = null
+    @Json(name = "selling_price") @JvmField var sellingPrice: Long = 0
+    @Json(name = "sale_price") @JvmField var salePrice: Long = 0
+    @Json(name = "promotion_discount") @JvmField var promotionDiscount: Long = 0
+    @Json(name = "promo_price") @JvmField var promoPrice: Long = 0
+    @JvmField var description: String? = null
+    @Json(name = "max_quantity_per_buyer") @JvmField var maxQuantityPerBuyer: Long = 0
+    @Json(name = "total_quantity") @JvmField var totalQuantity: Long = 0
+    @Json(name = "sold_quantity") @JvmField var soldQuantity: Long = 0
+    @JvmField var bought: Boolean? = null
 
     /** Not sent: the name of its promotion, set by the repository for the Promo grid. */
-    @Nullable public transient String promotionName;
+    @Transient @JvmField var promotionName: String? = null
 
-    public boolean isBought() {
-        return Boolean.TRUE.equals(bought);
-    }
+    val isBought: Boolean
+        get() = bought == true
 
     /** The saving against the selling price, in percent. */
-    public double savingPercent() {
-        return sellingPrice > 0 ? (double) (sellingPrice - promoPrice) / sellingPrice * 100 : 0;
-    }
+    fun savingPercent(): Double =
+        if (sellingPrice > 0) (sellingPrice - promoPrice).toDouble() / sellingPrice * 100 else 0.0
 }

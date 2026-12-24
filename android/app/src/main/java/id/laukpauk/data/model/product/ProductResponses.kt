@@ -1,28 +1,27 @@
-package id.laukpauk.data.model.product;
+package id.laukpauk.data.model.product
 
-import androidx.annotation.Nullable;
-
-import java.util.List;
+import com.squareup.moshi.JsonClass
 
 /** Response envelopes of the product endpoints. */
-public final class ProductResponses {
-    private ProductResponses() {}
-
-    /** {@code GET buyer/products}: the backend envelope; the page is in {@code data}. */
-    public static class BuyerProducts {
-        @Nullable public Page data;
+object ProductResponses {
+    /** `GET buyer/products`: the backend envelope; the page is in `data`. */
+    @JsonClass(generateAdapter = true)
+    class BuyerProducts {
+        @JvmField var data: Page? = null
     }
 
-    /** {@code GET buyer/products/:id}: the backend envelope; the product (with its variants) is in {@code data}. */
-    public static class BuyerProductDetail {
-        @Nullable public BuyerProduct data;
+    /** `GET buyer/products/:id`: the backend envelope; the product (with its variants) is in `data`. */
+    @JsonClass(generateAdapter = true)
+    class BuyerProductDetail {
+        @JvmField var data: BuyerProduct? = null
     }
 
-    /** {@code data} of {@code GET buyer/products}: {@code next} is the full URL of the next page, null on the last. */
-    public static class Page {
-        @Nullable public String current;
-        @Nullable public String next;
-        public int limit;
-        @Nullable public List<BuyerProduct> rows;
+    /** `data` of `GET buyer/products`: `next` is the full URL of the next page, null on the last. */
+    @JsonClass(generateAdapter = true)
+    class Page {
+        @JvmField var current: String? = null
+        @JvmField var next: String? = null
+        @JvmField var limit: Int = 0
+        @JvmField var rows: List<BuyerProduct?>? = null
     }
 }

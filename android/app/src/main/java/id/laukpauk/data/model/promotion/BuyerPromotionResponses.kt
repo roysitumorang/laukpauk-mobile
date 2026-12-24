@@ -1,18 +1,18 @@
-package id.laukpauk.data.model.promotion;
+package id.laukpauk.data.model.promotion
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.JsonClass
 
-/** Envelope of {@code GET buyer/promotions/:promo_code}. */
-public final class BuyerPromotionResponses {
-    private BuyerPromotionResponses() {}
-
-    /** The promotion in {@code data}. */
-    public static class One {
-        @Nullable public BuyerPromotion data;
+/** Envelope of `GET buyer/promotions/:promo_code`. */
+object BuyerPromotionResponses {
+    /** The promotion in `data`. */
+    @JsonClass(generateAdapter = true)
+    class One {
+        @JvmField var data: BuyerPromotion? = null
     }
 
-    /** {@code GET buyer/promotions}: the product promotions running now, in {@code data}. */
-    public static class Many {
-        @Nullable public java.util.List<BuyerPromotion> data;
+    /** `GET buyer/promotions`: the product promotions running now, in `data`. */
+    @JsonClass(generateAdapter = true)
+    class Many {
+        @JvmField var data: List<BuyerPromotion?>? = null
     }
 }

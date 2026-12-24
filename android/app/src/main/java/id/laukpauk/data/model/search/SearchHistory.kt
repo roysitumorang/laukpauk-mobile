@@ -1,29 +1,23 @@
-package id.laukpauk.data.model.search;
+package id.laukpauk.data.model.search
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.JsonClass
 
 /**
- * A search in the history: on the server for a signed-in buyer ({@code GET buyer/search_histories}: {@code id},
- * {@code keyword}, {@code last_searched_at}), else on the phone (SharedPreferences "searchHistory", with
- * {@code title} and {@code onTime} only).
+ * A search in the history: on the server for a signed-in buyer (`GET buyer/search_histories`: `id`, `keyword`,
+ * `last_searched_at`), else on the phone (SharedPreferences "searchHistory", with `title` and `onTime` only).
  */
-public class SearchHistory {
+@JsonClass(generateAdapter = true)
+class SearchHistory() {
     /** The server's id; null on the phone. */
-    @Nullable public String id;
-    public String title;
-    public String onTime;
+    @JvmField var id: String? = null
+    @JvmField var title: String? = null
+    @JvmField var onTime: String? = null
 
-    public SearchHistory() {
-    }
+    constructor(title: String?, onTime: String?) : this(null, title, onTime)
 
-    public SearchHistory(String title, String onTime) {
-        this.title = title;
-        this.onTime = onTime;
-    }
-
-    public SearchHistory(@Nullable String id, String title, String onTime) {
-        this.id = id;
-        this.title = title;
-        this.onTime = onTime;
+    constructor(id: String?, title: String?, onTime: String?) : this() {
+        this.id = id
+        this.title = title
+        this.onTime = onTime
     }
 }

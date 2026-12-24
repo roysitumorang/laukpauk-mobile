@@ -1,14 +1,14 @@
-package id.laukpauk.data.model.home;
+package id.laukpauk.data.model.home
 
 /**
- * An item of a section: a product (its {@link HomeProduct} fields) or a banner ({@link #item}, {@link #choice},
- * {@link #remarks}). Built from {@link HomeResponses.ContentItemData}.
+ * An item of a section: a product (its [HomeProduct] fields) or a banner ([item], [choice],
+ * [remarks]). Built from [HomeResponses.ContentItemData].
  */
-public class ContentItem extends HomeProduct {
+class ContentItem : HomeProduct() {
     /** Banner: the id passed to the section's route; null when it opens nothing in particular. */
-    public String choice;
+    @JvmField var choice: String? = null
     /** Banner: the picture's full URL. */
-    public String item;
+    @JvmField var item: String? = null
     /** The caption. */
-    public String remarks;
+    @JvmField var remarks: String? = null
 }

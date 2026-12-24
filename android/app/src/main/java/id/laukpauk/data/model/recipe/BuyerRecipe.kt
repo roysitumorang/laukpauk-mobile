@@ -1,50 +1,41 @@
-package id.laukpauk.data.model.recipe;
+package id.laukpauk.data.model.recipe
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
 
-import com.squareup.moshi.Json;
-
-import java.util.List;
-
-/** A recipe of {@code GET buyer/recipes} ({@code data.rows[]}) and {@code GET buyer/recipes/:id} (with guides and items). */
-public class BuyerRecipe {
-    @Nullable public String id;
-    @Nullable public String name;
-    /** Full URL of the picture ({@code photo_url}). */
-    @Json(name = "photo_url")
-    @Nullable public String photo;
-    @Nullable public String description;
-    @Json(name = "instagram_link")
-    @Nullable public String instagramLink;
-    @Json(name = "facebook_link")
-    @Nullable public String facebookLink;
+/** A recipe of `GET buyer/recipes` (`data.rows[]`) and `GET buyer/recipes/:id` (with guides and items). */
+@JsonClass(generateAdapter = true)
+class BuyerRecipe {
+    @JvmField var id: String? = null
+    @JvmField var name: String? = null
+    /** Full URL of the picture (`photo_url`). */
+    @Json(name = "photo_url") @JvmField var photo: String? = null
+    @JvmField var description: String? = null
+    @Json(name = "instagram_link") @JvmField var instagramLink: String? = null
+    @Json(name = "facebook_link") @JvmField var facebookLink: String? = null
     /** The cooking steps, in order (detail only). */
-    @Nullable public List<Guide> guides;
+    @JvmField var guides: List<Guide?>? = null
     /** The ingredients, in order (detail only). */
-    @Nullable public List<Item> items;
+    @JvmField var items: List<Item?>? = null
 
     /** One cooking step. */
-    public static class Guide {
-        @Nullable public String id;
-        @Nullable public String instruction;
+    @JsonClass(generateAdapter = true)
+    class Guide {
+        @JvmField var id: String? = null
+        @JvmField var instruction: String? = null
     }
 
     /** One ingredient: a product variant and how much of it the recipe needs. */
-    public static class Item {
-        @Nullable public String id;
-        @Json(name = "product_id")
-        @Nullable public String productId;
-        @Json(name = "product_name")
-        @Nullable public String productName;
-        @Json(name = "product_photo_url")
-        @Nullable public String productPhoto;
-        @Json(name = "product_ready_stock")
-        public boolean productReadyStock;
-        @Json(name = "product_variant_id")
-        @Nullable public String productVariantId;
-        @Json(name = "product_variant_stock_unit")
-        @Nullable public String productVariantStockUnit;
-        public long quantity;
-        @Nullable public String note;
+    @JsonClass(generateAdapter = true)
+    class Item {
+        @JvmField var id: String? = null
+        @Json(name = "product_id") @JvmField var productId: String? = null
+        @Json(name = "product_name") @JvmField var productName: String? = null
+        @Json(name = "product_photo_url") @JvmField var productPhoto: String? = null
+        @Json(name = "product_ready_stock") @JvmField var productReadyStock: Boolean = false
+        @Json(name = "product_variant_id") @JvmField var productVariantId: String? = null
+        @Json(name = "product_variant_stock_unit") @JvmField var productVariantStockUnit: String? = null
+        @JvmField var quantity: Long = 0
+        @JvmField var note: String? = null
     }
 }

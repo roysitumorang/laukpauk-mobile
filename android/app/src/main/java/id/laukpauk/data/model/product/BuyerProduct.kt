@@ -1,121 +1,109 @@
-package id.laukpauk.data.model.product;
+package id.laukpauk.data.model.product
 
-import androidx.annotation.Nullable;
-
-import com.squareup.moshi.Json;
-
-import java.util.List;
-
-import id.laukpauk.data.model.home.HomeProduct;
-import id.laukpauk.data.model.search.SearchSuggestion;
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
+import id.laukpauk.data.model.home.HomeProduct
+import id.laukpauk.data.model.home.LowestPrice as TilePrice
+import id.laukpauk.data.model.search.SearchSuggestion
 
 /**
- * A product of {@code GET buyer/products} ({@code data.rows}) and {@code GET buyer/products/:id} ({@code data}).
+ * A product of `GET buyer/products` (`data.rows`) and `GET buyer/products/:id` (`data`).
  * Only the keys the app uses are declared.
  */
-public class BuyerProduct {
-    /** {@code product_type} of a pack (paket); other values are unit products. */
-    public static final int TYPE_PACK = 1;
-
-    public String id;
-    @Json(name = "category_id")
-    public String categoryId;
-    @Json(name = "category_name")
-    public String categoryName;
-    @Json(name = "product_type")
-    public int productType;
-    @Json(name = "product_type_name")
-    public String productTypeName;
-    public String name;
-    /** Full image URL ({@code photo_url}; {@code photo} is its file name). */
-    @Json(name = "photo_url")
-    public String photo;
-    public String description;
-    @Json(name = "ready_stock")
-    public boolean readyStock;
-    public boolean pinned;
+@JsonClass(generateAdapter = true)
+class BuyerProduct {
+    @JvmField var id: String? = null
+    @Json(name = "category_id") @JvmField var categoryId: String? = null
+    @Json(name = "category_name") @JvmField var categoryName: String? = null
+    @Json(name = "product_type") @JvmField var productType: Int = 0
+    @Json(name = "product_type_name") @JvmField var productTypeName: String? = null
+    @JvmField var name: String? = null
+    /** Full image URL (`photo_url`; `photo` is its file name). */
+    @Json(name = "photo_url") @JvmField var photo: String? = null
+    @JvmField var description: String? = null
+    @Json(name = "ready_stock") @JvmField var readyStock: Boolean = false
+    @JvmField var pinned: Boolean = false
     /** Cheapest selling price of the product's variants (0 = no price). */
-    @Json(name = "lowest_selling_price")
-    public long lowestSellingPrice;
+    @Json(name = "lowest_selling_price") @JvmField var lowestSellingPrice: Long = 0
     /** The completed orders of the last 30 days holding the product (popularity, refreshed daily). */
-    @Json(name = "orders_30_days")
-    public long orders30Days;
-    /** Selling units with their prices; filled by {@code GET buyer/products/:id} (empty in the lists). */
-    @Nullable public List<BuyerProductVariant> variants;
+    @Json(name = "orders_30_days") @JvmField var orders30Days: Long = 0
+    /** Selling units with their prices; filled by `GET buyer/products/:id` (empty in the lists). */
+    @JvmField var variants: List<BuyerProductVariant?>? = null
     /**
      * Up to 10 ready-stock products most similar to this one, then of its category ("Produk Serupa"); only in
-     * {@code GET buyer/products/:id}, missing when there are none.
+     * `GET buyer/products/:id`, missing when there are none.
      */
-    @Json(name = "other_products")
-    @Nullable public List<BuyerProduct> otherProducts;
+    @Json(name = "other_products") @JvmField var otherProducts: List<BuyerProduct?>? = null
     /**
      * Up to 10 ready-stock products most often in the same completed orders ("Sering dibeli bersamaan"); only in
-     * {@code GET buyer/products/:id}, missing when there are none.
+     * `GET buyer/products/:id`, missing when there are none.
      */
-    @Json(name = "bought_together")
-    @Nullable public List<BuyerProduct> boughtTogether;
+    @Json(name = "bought_together") @JvmField var boughtTogether: List<BuyerProduct?>? = null
 
-    public boolean isPack() {
-        return productType == TYPE_PACK;
-    }
+    val isPack: Boolean
+        get() = productType == TYPE_PACK
 
     /** Tile model of the home page / konten. */
-    public HomeProduct toHomeProduct() {
-        HomeProduct p = new HomeProduct();
-        p.id = id;
-        p.name = name;
-        p.photo = photo;
-        p.productCategoryName = categoryName;
-        p.shortDescription = description;
-        p.stockAvailable = readyStock;
-        return p;
+    fun toHomeProduct(): HomeProduct {
+        val p = HomeProduct()
+        p.id = id
+        p.name = name
+        p.photo = photo
+        p.productCategoryName = categoryName
+        p.shortDescription = description
+        p.stockAvailable = readyStock
+        return p
     }
 
     /** Tile model of the product grid. */
-    public Product toProduct() {
-        Product p = new Product();
-        p.id = id;
-        p.name = name;
-        p.photo = photo;
-        p.productCategoryName = categoryName;
-        p.remarks = description;
-        p.shortDescription = description;
-        p.stockAvailable = readyStock;
-        p.orders30Days = orders30Days;
-        return p;
+    fun toProduct(): Product {
+        val p = Product()
+        p.id = id
+        p.name = name
+        p.photo = photo
+        p.productCategoryName = categoryName
+        p.remarks = description
+        p.shortDescription = description
+        p.stockAvailable = readyStock
+        p.orders30Days = orders30Days
+        return p
     }
 
     /** Row of the search suggestions. */
-    public SearchSuggestion toSuggestion() {
-        SearchSuggestion s = new SearchSuggestion();
-        s.id = id;
-        s.productName = name;
-        s.productPhoto = photo;
-        s.isPackage = isPack();
-        s.typeName = productTypeName == null || productTypeName.isEmpty() ? null : productTypeName;
-        return s;
+    fun toSuggestion(): SearchSuggestion {
+        val s = SearchSuggestion()
+        s.id = id
+        s.productName = name
+        s.productPhoto = photo
+        s.isPackage = isPack
+        s.typeName = productTypeName?.takeIf { it.isNotEmpty() }
+        return s
     }
 
-    /** {@link #lowestSellingPrice} as a grid price; {@link LowestPrice#NONE} when there is none. */
-    public LowestPrice gridPrice() {
+    /** [lowestSellingPrice] as a grid price; [LowestPrice.NONE] when there is none. */
+    fun gridPrice(): LowestPrice {
         if (lowestSellingPrice <= 0) {
-            return LowestPrice.NONE;
+            return LowestPrice.NONE
         }
-        LowestPrice price = new LowestPrice();
-        price.price = (int) lowestSellingPrice;
-        price.netPrice = (int) lowestSellingPrice;
-        return price;
+        val price = LowestPrice()
+        price.price = lowestSellingPrice.toInt()
+        price.netPrice = lowestSellingPrice.toInt()
+        return price
     }
 
-    /** {@link #lowestSellingPrice} as a home tile price; null when there is none. */
-    @Nullable
-    public id.laukpauk.data.model.home.LowestPrice tilePrice() {
+    /** [lowestSellingPrice] as a home tile price; null when there is none. */
+    fun tilePrice(): TilePrice? {
         if (lowestSellingPrice <= 0) {
-            return null;
+            return null
         }
-        id.laukpauk.data.model.home.LowestPrice price = new id.laukpauk.data.model.home.LowestPrice();
-        price.price = lowestSellingPrice;
-        price.netPrice = lowestSellingPrice;
-        return price;
+        val price = TilePrice()
+        price.price = lowestSellingPrice
+        price.netPrice = lowestSellingPrice
+        return price
+    }
+
+    companion object {
+        /** `product_type` of a pack (paket); other values are unit products. */
+        const val TYPE_PACK = 1
     }
 }

@@ -1,16 +1,17 @@
-package id.laukpauk.data.model.home;
+package id.laukpauk.data.model.home
 
-import com.squareup.moshi.Json;
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
 
 /**
- * A hero slider banner, one entry of {@code data} in {@code GET buyer/banners}.
- * {@code photo} is the full image URL ({@code photo_url}); {@code name} and {@code description} may be empty.
+ * A hero slider banner, one entry of `data` in `GET buyer/banners`.
+ * `photo` is the full image URL (`photo_url`); `name` and `description` may be empty.
  */
-public class Banner {
-    public String id;
-    public String name;
-    public String description;
-    @Json(name = "photo_url")
-    public String photo;
-    public Boolean visible;
+@JsonClass(generateAdapter = true)
+class Banner {
+    @JvmField var id: String? = null
+    @JvmField var name: String? = null
+    @JvmField var description: String? = null
+    @Json(name = "photo_url") @JvmField var photo: String? = null
+    @JvmField var visible: Boolean? = null
 }

@@ -1,122 +1,109 @@
-package id.laukpauk.data.model.home;
+package id.laukpauk.data.model.home
 
-import com.squareup.moshi.Json;
-
-import java.util.List;
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
+import id.laukpauk.data.model.product.BuyerProduct
 
 /** Response envelopes of the home endpoints. */
-public final class HomeResponses {
-    private HomeResponses() {}
-
-    public static class Banners {
-        /** {@code GET buyer/banners}: the backend envelope's {@code data}. */
-        public List<Banner> data;
+object HomeResponses {
+    @JsonClass(generateAdapter = true)
+    class Banners {
+        /** `GET buyer/banners`: the backend envelope's `data`. */
+        @JvmField var data: List<Banner?>? = null
     }
 
-
-    /** {@code GET buyer/contents}: the backend envelope's {@code data}, a screen's visible sections. */
-    public static class ContentList {
-        public List<ContentData> data;
+    /** `GET buyer/contents`: the backend envelope's `data`, a screen's visible sections. */
+    @JsonClass(generateAdapter = true)
+    class ContentList {
+        @JvmField var data: List<ContentData?>? = null
     }
 
-    /** {@code GET buyer/contents/:id}: the backend envelope's {@code data}, a section with all its items. */
-    public static class ContentOne {
-        public ContentData data;
+    /** `GET buyer/contents/:id`: the backend envelope's `data`, a section with all its items. */
+    @JsonClass(generateAdapter = true)
+    class ContentOne {
+        @JvmField var data: ContentData? = null
     }
 
-    /** A section as the API sends it; {@link #toContent()} is what the screens use. */
-    public static class ContentData {
-        /** {@code content_type} of a products section; banners are 1. */
-        public static final int TYPE_PRODUCTS = 0;
-
-        public String id;
-        public String title;
-        @Json(name = "content_type")
-        public int contentType;
+    /** A section as the API sends it; [toContent] is what the screens use. */
+    @JsonClass(generateAdapter = true)
+    class ContentData {
+        @JvmField var id: String? = null
+        @JvmField var title: String? = null
+        @Json(name = "content_type") @JvmField var contentType: Int = 0
         /** Banner sections: products, promotions, recipes or vouchers. */
-        public String link;
-        public List<ContentItemData> items;
+        @JvmField var link: String? = null
+        @JvmField var items: List<ContentItemData?>? = null
 
-        public Content toContent() {
-            Content c = new Content();
-            c.id = id;
-            c.divisionName = title;
-            c.product = contentType == TYPE_PRODUCTS;
-            c.route = routeOf(link);
-            if (items != null) {
-                for (ContentItemData d : items) {
-                    ContentItem item = d.toContentItem();
-                    if (item != null) {
-                        c.items.add(item);
-                    }
-                }
-            }
-            return c;
+        fun toContent(): Content {
+            val c = Content()
+            c.id = id
+            c.divisionName = title
+            c.product = contentType == TYPE_PRODUCTS
+            c.route = routeOf(link)
+            items?.mapNotNullTo(c.items) { it?.toContentItem() }
+            return c
         }
 
-        /** The MainRouter route that opens a link's {@code link_id}: the link itself, for the links it knows. */
-        static String routeOf(String link) {
-            if (link == null) {
-                return null;
-            }
-            switch (link) {
-                case "products":
-                case "recipes":
-                case "promotions":
-                case "vouchers":
-                    return link;
-                default:
-                    return null;
-            }
+        /** The MainRouter route that opens a link's `link_id`: the link itself, for the links it knows. */
+        private fun routeOf(link: String?): String? = when (link) {
+            "products", "recipes", "promotions", "vouchers" -> link
+            else -> null
+        }
+
+        companion object {
+            /** `content_type` of a products section; banners are 1. */
+            const val TYPE_PRODUCTS = 0
         }
     }
 
-    public static class ContentItemData {
-        public String id;
+    @JsonClass(generateAdapter = true)
+    class ContentItemData {
+        @JvmField var id: String? = null
         /** Products sections: the product. */
-        public id.laukpauk.data.model.product.BuyerProduct product;
-        /** Banner sections: the picture's full URL ({@code photo_url}). */
-        @Json(name = "photo_url")
-        public String photo;
-        @Json(name = "link_id")
-        public String linkId;
-        public String caption;
+        @JvmField var product: BuyerProduct? = null
+        /** Banner sections: the picture's full URL (`photo_url`). */
+        @Json(name = "photo_url") @JvmField var photo: String? = null
+        @Json(name = "link_id") @JvmField var linkId: String? = null
+        @JvmField var caption: String? = null
 
         /** Null for a product item without its product. */
-        ContentItem toContentItem() {
-            ContentItem item = new ContentItem();
-            if (product != null) {
-                HomeProduct p = product.toHomeProduct();
-                item.id = p.id;
-                item.name = p.name;
-                item.photo = p.photo;
-                item.productCategoryName = p.productCategoryName;
-                item.shortDescription = p.shortDescription;
-                item.stockAvailable = p.stockAvailable;
+        internal fun toContentItem(): ContentItem? {
+            val item = ContentItem()
+            val p = product?.toHomeProduct()
+            if (p != null) {
+                item.id = p.id
+                item.name = p.name
+                item.photo = p.photo
+                item.productCategoryName = p.productCategoryName
+                item.shortDescription = p.shortDescription
+                item.stockAvailable = p.stockAvailable
             } else if (photo != null) {
-                item.id = id;
-                item.item = photo;
-                item.choice = linkId;
+                item.id = id
+                item.item = photo
+                item.choice = linkId
             } else {
-                return null;
+                return null
             }
-            item.remarks = caption;
-            return item;
+            item.remarks = caption
+            return item
         }
     }
 
-    /** {@code GET buyer/product_categories}: the backend envelope's {@code data}, a page of categories. */
-    public static class CategoryList {
-        public CategoryPage data;
+    /** `GET buyer/product_categories`: the backend envelope's `data`, a page of categories. */
+    @JsonClass(generateAdapter = true)
+    class CategoryList {
+        @JvmField var data: CategoryPage? = null
     }
 
-    public static class CategoryPage {
-        public CategoryLinks links;
-        public List<ProductCategory> rows;
+    @JsonClass(generateAdapter = true)
+    class CategoryPage {
+        @JvmField var links: CategoryLinks? = null
+        @JvmField var rows: List<ProductCategory?>? = null
     }
 
-    /** {@code next} is the full URL of the next page; empty on the last one. */
-    public static class CategoryLinks {
-        public String next;
+    /** `next` is the full URL of the next page; empty on the last one. */
+    @JsonClass(generateAdapter = true)
+    class CategoryLinks {
+        @JvmField var next: String? = null
     }
 }

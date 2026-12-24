@@ -1,29 +1,25 @@
-package id.laukpauk.data.model.search;
+package id.laukpauk.data.model.search
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
 
-import com.squareup.moshi.Json;
-
-import java.util.List;
-
-/** Responses of {@code buyer/search_histories}. */
-public final class SearchResponses {
-
-    private SearchResponses() {
+/** Responses of `buyer/search_histories`. */
+object SearchResponses {
+    @JsonClass(generateAdapter = true)
+    class Histories {
+        @JvmField var data: Page? = null
     }
 
-    public static class Histories {
-        @Nullable public Page data;
+    @JsonClass(generateAdapter = true)
+    class Page {
+        @JvmField var rows: List<Row?>? = null
     }
 
-    public static class Page {
-        @Nullable public List<Row> rows;
-    }
-
-    /** A search of the history: {@code last_searched_at} is RFC 3339. */
-    public static class Row {
-        public String id;
-        public String keyword;
-        @Json(name = "last_searched_at") @Nullable public String lastSearchedAt;
+    /** A search of the history: `last_searched_at` is RFC 3339. */
+    @JsonClass(generateAdapter = true)
+    class Row {
+        @JvmField var id: String? = null
+        @JvmField var keyword: String? = null
+        @Json(name = "last_searched_at") @JvmField var lastSearchedAt: String? = null
     }
 }

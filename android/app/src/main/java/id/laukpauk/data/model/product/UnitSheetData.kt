@@ -1,9 +1,7 @@
-package id.laukpauk.data.model.product;
+package id.laukpauk.data.model.product
 
-import androidx.annotation.Nullable;
-
-/** What the "Pilihan Satuan" sheet needs before it is shown: the product of {@code GET buyer/products/:id}. */
-public class UnitSheetData {
+/** What the "Pilihan Satuan" sheet needs before it is shown: the product of `GET buyer/products/:id`. */
+class UnitSheetData {
     /** The product with its variants (units and prices); null when it could not be loaded. */
-    @Nullable public BuyerProduct product;
+    @JvmField var product: BuyerProduct? = null
 }

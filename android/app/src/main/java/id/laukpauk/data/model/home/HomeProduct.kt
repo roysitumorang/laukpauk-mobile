@@ -1,27 +1,26 @@
-package id.laukpauk.data.model.home;
+package id.laukpauk.data.model.home
 
-
+import com.squareup.moshi.JsonClass
 
 /**
  * A product tile (the product list, konten items, category products, ListProduk). Only the keys the tiles use
- * are declared; the screens pass lists of these around as JSON text ({@code productListFragment.products}).
+ * are declared; the screens pass lists of these around as JSON text (`productListFragment.products`).
  */
-public class HomeProduct {
-    public String id;
-    public String name;
-    public String photo;
-    public String productCategoryName;
-    public String shortDescription;
+@JsonClass(generateAdapter = true)
+open class HomeProduct {
+    @JvmField var id: String? = null
+    @JvmField var name: String? = null
+    @JvmField var photo: String? = null
+    @JvmField var productCategoryName: String? = null
+    @JvmField var shortDescription: String? = null
     /** Missing = available. */
-    public Boolean stockAvailable;
+    @JvmField var stockAvailable: Boolean? = null
     /** Active promos; only "is there any" matters (dynamic: array, or false/"" when none). */
-    public Object promo;
+    @JvmField var promo: Any? = null
 
-    public boolean isStockAvailable() {
-        return stockAvailable == null || stockAvailable;
-    }
+    val isStockAvailable: Boolean
+        get() = stockAvailable ?: true
 
-    public boolean isInActivePromo() {
-        return promo instanceof java.util.List && !((java.util.List<?>) promo).isEmpty();
-    }
+    val isInActivePromo: Boolean
+        get() = (promo as? List<*>)?.isNotEmpty() == true
 }
