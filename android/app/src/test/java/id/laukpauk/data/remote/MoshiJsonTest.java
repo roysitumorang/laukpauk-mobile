@@ -16,8 +16,11 @@ import org.junit.Test;
 import java.io.File;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 import id.laukpauk.data.model.notification.BuyerNotification;
 
@@ -112,9 +115,9 @@ public class MoshiJsonTest {
     /** Every class in data/model must be readable by Moshi (no platform types, no inner classes). */
     @Test
     public void everyDtoHasAnAdapter() throws Exception {
-        File root = new File(BuyerNotification.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-        List<String> names = classNames(root);
-        assertTrue("no model classes found in " + root, !names.isEmpty());
+        Set<String> names = modelClassNames();
+        // BuyerNotification proves the scan reaches the app's classes and not only the tests'
+        assertTrue("model classes not found: " + names, names.contains(BuyerNotification.class.getName()));
         List<String> failures = new ArrayList<>();
         int checked = 0;
         for (String name : names) {
@@ -142,6 +145,33 @@ public class MoshiJsonTest {
         List<Nested> l = moshi.<List<Nested>>adapter(Types.newParameterizedType(List.class, Nested.class))
                 .fromJson("[{\"value\":\"a\"}]");
         assertEquals("a", l.get(0).value);
+    }
+
+    /**
+     * The app's classes under id/laukpauk/data/model, from every entry of the class path: Java and Kotlin classes are
+     * compiled to different directories. Leaves out what isn't a DTO: tests, the adapters Moshi generates, and the
+     * classes the Kotlin compiler adds.
+     */
+    private static Set<String> modelClassNames() throws Exception {
+        Set<File> roots = new LinkedHashSet<>();
+        roots.add(new File(BuyerNotification.class.getProtectionDomain().getCodeSource().getLocation().toURI()));
+        for (String entry : System.getProperty("java.class.path").split(File.pathSeparator)) {
+            File root = new File(entry);
+            if (root.isDirectory() || root.isFile() && entry.endsWith(".jar")) {
+                roots.add(root);
+            }
+        }
+        Set<String> names = new TreeSet<>();
+        for (File root : roots) {
+            for (String name : classNames(root)) {
+                String topLevel = name.contains("$") ? name.substring(0, name.indexOf('$')) : name;
+                if (!topLevel.endsWith("Test") && !topLevel.endsWith("Kt") && !name.endsWith("JsonAdapter")
+                        && !name.endsWith("$Companion")) {
+                    names.add(name);
+                }
+            }
+        }
+        return names;
     }
 
     /** Classes under id/laukpauk/data/model, from a classes directory or a classes jar. */
