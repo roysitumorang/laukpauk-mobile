@@ -70,6 +70,20 @@ class CodeWatcherTest {
     }
 
     @Test
+    fun `an event that the code came asks at once`() {
+        backend.answer("GET events/codes/ch1", "event: code\ndata: {\"state\":\"waiting\"}\n\n")
+        watch()
+        assertEquals(0, asked.size)
+        watcher.stop()
+        backend.answer("GET events/codes/ch1", "event: code\ndata: {\"state\":\"confirmed\"}\n\n")
+        watch()
+        pass(0)
+        assertEquals(1, asked.size)
+        answer(CodeWait.done("signed in"))
+        assertEquals(listOf(CodeResult.Done("signed in")), told)
+    }
+
+    @Test
     fun `expired and refused codes are told and hidden`() {
         watch()
         pass(2)

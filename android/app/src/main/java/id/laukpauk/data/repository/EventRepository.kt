@@ -1,11 +1,13 @@
 package id.laukpauk.data.repository
 
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
 import id.laukpauk.data.model.event.TransactionEvent
 import id.laukpauk.data.remote.EventApi
-import id.laukpauk.data.remote.EventStream
+import id.laukpauk.data.remote.StreamEvent
+import id.laukpauk.data.remote.eventStream
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -30,106 +32,66 @@ class EventRepository(
     }
 
     private val api: EventApi = api(EventApi::class.java)
-    private val main = Handler(Looper.getMainLooper())
     private val listeners = LinkedHashSet<Listener>()
-    private var stream: EventStream? = null
 
-    /** counts the streams asked for, so the callbacks of a stream closed meanwhile are ignored */
-    private var generation = 0
-    private var retryMillis = FIRST_RETRY_MILLIS
-
-    /** a stream was open, then dropped: tell the listeners to reload once it is back */
-    private var dropped = false
+    /** Runs while screens listen. */
+    private var job: Job? = null
 
     /** For a screen that shows now; [remove] the listener when it is hidden. */
     fun add(listener: Listener) {
         listeners.add(listener)
-        if (stream == null && listeners.size == 1) {
-            retryMillis = FIRST_RETRY_MILLIS
-            dropped = false
-            open()
+        if (job?.isActive != true) {
+            job = scope.launch { listen() }
         }
     }
 
     fun remove(listener: Listener) {
         listeners.remove(listener)
         if (listeners.isEmpty()) {
-            close()
+            job?.cancel()
         }
     }
 
-    private fun close() {
-        generation++
-        main.removeCallbacksAndMessages(null)
-        stream?.close()
-        stream = null
-    }
-
-    private fun open() {
-        if (listeners.isEmpty() || authToken().isEmpty()) {
-            return
-        }
-        val asked = ++generation
-        scope.launch {
-            val r = load({ api.buyerTicket() }) { it?.data?.ticket }
-            val ticket = r.data
-            when {
-                asked != generation -> Unit
-                // signed out meanwhile; the next listening screen tries again
-                r.code == 401 || r.code == 403 -> Unit
-                ticket.isNullOrEmpty() -> retry()
-                else -> stream = EventStream.open(
-                    deps.apiClient.okHttp(), "buyer/events?ticket=" + Uri.encode(ticket), streamListener(asked),
-                )
-            }
-        }
-    }
-
-    /** What the stream asked for as number [asked] says; ignored once another one was asked for. */
-    private fun streamListener(asked: Int) = object : EventStream.Listener {
-
-        override fun onEvent(name: String, data: String) {
-            if (asked != generation || name != "transaction") {
+    /** Keeps a stream open until cancelled or signed out; the next listening screen tries again then. */
+    private suspend fun listen() {
+        var retryMillis = FIRST_RETRY_MILLIS
+        var dropped = false // a stream was asked for and ended: events may have been missed
+        while (authToken().isNotEmpty()) {
+            val answer = load({ api.buyerTicket() }) { it?.data?.ticket }
+            if (answer.code == 401 || answer.code == 403) {
                 return
             }
-            val event: TransactionEvent? = deps.apiClient.fromJson(data, TransactionEvent::class.java)
-            if (event?.id == null) {
-                return
-            }
-            notificationRepository.setUnreadCount(event.unreadNotifications.toInt())
-            listeners.toList().forEach { it.onTransaction(event) }
-        }
-
-        override fun onLive(live: Boolean) {
-            if (asked != generation) {
-                return
-            }
-            if (!live) {
+            val ticket = answer.data
+            if (!ticket.isNullOrEmpty()) {
+                eventStream(deps.apiClient.okHttp(), "buyer/events?ticket=" + Uri.encode(ticket)).collect { event ->
+                    when (event) {
+                        is StreamEvent.Message -> tell(event)
+                        StreamEvent.Open -> {
+                            retryMillis = FIRST_RETRY_MILLIS
+                            if (dropped) {
+                                dropped = false
+                                listeners.toList().forEach { it.onReconnected() }
+                            }
+                        }
+                    }
+                }
                 dropped = true
-                stream = null
-                retry()
-                return
             }
-            retryMillis = FIRST_RETRY_MILLIS
-            if (dropped) {
-                dropped = false
-                listeners.toList().forEach { it.onReconnected() }
-            }
+            delay(retryMillis)
+            retryMillis = (retryMillis * 2).coerceAtMost(MAX_RETRY_MILLIS)
         }
     }
 
-    /** Opens the stream again later, waiting twice as long as last time (at most a minute). */
-    private fun retry() {
-        if (listeners.isEmpty()) {
+    private fun tell(message: StreamEvent.Message) {
+        if (message.name != "transaction") {
             return
         }
-        val asked = ++generation
-        main.postDelayed({
-            if (asked == generation) {
-                open()
-            }
-        }, retryMillis)
-        retryMillis = (retryMillis * 2).coerceAtMost(MAX_RETRY_MILLIS)
+        val event: TransactionEvent? = deps.apiClient.fromJson(message.data, TransactionEvent::class.java)
+        if (event?.id == null) {
+            return
+        }
+        notificationRepository.setUnreadCount(event.unreadNotifications.toInt())
+        listeners.toList().forEach { it.onTransaction(event) }
     }
 
     private companion object {

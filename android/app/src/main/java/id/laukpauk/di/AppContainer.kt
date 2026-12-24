@@ -30,7 +30,6 @@ import id.laukpauk.data.repository.StartupRepository
 import id.laukpauk.data.repository.TransactionRepository
 import id.laukpauk.data.repository.UserRepository
 import id.laukpauk.data.repository.VoucherRepository
-import id.laukpauk.util.AppExecutors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,7 +37,7 @@ import kotlinx.coroutines.SupervisorJob
 /**
  * Composition root (manual dependency injection). Created once in [LaukpaukApp.onCreate].
  *
- * Holds the app's singletons: infrastructure (preferences, session, HTTP client, executors) and one instance of
+ * Holds the app's singletons: infrastructure (preferences, session, HTTP client) and one instance of
  * every repository. ViewModels receive the repositories they need through their constructors;
  * screens get the container from their `ScreenHost`.
  */
@@ -51,7 +50,6 @@ class AppContainer internal constructor(
     val prefs = Prefs(application)
     val session = SessionStore(prefs)
     val apiClient = createApiClient(session)
-    val executors = AppExecutors()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val deps = RepositoryDeps(application, apiClient, session, prefs, scope)
 

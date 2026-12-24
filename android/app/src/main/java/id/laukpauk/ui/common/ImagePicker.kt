@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,12 +34,13 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import id.laukpauk.R
-import id.laukpauk.di.AppContainer
 import id.laukpauk.ui.nav.ScreenHost
 import id.laukpauk.ui.theme.LaukpaukTheme
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Camera / gallery picker: the returned function opens a small sheet "Dari Kamera" / "Dari Galery Handphone", then the
@@ -47,11 +49,12 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun ScreenHost.rememberImagePicker(onPicked: (File) -> Unit): () -> Unit {
+    val copying = rememberCoroutineScope()
     /** The file the camera is currently writing to. */
     var target by rememberSaveable { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
-            copyToCache(activity.applicationContext, uri, onPicked)
+            copying.launch { copyToCache(activity.applicationContext, uri)?.let(onPicked) }
         }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { isTaken ->
@@ -98,19 +101,17 @@ fun ScreenHost.rememberImagePicker(onPicked: (File) -> Unit): () -> Unit {
 
 private fun imagesDir(context: Context): File = File(context.cacheDir, "images").apply { mkdirs() }
 
-/** Copies the picked content [uri] into the cache (uploads need a File) in the background; nothing when it fails. */
-private fun copyToCache(context: Context, uri: Uri, onCopied: (File) -> Unit) {
-    val executors = AppContainer.from(context).executors
-    executors.diskIO().execute {
-        try {
-            val extension = if (context.contentResolver.getType(uri) == "image/png") ".png" else ".jpg"
-            val copy = File(imagesDir(context), "PICK_${System.currentTimeMillis()}$extension")
-            val input = context.contentResolver.openInputStream(uri) ?: return@execute
-            input.use { from -> copy.outputStream().use { to -> from.copyTo(to) } }
-            executors.mainThread().execute { onCopied(copy) }
-        } catch (e: IOException) {
-            // nothing is picked then
+/** A copy of the picked content [uri] in the cache (uploads need a File); null when it fails. */
+private suspend fun copyToCache(context: Context, uri: Uri): File? = withContext(Dispatchers.IO) {
+    try {
+        val extension = if (context.contentResolver.getType(uri) == "image/png") ".png" else ".jpg"
+        val copy = File(imagesDir(context), "PICK_${System.currentTimeMillis()}$extension")
+        context.contentResolver.openInputStream(uri)?.use { from ->
+            copy.outputStream().use { to -> from.copyTo(to) }
+            copy
         }
+    } catch (e: IOException) {
+        null
     }
 }
 

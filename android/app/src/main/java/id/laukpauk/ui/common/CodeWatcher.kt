@@ -2,13 +2,16 @@ package id.laukpauk.ui.common
 
 import android.net.Uri
 import id.laukpauk.data.Resource
-import id.laukpauk.data.remote.EventStream
+import id.laukpauk.data.remote.StreamEvent
+import id.laukpauk.data.remote.eventStream
 import id.laukpauk.data.repository.CodeWait
 import id.laukpauk.data.repository.WhatsappCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,24 +67,23 @@ class CodeWatcher(private val scope: CoroutineScope, private val client: OkHttpC
         _code.value = null
     }
 
-    private suspend fun <T> waitFor(code: WhatsappCode, poll: suspend () -> Resource<CodeWait<T>>): CodeResult<T> {
+    private suspend fun <T> waitFor(
+        code: WhatsappCode,
+        poll: suspend () -> Resource<CodeWait<T>>,
+    ): CodeResult<T> = coroutineScope {
         val events = CodeEvents()
-        val stream = EventStream.open(client, "events/codes/" + Uri.encode(code.challenge), events)
-        try {
-            var pause = POLL_MS
-            while (true) {
-                withTimeoutOrNull(pause) { events.came.receive() }
-                if (System.currentTimeMillis() >= code.expiresAtMillis) {
-                    return CodeResult.Expired
-                }
-                resultOf(poll())?.let { return it }
-                // not past the code's expiry, which is told at once
-                val untilExpiry = (code.expiresAtMillis - System.currentTimeMillis()).coerceAtLeast(0)
-                pause = minOf(if (events.isLive) STREAM_POLL_MS else POLL_MS, untilExpiry)
-            }
-        } finally {
-            stream.close()
+        val listening = launch { events.listen(eventStream(client, "events/codes/" + Uri.encode(code.challenge))) }
+        var result: CodeResult<T>? = null
+        var pause = POLL_MS
+        while (result == null) {
+            withTimeoutOrNull(pause) { events.came.receive() }
+            result = if (System.currentTimeMillis() >= code.expiresAtMillis) CodeResult.Expired else resultOf(poll())
+            // not past the code's expiry, which is told at once
+            val untilExpiry = (code.expiresAtMillis - System.currentTimeMillis()).coerceAtLeast(0)
+            pause = minOf(if (events.isLive) STREAM_POLL_MS else POLL_MS, untilExpiry)
         }
+        listening.cancel()
+        result
     }
 
     /** Null: still waiting, or asked without an answer. */
@@ -95,28 +97,26 @@ class CodeWatcher(private val scope: CoroutineScope, private val client: OkHttpC
         }
     }
 
-    /** A state other than "waiting" polls at once. */
-    private class CodeEvents : EventStream.Listener {
+    /** What the code's stream says. */
+    private class CodeEvents {
+        /** The code came: poll at once. */
         val came = Channel<Unit>(Channel.CONFLATED)
         var isLive = false
 
-        override fun onEvent(name: String, data: String) {
-            if (name != "code") {
-                return
+        suspend fun listen(stream: Flow<StreamEvent>) {
+            stream.collect { event ->
+                isLive = true
+                if (event is StreamEvent.Message && event.name == "code" && stateOf(event.data) != WAITING) {
+                    came.trySend(Unit)
+                }
             }
-            isLive = true
-            val state = try {
-                JSONObject(data).optString("state", WAITING)
-            } catch (e: JSONException) {
-                WAITING
-            }
-            if (state != WAITING) {
-                came.trySend(Unit)
-            }
+            isLive = false
         }
 
-        override fun onLive(live: Boolean) {
-            isLive = live
+        private fun stateOf(json: String): String = try {
+            JSONObject(json).optString("state", WAITING)
+        } catch (e: JSONException) {
+            WAITING
         }
     }
 
