@@ -36,47 +36,46 @@ import id.laukpauk.util.AppExecutors
  * Composition root (manual dependency injection). Created once in [LaukpaukApp.onCreate].
  *
  * Holds the app's singletons: infrastructure (preferences, session, HTTP client, executors) and one instance of
- * every repository. ViewModels receive the repositories they need through their constructors, via
- * [ViewModelFactory]; screens get the container from their `ScreenHost`.
+ * every repository. ViewModels receive the repositories they need through their constructors;
+ * screens get the container from their `ScreenHost`.
  */
 class AppContainer internal constructor(
-    @JvmField val application: Application,
+    val application: Application,
     createApiClient: (SessionStore) -> ApiClient,
 ) {
     constructor(application: Application) : this(application, { ApiClient(application, it) })
 
-    @JvmField val prefs = Prefs(application)
-    @JvmField val session = SessionStore(prefs)
-    @JvmField val apiClient = createApiClient(session)
-    @JvmField val executors = AppExecutors()
+    val prefs = Prefs(application)
+    val session = SessionStore(prefs)
+    val apiClient = createApiClient(session)
+    val executors = AppExecutors()
     private val deps = RepositoryDeps(application, apiClient, session, prefs, executors)
 
     // in dependency order: a repository after the ones it takes
-    @JvmField val deliveryRepository = DeliveryRepository(deps)
-    @JvmField val cartRepository = CartRepository(deps, deliveryRepository)
-    @JvmField val notificationRepository = NotificationRepository(deps)
-    @JvmField val pushRepository = PushRepository(deps)
-    @JvmField val accountRepository = AccountRepository(deps, cartRepository, notificationRepository, pushRepository)
-    @JvmField val addressRepository = AddressRepository(deps)
-    @JvmField val authRepository = AuthRepository(deps, cartRepository, notificationRepository, pushRepository)
-    @JvmField val settingRepository = SettingRepository(deps)
-    @JvmField val checkoutRepository = CheckoutRepository(deps, settingRepository, addressRepository)
-    @JvmField val eventRepository = EventRepository(deps, notificationRepository)
-    @JvmField val giftRepository = GiftRepository(deps)
-    @JvmField val voucherRepository = VoucherRepository(deps)
-    @JvmField val homeRepository = HomeRepository(deps, voucherRepository)
-    @JvmField val paymentRepository = PaymentRepository(deps)
-    @JvmField val productRepository = ProductRepository(deps)
-    @JvmField val promoRepository = PromoRepository(deps)
-    @JvmField val recipeRepository = RecipeRepository(deps, cartRepository)
-    @JvmField val searchRepository = SearchRepository(deps)
-    @JvmField val startupRepository = StartupRepository(deps)
-    @JvmField val transactionRepository = TransactionRepository(deps)
-    @JvmField val userRepository = UserRepository(deps, voucherRepository)
+    val deliveryRepository = DeliveryRepository(deps)
+    val cartRepository = CartRepository(deps, deliveryRepository)
+    val notificationRepository = NotificationRepository(deps)
+    val pushRepository = PushRepository(deps)
+    val accountRepository = AccountRepository(deps, cartRepository, notificationRepository, pushRepository)
+    val addressRepository = AddressRepository(deps)
+    val authRepository = AuthRepository(deps, cartRepository, notificationRepository, pushRepository)
+    val settingRepository = SettingRepository(deps)
+    val checkoutRepository = CheckoutRepository(deps, settingRepository, addressRepository)
+    val eventRepository = EventRepository(deps, notificationRepository)
+    val giftRepository = GiftRepository(deps)
+    val voucherRepository = VoucherRepository(deps)
+    val homeRepository = HomeRepository(deps, voucherRepository)
+    val paymentRepository = PaymentRepository(deps)
+    val productRepository = ProductRepository(deps)
+    val promoRepository = PromoRepository(deps)
+    val recipeRepository = RecipeRepository(deps, cartRepository)
+    val searchRepository = SearchRepository(deps)
+    val startupRepository = StartupRepository(deps)
+    val transactionRepository = TransactionRepository(deps)
+    val userRepository = UserRepository(deps, voucherRepository)
 
     companion object {
         /** The container of the running app, from any Context (Activity, View, Application). */
-        @JvmStatic
         fun from(context: Context): AppContainer = (context.applicationContext as LaukpaukApp).appContainer()
     }
 }

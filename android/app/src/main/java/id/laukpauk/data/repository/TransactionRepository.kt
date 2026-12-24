@@ -68,7 +68,6 @@ class TransactionRepository(deps: RepositoryDeps) : BaseRepository(deps) {
         const val PAGE_LIMIT = 25
 
         /** Rows and next-page URL of a `GET buyer/transactions` page. */
-        @JvmStatic
         fun page(body: BuyerTransactionResponses.Page?): Paged<BuyerTransaction> =
             Paged(body?.data?.rows.orEmpty().filterNotNull(), body?.data?.links?.next)
     }

@@ -7,23 +7,23 @@ object BuyerRecipeResponses {
     /** `GET buyer/recipes/:id`: the recipe with its guides and items, in `data`. */
     @JsonClass(generateAdapter = true)
     class One {
-        @JvmField var data: BuyerRecipe? = null
+        var data: BuyerRecipe? = null
     }
 
     @JsonClass(generateAdapter = true)
     class Page {
-        @JvmField var data: PageData? = null
+        var data: PageData? = null
     }
 
     @JsonClass(generateAdapter = true)
     class PageData {
-        @JvmField var links: Links? = null
-        @JvmField var rows: List<BuyerRecipe?>? = null
+        var links: Links? = null
+        var rows: List<BuyerRecipe?>? = null
     }
 
     @JsonClass(generateAdapter = true)
     class Links {
         /** Full URL of the next page; "" on the last page. */
-        @JvmField var next: String? = null
+        var next: String? = null
     }
 }

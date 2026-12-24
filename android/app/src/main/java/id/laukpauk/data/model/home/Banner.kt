@@ -9,9 +9,9 @@ import com.squareup.moshi.JsonClass
  */
 @JsonClass(generateAdapter = true)
 class Banner {
-    @JvmField var id: String? = null
-    @JvmField var name: String? = null
-    @JvmField var description: String? = null
-    @Json(name = "photo_url") @JvmField var photo: String? = null
-    @JvmField var visible: Boolean? = null
+    var id: String? = null
+    var name: String? = null
+    var description: String? = null
+    @Json(name = "photo_url") var photo: String? = null
+    var visible: Boolean? = null
 }

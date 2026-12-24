@@ -18,11 +18,11 @@ import retrofit2.Response
  * A repository owns one feature's data: it talks to its Retrofit API, reads/writes the session in [SessionStore] /
  * [Prefs], and never touches the UI (no Context of an Activity, no dialogs, no navigation).
  */
-abstract class BaseRepository protected constructor(@JvmField protected val deps: RepositoryDeps) {
+abstract class BaseRepository protected constructor(protected val deps: RepositoryDeps) {
 
-    @JvmField protected val session: SessionStore = deps.session
-    @JvmField protected val prefs: Prefs = deps.prefs
-    @JvmField protected val executors: AppExecutors = deps.executors
+    protected val session: SessionStore = deps.session
+    protected val prefs: Prefs = deps.prefs
+    protected val executors: AppExecutors = deps.executors
 
     /** Maps a successful response body to the value the UI needs. */
     fun interface Mapper<T, R> {

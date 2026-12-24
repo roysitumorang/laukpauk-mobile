@@ -14,7 +14,7 @@ import org.junit.Test
 
 /**
  * Kotlin DTOs read the backend's loosely typed JSON, through the adapters
- * Moshi generates. Write a DTO as [Item] does: `@JsonClass(generateAdapter = true)`, `@JvmField var` properties,
+ * Moshi generates. Write a DTO as [Item] does: `@JsonClass(generateAdapter = true)`, `var` properties,
  * and every String, object and list nullable.
  */
 class KotlinDtoTest {
@@ -23,29 +23,29 @@ class KotlinDtoTest {
 
     @JsonClass(generateAdapter = true)
     class Item {
-        @JvmField var flag: Boolean = false
-        @JvmField var boxedFlag: Boolean? = null
-        @JvmField var count: Int = 0
-        @JvmField var boxedCount: Int? = null
-        @JvmField var id: Long = 0
-        @JvmField var price: Double = 0.0
-        @JvmField var text: String? = null
-        @Json(name = "nama_lain") @JvmField var renamed: String? = null
-        @JvmField var nested: Nested? = null
-        @JvmField var list: List<Nested?>? = null
-        @JvmField var raw: Any? = null
+        var flag: Boolean = false
+        var boxedFlag: Boolean? = null
+        var count: Int = 0
+        var boxedCount: Int? = null
+        var id: Long = 0
+        var price: Double = 0.0
+        var text: String? = null
+        @Json(name = "nama_lain") var renamed: String? = null
+        var nested: Nested? = null
+        var list: List<Nested?>? = null
+        var raw: Any? = null
 
         /** A default other than null/0/false, as in BuyerCartItem.productReadyStock. */
-        @JvmField var onByDefault: Boolean = true
+        var onByDefault: Boolean = true
     }
 
     @JsonClass(generateAdapter = true)
     class Nested {
-        @JvmField var value: String? = null
+        var value: String? = null
     }
 
     class WithoutAnnotation {
-        @JvmField var value: String? = null
+        var value: String? = null
     }
 
     private fun item(json: String): Item = moshi.adapter(Item::class.java).fromJson(json)!!

@@ -19,7 +19,6 @@ object Dates {
     }
 
     /** `2026-12-24T10:01:00.123+07:00` → `24 Desember 2026 10:01`, in the phone's time zone; other text as it is. */
-    @JvmStatic
     fun dateTime(value: String?): String = format(value, "d MMMM yyyy HH:mm").ifEmpty { value.orEmpty() }
 
     /** A time in the phone's time zone as [pattern] says (e.g. `EEEE, d MMMM yyyy`); "" when it can't be read. */

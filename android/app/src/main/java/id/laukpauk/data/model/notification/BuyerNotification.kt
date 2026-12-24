@@ -10,15 +10,15 @@ import com.squareup.moshi.JsonClass
  */
 @JsonClass(generateAdapter = true)
 class BuyerNotification {
-    @JvmField var id: String? = null
-    @Json(name = "notification_type") @JvmField var notificationType: String? = null
-    @JvmField var subject: String? = null
-    @JvmField var body: String? = null
+    var id: String? = null
+    @Json(name = "notification_type") var notificationType: String? = null
+    var subject: String? = null
+    var body: String? = null
     /** Full URL of its picture (`photo_url`); null when it has none. */
-    @Json(name = "photo_url") @JvmField var photo: String? = null
-    @JvmField var params: Map<String, String?>? = null
-    @Json(name = "created_at") @JvmField var createdAt: String? = null
-    @Json(name = "read_at") @JvmField var readAt: String? = null
+    @Json(name = "photo_url") var photo: String? = null
+    var params: Map<String, String?>? = null
+    @Json(name = "created_at") var createdAt: String? = null
+    @Json(name = "read_at") var readAt: String? = null
 
     val isRead: Boolean
         get() = readAt != null
@@ -28,34 +28,34 @@ class BuyerNotification {
 
     @JsonClass(generateAdapter = true)
     class Envelope {
-        @JvmField var data: Page? = null
+        var data: Page? = null
     }
 
     @JsonClass(generateAdapter = true)
     class Page {
-        @JvmField var links: Links? = null
-        @JvmField var rows: List<BuyerNotification?>? = null
+        var links: Links? = null
+        var rows: List<BuyerNotification?>? = null
     }
 
     /** `next` is the full URL of the next page; empty on the last one. */
     @JsonClass(generateAdapter = true)
     class Links {
-        @JvmField var next: String? = null
+        var next: String? = null
     }
 
     @JsonClass(generateAdapter = true)
     class Single {
-        @JvmField var data: BuyerNotification? = null
+        var data: BuyerNotification? = null
     }
 
     /** `PUT buyer/notifications/read`: how many it marked read. */
     @JsonClass(generateAdapter = true)
     class ReadAll {
-        @JvmField var data: Count? = null
+        var data: Count? = null
     }
 
     @JsonClass(generateAdapter = true)
     class Count {
-        @JvmField var read: Long = 0
+        var read: Long = 0
     }
 }

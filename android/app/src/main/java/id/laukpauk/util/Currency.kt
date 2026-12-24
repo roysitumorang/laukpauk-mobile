@@ -21,12 +21,9 @@ object Currency {
     }
 
     /** "Rp. 15.000". */
-    @JvmStatic
     fun formatRupiah(number: Long, decimalPlaces: Int): String = sign(number) + "Rp. " + digits(number, decimalPlaces)
 
     /** "15.000", or "15.000 kg" for unit "kg". */
-    @JvmStatic
-    @JvmOverloads
     fun formatUnit(number: Long, unit: String? = null): String {
         val text = sign(number) + digits(number, 0)
         return if (unit != null) "$text $unit" else text

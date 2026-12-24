@@ -58,7 +58,6 @@ class AddressRepository(deps: RepositoryDeps) : BaseRepository(deps) {
          * The address at this point (`destination_latitude` / `destination_longitude`), or null. The backend keeps
          * one address per point, and the saved delivery point is copied from an address.
          */
-        @JvmStatic
         fun at(addresses: List<BuyerAddress?>?, latitude: String?, longitude: String?): BuyerAddress? {
             val lat = number(latitude) ?: return null
             val lng = number(longitude) ?: return null

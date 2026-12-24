@@ -117,7 +117,6 @@ class ApiClient internal constructor(session: SessionStore, configure: OkHttpCli
         private const val HTTP_CACHE_BYTES = 20L * 1024 * 1024
 
         /** The app's Moshi configuration: untyped trees with Long whole numbers, lenient scalars and empty objects. */
-        @JvmStatic
         fun createMoshi(): Moshi = Moshi.Builder()
             .add(Any::class.java, JsonTreeAdapter())
             .add(LenientJsonAdapterFactory())

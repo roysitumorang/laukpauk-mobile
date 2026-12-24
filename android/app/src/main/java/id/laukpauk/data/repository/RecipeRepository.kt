@@ -56,7 +56,6 @@ class RecipeRepository(deps: RepositoryDeps, private val cart: CartRepository) :
         const val PAGE_LIMIT = 25
 
         /** Rows and next-page URL of a `GET buyer/recipes` page. */
-        @JvmStatic
         fun page(body: BuyerRecipeResponses.Page?): Paged<BuyerRecipe> =
             Paged(body?.data?.rows.orEmpty().filterNotNull(), body?.data?.links?.next)
     }

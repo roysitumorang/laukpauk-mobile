@@ -19,20 +19,20 @@ class PaymentRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
     /** What the checkout sends with the order; see [transactionBody]. */
     class Order {
-        @JvmField var cartId: String? = null
-        @JvmField var cartItems: List<BuyerCartItem?>? = null
-        @JvmField var recipientName: String? = null
-        @JvmField var recipientMobilePhone: String? = null
-        @JvmField var buyerNote: String? = null
-        @JvmField var deliveryAddressId: String? = null
+        var cartId: String? = null
+        var cartItems: List<BuyerCartItem?>? = null
+        var recipientName: String? = null
+        var recipientMobilePhone: String? = null
+        var buyerNote: String? = null
+        var deliveryAddressId: String? = null
         /** The chosen delivery time exactly as `GET buyer/delivery_plans/now` sent it. */
-        @JvmField var deliveryDatetime: String? = null
-        @JvmField var pointsDiscounted: Boolean = false
-        @JvmField var voucherId: String? = null
+        var deliveryDatetime: String? = null
+        var pointsDiscounted: Boolean = false
+        var voucherId: String? = null
         /** The promotion of a valid promo code (`GET buyer/promotions/:promo_code`). */
-        @JvmField var promotionId: String? = null
-        @JvmField var walletAmount: Long = 0
-        @JvmField var paymentChannelId: String? = null
+        var promotionId: String? = null
+        var walletAmount: Long = 0
+        var paymentChannelId: String? = null
     }
 
     /**

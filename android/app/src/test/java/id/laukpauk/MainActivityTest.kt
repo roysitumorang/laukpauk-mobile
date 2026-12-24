@@ -50,7 +50,7 @@ class MainActivityTest {
 
     private fun idle() {
         shadowOf(Looper.getMainLooper()).idle()
-        // not waitForIdle(), which waits 2 seconds for a Compose screen on an XML one
+        // not waitForIdle(), which waits for animations that never end
         compose.mainClock.advanceTimeBy(100)
         shadowOf(Looper.getMainLooper()).idle()
     }

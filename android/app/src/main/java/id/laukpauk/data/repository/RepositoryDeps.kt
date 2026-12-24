@@ -12,9 +12,9 @@ import id.laukpauk.util.AppExecutors
  * which keeps AppContainer generated and lets features be added without editing a shared wiring file.
  */
 class RepositoryDeps(
-    @JvmField val application: Application,
-    @JvmField val apiClient: ApiClient,
-    @JvmField val session: SessionStore,
-    @JvmField val prefs: Prefs,
-    @JvmField val executors: AppExecutors,
+    val application: Application,
+    val apiClient: ApiClient,
+    val session: SessionStore,
+    val prefs: Prefs,
+    val executors: AppExecutors,
 )

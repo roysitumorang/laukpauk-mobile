@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.laukpauk.R
 
-/** The design system's colours, the same as `values/colors_design.xml` (used by the screens still in XML). */
+/** The design system's colours. */
 object LaukpaukColors {
     /** For accents only (icons, indicators, tints), never behind white text: the contrast is 2.0:1. */
     val Brand = Color(0xFF66CC99)
@@ -78,7 +78,7 @@ val Poppins = FontFamily(
 private fun poppins(size: TextUnit, weight: FontWeight = FontWeight.Normal) =
     TextStyle(fontFamily = Poppins, fontWeight = weight, fontSize = size)
 
-/** The text styles of `values/styles_design.xml` under Material's names. */
+/** The text styles under Material's names. */
 private val Type = Typography(
     displayLarge = poppins(34.sp, FontWeight.Bold),
     displayMedium = poppins(30.sp, FontWeight.Bold),
@@ -87,14 +87,14 @@ private val Type = Typography(
     headlineMedium = poppins(22.sp, FontWeight.SemiBold),
     headlineSmall = poppins(18.sp, FontWeight.SemiBold), // dialog titles
     titleLarge = poppins(16.sp, FontWeight.SemiBold),
-    titleMedium = poppins(15.sp, FontWeight.SemiBold), // TextAppearance.Laukpauk.Title
-    titleSmall = poppins(14.sp, FontWeight.Bold), // TextAppearance.Laukpauk.Price
+    titleMedium = poppins(15.sp, FontWeight.SemiBold),
+    titleSmall = poppins(14.sp, FontWeight.Bold),
     bodyLarge = poppins(16.sp), // text fields
-    bodyMedium = poppins(13.sp), // TextAppearance.Laukpauk.Body
+    bodyMedium = poppins(13.sp),
     bodySmall = poppins(12.sp),
     labelLarge = poppins(14.sp, FontWeight.SemiBold), // buttons
-    labelMedium = poppins(12.sp, FontWeight.SemiBold), // TextAppearance.Laukpauk.Link
-    labelSmall = poppins(11.sp), // TextAppearance.Laukpauk.Caption
+    labelMedium = poppins(12.sp, FontWeight.SemiBold),
+    labelSmall = poppins(11.sp),
 )
 
 private val CornerShapes = Shapes(
@@ -103,7 +103,7 @@ private val CornerShapes = Shapes(
     large = RoundedCornerShape(12.dp), // cards
 )
 
-/** The app's look for Compose screens. Light only, like `AppTheme`. */
+/** The app's look for Compose screens. Light only. */
 @Composable
 fun LaukpaukTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = Colors, typography = Type, shapes = CornerShapes, content = content)

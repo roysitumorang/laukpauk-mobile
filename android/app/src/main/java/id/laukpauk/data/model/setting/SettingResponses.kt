@@ -7,6 +7,6 @@ object SettingResponses {
     /** `GET buyer/setting`. */
     @JsonClass(generateAdapter = true)
     class Buyer {
-        @JvmField var data: BuyerSetting? = null
+        var data: BuyerSetting? = null
     }
 }

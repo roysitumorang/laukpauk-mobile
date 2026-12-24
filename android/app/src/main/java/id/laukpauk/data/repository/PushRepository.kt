@@ -22,7 +22,7 @@ class PushRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
     private val api: PushApi = api(PushApi::class.java)
 
-    /** True when Firebase was initialised (AppStartup does it when the FIREBASE_* values are set). */
+    /** True when Firebase was initialised (PushSetup does it when the FIREBASE_* values are set). */
     private val isEnabled: Boolean
         get() = FirebaseApp.getApps(deps.application).isNotEmpty()
 

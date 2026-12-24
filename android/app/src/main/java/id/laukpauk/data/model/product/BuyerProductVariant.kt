@@ -9,21 +9,21 @@ import com.squareup.moshi.JsonClass
  */
 @JsonClass(generateAdapter = true)
 class BuyerProductVariant {
-    @JvmField var id: String? = null
+    var id: String? = null
     /** The unit, e.g. "1 kg", "ikat". */
-    @Json(name = "stock_unit") @JvmField var stockUnit: String? = null
-    @Json(name = "selling_price") @JvmField var sellingPrice: Long = 0
-    @Json(name = "discount_type") @JvmField var discountType: Int = 0
-    @Json(name = "discount_type_name") @JvmField var discountTypeName: String? = null
+    @Json(name = "stock_unit") var stockUnit: String? = null
+    @Json(name = "selling_price") var sellingPrice: Long = 0
+    @Json(name = "discount_type") var discountType: Int = 0
+    @Json(name = "discount_type_name") var discountTypeName: String? = null
     /** Percent (0-99) for a percentage discount, rupiah for a fixed amount. */
-    @Json(name = "discount_rate") @JvmField var discountRate: Long = 0
+    @Json(name = "discount_rate") var discountRate: Long = 0
     /** The discount applies from this quantity (0 or 1 = always). */
-    @Json(name = "discount_minimum_quantity") @JvmField var discountMinimumQuantity: Long = 0
+    @Json(name = "discount_minimum_quantity") var discountMinimumQuantity: Long = 0
     /** Rupiah off the selling price. */
-    @Json(name = "discount_amount") @JvmField var discountAmount: Long = 0
+    @Json(name = "discount_amount") var discountAmount: Long = 0
     /** Selling price minus the discount. */
-    @Json(name = "sale_price") @JvmField var salePrice: Long = 0
-    @JvmField var description: String? = null
+    @Json(name = "sale_price") var salePrice: Long = 0
+    var description: String? = null
 
     fun hasDiscount(): Boolean = discountAmount > 0 && discountRate > 0
 

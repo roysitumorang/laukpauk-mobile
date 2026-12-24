@@ -68,7 +68,6 @@ class ProductRepository(deps: RepositoryDeps) : BaseRepository(deps) {
         const val DEFAULT_LIMIT = 10
 
         /** Rows and next-page URL of a `GET buyer/products` response (the payload is in `data`). */
-        @JvmStatic
         fun page(body: ProductResponses.BuyerProducts?): Paged<BuyerProduct> =
             Paged(body?.data?.rows.orEmpty().filterNotNull(), body?.data?.next)
     }

@@ -75,7 +75,6 @@ class EventStream private constructor(client: OkHttpClient, path: String, listen
 
     companion object {
         /** Opens the stream at path, relative to the API's base like the Retrofit APIs (e.g. `events/codes/...`). */
-        @JvmStatic
         fun open(client: OkHttpClient, path: String, listener: Listener): EventStream =
             EventStream(client, path, listener)
     }

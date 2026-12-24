@@ -6,12 +6,12 @@ import com.squareup.moshi.JsonClass
 object PushResponses {
     @JsonClass(generateAdapter = true)
     class NotificationTargetEnvelope {
-        @JvmField var data: NotificationTarget? = null
+        var data: NotificationTarget? = null
     }
 
     @JsonClass(generateAdapter = true)
     class NotificationTarget {
-        @JvmField var id: String? = null
-        @JvmField var fid: String? = null
+        var id: String? = null
+        var fid: String? = null
     }
 }

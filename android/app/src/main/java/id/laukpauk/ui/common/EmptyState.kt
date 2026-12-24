@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import id.laukpauk.R
 import id.laukpauk.ui.theme.LaukpaukTheme
 
-/** A screen or list with nothing in it (`view_empty` in XML): the illustration above a muted [message]. */
+/** A screen or list with nothing in it: the illustration above a muted [message]. */
 @Composable
 fun EmptyState(message: String, modifier: Modifier = Modifier) {
     Column(

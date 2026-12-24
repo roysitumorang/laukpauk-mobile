@@ -21,8 +21,8 @@ class GenContainerTest(unittest.TestCase):
                 with open(os.path.join(d, name), "w", encoding="utf-8") as f:
                     f.write(text)
             container = render(read_repositories(d))
-        self.assertIn("    @JvmField val deliveryRepository = DeliveryRepository(deps)\n"
-                      "    @JvmField val cartRepository = CartRepository(deps, deliveryRepository)\n", container)
+        self.assertIn("    val deliveryRepository = DeliveryRepository(deps)\n"
+                      "    val cartRepository = CartRepository(deps, deliveryRepository)\n", container)
         self.assertIn("import id.laukpauk.data.repository.CartRepository\n", container)
         self.assertNotIn("PagedList", container)
 
