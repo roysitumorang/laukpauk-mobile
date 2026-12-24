@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import android.widget.AdapterView
-import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
 import androidx.compose.runtime.snapshots.Snapshot
@@ -18,7 +17,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.text.AnnotatedString
 import androidx.core.view.children
-import com.google.android.material.tabs.TabLayout
 import id.laukpauk.data.remote.ApiClient
 import id.laukpauk.data.repository.FakeBackend
 import id.laukpauk.di.AppContainer
@@ -183,7 +181,7 @@ abstract class ScreenTest {
             list.performItemClick(row, position, list.getItemIdAtPosition(position))
             return
         }
-        val target = generateSequence(view) { it.parent as? View }.firstOrNull { it.hasOnClickListeners() || it is CompoundButton || it is TabLayout.TabView }
+        val target = generateSequence(view) { it.parent as? View }.firstOrNull { it.isClickable }
             // a label beside the picture that is tapped
             ?: (view.parent as ViewGroup).children.firstOrNull { it.hasOnClickListeners() }
             ?: throw AssertionError("nothing to tap at $view")
