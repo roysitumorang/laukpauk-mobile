@@ -1,42 +1,38 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import id.laukpauk.data.model.account.AccountResponses
+import id.laukpauk.data.model.account.UserDetail
+import id.laukpauk.data.remote.ApiClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
 
-import org.junit.Test;
+/** `GET buyer/users/me`: the user, including the wallet balance. */
+class UserMeTest {
 
-import id.laukpauk.data.model.account.AccountResponses;
-import id.laukpauk.data.model.account.UserDetail;
-import id.laukpauk.data.remote.ApiClient;
+    private fun parse(json: String): UserDetail? =
+        ApiClient.createMoshi().adapter(AccountResponses.Me::class.java).fromJson(json)!!.data
 
-/** {@code GET buyer/users/me}: the user, including the wallet balance. */
-public class UserMeTest {
-
-    private static AccountResponses.Me parse(String json) throws Exception {
-        return ApiClient.createMoshi().adapter(AccountResponses.Me.class).fromJson(json);
+    @Test
+    fun readsTheBuyerAndWallet() {
+        val u = parse(
+            """{"status_code":200,"data":{"id":"u1","role":"buyer","name":"Budi",
+                "mobile_phone_confirmed_at":"2026-11-21T16:30:00+07:00","mobile_phone":"+6281234567890",
+                "username":"budi","photo":"","photo_url":"","user_level":"basic","referral_code":"BUDI01",
+                "address":"Jl. Merdeka 1","points":10,"wallet":25000,"created_at":"2026-11-19T10:00:00+07:00"}}"""
+        )!!
+        assertEquals("Budi", u.name)
+        assertEquals("+6281234567890", u.phoneNumber)
+        assertEquals("BUDI01", u.referralCode)
+        assertEquals(25000L, u.walletOrZero())
+        assertEquals(10L, u.pointsOrZero())
     }
 
     @Test
-    public void readsTheBuyerAndWallet() throws Exception {
-        UserDetail u = UserRepository.me(parse("{\"status_code\":200,\"data\":{\"id\":\"u1\",\"role\":\"buyer\","
-                + "\"name\":\"Budi\",\"mobile_phone_confirmed_at\":\"2026-11-21T16:30:00+07:00\","
-                + "\"mobile_phone\":\"+6281234567890\",\"username\":\"budi\","
-                + "\"photo\":\"\",\"photo_url\":\"\",\"user_level\":\"basic\",\"referral_code\":\"BUDI01\","
-                + "\"address\":\"Jl. Merdeka 1\",\"points\":10,"
-                + "\"wallet\":25000,\"created_at\":\"2026-11-19T10:00:00+07:00\"}}"));
-        assertEquals("Budi", u.name);
-        assertEquals("+6281234567890", u.phoneNumber);
-        assertEquals("BUDI01", u.referralCode);
-        assertEquals(25000L, u.walletOrZero());
-        assertEquals(10L, u.pointsOrZero());
-    }
-
-    @Test
-    public void missingWalletIsZero() throws Exception {
-        UserDetail u = UserRepository.me(parse("{\"data\":{\"id\":\"u1\",\"name\":\"Budi\",\"wallet\":null,\"points\":null}}"));
-        assertEquals(0L, u.walletOrZero());
-        assertEquals(0L, u.pointsOrZero());
-        assertNull(UserRepository.me(parse("{\"status_code\":200}")));
-        assertNull(UserRepository.me(null));
+    fun missingWalletIsZero() {
+        val u = parse("""{"data":{"id":"u1","name":"Budi","wallet":null,"points":null}}""")!!
+        assertEquals(0L, u.walletOrZero())
+        assertEquals(0L, u.pointsOrZero())
+        assertNull(parse("""{"status_code":200}"""))
     }
 }

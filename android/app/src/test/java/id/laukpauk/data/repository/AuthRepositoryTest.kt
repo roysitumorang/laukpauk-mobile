@@ -1,41 +1,34 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import static org.junit.Assert.assertEquals;
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
-import org.junit.Test;
-
-/** The sign-in password is sent base64-encoded. */
-public class AuthRepositoryTest {
+/** The login and password as they are sent. */
+class AuthRepositoryTest {
 
     @Test
-    public void passwordIsStandardBase64OfItsUtf8Bytes() {
-        assertEquals("cmFoYXNpYTEyMw==", AuthRepository.base64("rahasia123"));
-        assertEquals("cMOkc3N3w7ZyZA==", AuthRepository.base64("pässwörd"));
-        assertEquals("Pz4/Pg==", AuthRepository.base64("?>?>"));
+    fun passwordIsStandardBase64OfItsUtf8Bytes() {
+        assertEquals("cmFoYXNpYTEyMw==", AuthRepository.base64("rahasia123"))
+        assertEquals("cMOkc3N3w7ZyZA==", AuthRepository.base64("pässwörd"))
+        assertEquals("Pz4/Pg==", AuthRepository.base64("?>?>"))
     }
 
     @Test
-    public void emptyOrMissingPasswordEncodesToEmptyText() {
-        assertEquals("", AuthRepository.base64(""));
-        assertEquals("", AuthRepository.base64(null));
+    fun emptyOrMissingPasswordEncodesToEmptyText() {
+        assertEquals("", AuthRepository.base64(""))
+        assertEquals("", AuthRepository.base64(null))
     }
 
     @Test
-    public void loginValue_phoneNumbersBecomeE164() {
-        assertEquals("+6281234567890", AuthRepository.loginValue("081234567890"));
-        assertEquals("+6281234567890", AuthRepository.loginValue("6281234567890"));
-        assertEquals("+6281234567890", AuthRepository.loginValue("81234567890"));
-        assertEquals("+6281234567890", AuthRepository.loginValue("+62 812-3456-7890"));
-        assertEquals("+6281234567890", AuthRepository.loginValue(" 0812 3456 7890 "));
+    fun loginValue_phoneNumbersBecomeE164() {
+        for (typed in listOf("081234567890", "6281234567890", "81234567890", "+62 812-3456-7890", " 0812 3456 7890 ")) {
+            assertEquals(typed, "+6281234567890", AuthRepository.loginValue(typed))
+        }
     }
 
     @Test
-    public void loginValue_usernameIsLowerCased() {
-        assertEquals("budi", AuthRepository.loginValue(" Budi "));
-    }
-
-    @Test
-    public void confirmToken_isTheBase64OfTheCode() {
-        assertEquals("MTIzNDU2", AuthRepository.base64("123456"));
+    fun loginValue_usernameIsLowerCased() {
+        assertEquals("budi", AuthRepository.loginValue(" Budi "))
+        assertEquals("", AuthRepository.loginValue(null))
     }
 }

@@ -1,143 +1,128 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import android.util.Log;
-
-import androidx.annotation.Nullable;
-
-import com.google.firebase.FirebaseApp;
-import com.google.firebase.installations.FirebaseInstallations;
-import com.google.firebase.messaging.FirebaseMessaging;
-
-import id.laukpauk.BuildConfig;
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.remote.PushApi;
+import android.util.Log
+import com.google.firebase.FirebaseApp
+import com.google.firebase.installations.FirebaseInstallations
+import com.google.firebase.messaging.FirebaseMessaging
+import id.laukpauk.BuildConfig
+import id.laukpauk.data.remote.PushApi
 
 /**
  * Push notification registration with Firebase Cloud Messaging, by Firebase Installation ID (FID):
- * <ul>
- *   <li>every install registers with FCM and subscribes to the broadcast topic
- *       {@code BuildConfig.FCM_BROADCAST_TOPIC} ("Info" notifications for everyone);</li>
- *   <li>a signed-in buyer's device sends its FID to the backend ({@code POST buyer/notification_targets}),
- *       which sends personal notifications to the buyer's FIDs; sign-out removes it again
- *       ({@code DELETE buyer/notification_targets/{fid}}), so this device stops receiving the buyer's personal
- *       notifications. When that call fails, the FID is deleted on the device instead and the app registers again
- *       with a new one.</li>
- * </ul>
- * Everything is a no-op when Firebase is not configured (see {@code FIREBASE_*} in laukpauk.properties).
+ * - every install registers with FCM and subscribes to the broadcast topic `BuildConfig.FCM_BROADCAST_TOPIC` ("Info"
+ *   notifications for everyone);
+ * - a signed-in buyer's device sends its FID to the backend (`POST buyer/notification_targets`), which sends personal
+ *   notifications to the buyer's FIDs; sign-out removes it again (`DELETE buyer/notification_targets/{fid}`), so this
+ *   device stops receiving the buyer's personal notifications. When that call fails, the FID is deleted on the device
+ *   instead and the app registers again with a new one.
+ *
+ * Everything is a no-op when Firebase is not configured (see `FIREBASE_*` in laukpauk.properties).
  */
-public class PushRepository extends BaseRepository {
+class PushRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
-    private static final String TAG = "PushRepository";
-
-    private final PushApi api;
-
-    public PushRepository(RepositoryDeps deps) {
-        super(deps);
-        this.api = api(PushApi.class);
-    }
+    private val api: PushApi = api(PushApi::class.java)
 
     /** True when Firebase was initialised (AppStartup does it when the FIREBASE_* values are set). */
-    public boolean isEnabled() {
-        return !FirebaseApp.getApps(deps.application).isEmpty();
-    }
+    private val isEnabled: Boolean
+        get() = FirebaseApp.getApps(deps.application).isNotEmpty()
 
     /**
-     * App start: register with FCM, subscribe to the broadcast topic and send a signed-in buyer's FID. Saving the
-     * FID is idempotent on the backend, so doing it on every start heals a lost registration.
+     * App start: register with FCM, subscribe to the broadcast topic and send a signed-in buyer's FID. Saving the FID
+     * is idempotent on the backend, so doing it on every start heals a lost registration.
      */
-    public void start() {
-        if (!isEnabled()) {
-            return;
+    fun start() {
+        if (!isEnabled) {
+            return
         }
-        registerWithFcm();
-        if (!authToken().isEmpty()) {
-            saveCurrentFid();
+        registerWithFcm()
+        if (authToken().isNotEmpty()) {
+            saveCurrentFid()
         }
     }
 
     /** After a successful sign-in / OTP confirmation. */
-    public void onSignedIn() {
-        if (isEnabled()) {
-            saveCurrentFid();
+    fun onSignedIn() {
+        if (isEnabled) {
+            saveCurrentFid()
         }
     }
 
     /** FirebaseMessagingService.onRegistered: FCM registered this app instance by its (possibly new) FID. */
-    public void onRegistered(String fid) {
-        if (!authToken().isEmpty()) {
-            save(fid);
-        }
+    fun onRegistered(fid: String?) {
+        save(fid)
     }
 
     /**
      * Before the session is cleared on sign-out: removes this device's FID from the buyer's notification targets
      * (needs the auth token, so call it first). When that fails, deletes the FID on the device, so the backend's
      * notifications to it no longer reach this device, and registers again with a new FID for the broadcast topic.
-     * {@code done} always runs (main thread).
+     * [done] always runs (main thread).
      */
-    public void onSigningOut(Runnable done) {
-        if (!isEnabled() || authToken().isEmpty()) {
-            done.run();
-            return;
+    fun onSigningOut(done: () -> Unit) {
+        if (!isEnabled || authToken().isEmpty()) {
+            done()
+            return
         }
-        FirebaseInstallations.getInstance().getId()
-                .addOnSuccessListener(fid -> enqueue(api.deleteNotificationTarget(fid), body -> true,
-                        (Resource<Boolean> r) -> {
-                            if (!r.isSuccess()) {
-                                Log.w(TAG, "deleteNotificationTarget failed: " + r.message);
-                                deleteInstallation();
-                            }
-                            done.run();
-                        }))
-                .addOnFailureListener(e -> {
-                    Log.w(TAG, "getId", e);
-                    deleteInstallation();
-                    done.run();
-                });
+        FirebaseInstallations.getInstance().id
+            .addOnSuccessListener { fid ->
+                enqueue(api.deleteNotificationTarget(fid), { true }, ResultCallback<Boolean> { r ->
+                    if (!r.isSuccess) {
+                        Log.w(TAG, "deleteNotificationTarget failed: ${r.message}")
+                        deleteInstallation()
+                    }
+                    done()
+                })
+            }
+            .addOnFailureListener { e ->
+                Log.w(TAG, "getId", e)
+                deleteInstallation()
+                done()
+            }
     }
 
     /**
      * The backend refused the session (its JWT is gone), so this device's FID can't be removed from the buyer's
      * notification targets: the FID is deleted on the device instead, as when sign-out's removal fails.
      */
-    public void onSessionExpired() {
-        if (isEnabled()) {
-            deleteInstallation();
+    fun onSessionExpired() {
+        if (isEnabled) {
+            deleteInstallation()
         }
     }
 
-    private void deleteInstallation() {
+    private fun deleteInstallation() {
         FirebaseInstallations.getInstance().delete()
-                .addOnFailureListener(e -> Log.w(TAG, "delete installation", e))
-                .addOnCompleteListener(task -> registerWithFcm());
+            .addOnFailureListener { e -> Log.w(TAG, "delete installation", e) }
+            .addOnCompleteListener { registerWithFcm() }
     }
 
-    private void registerWithFcm() {
-        FirebaseMessaging messaging = FirebaseMessaging.getInstance();
-        messaging.register()
-                .addOnFailureListener(e -> Log.w(TAG, "register", e));
-        String topic = BuildConfig.FCM_BROADCAST_TOPIC;
-        if (topic != null && !topic.isEmpty()) {
-            messaging.subscribeToTopic(topic)
-                    .addOnFailureListener(e -> Log.w(TAG, "subscribe " + topic, e));
+    private fun registerWithFcm() {
+        val messaging = FirebaseMessaging.getInstance()
+        messaging.register().addOnFailureListener { e -> Log.w(TAG, "register", e) }
+        val topic = BuildConfig.FCM_BROADCAST_TOPIC
+        if (topic.isNotEmpty()) {
+            messaging.subscribeToTopic(topic).addOnFailureListener { e -> Log.w(TAG, "subscribe $topic", e) }
         }
     }
 
-    private void saveCurrentFid() {
-        FirebaseInstallations.getInstance().getId()
-                .addOnSuccessListener(this::save)
-                .addOnFailureListener(e -> Log.w(TAG, "getId", e));
+    private fun saveCurrentFid() {
+        FirebaseInstallations.getInstance().id
+            .addOnSuccessListener { save(it) }
+            .addOnFailureListener { e -> Log.w(TAG, "getId", e) }
     }
 
-    private void save(@Nullable final String fid) {
-        if (fid == null || fid.isEmpty() || authToken().isEmpty()) {
-            return;
+    private fun save(fid: String?) {
+        if (fid.isNullOrEmpty() || authToken().isEmpty()) {
+            return
         }
-        enqueue(api.saveNotificationTarget(body("fid", fid)), body -> body != null && body.data != null,
-                (Resource<Boolean> r) -> {
-                    if (!r.isSuccess()) {
-                        Log.w(TAG, "saveNotificationTarget failed: " + r.message);
-                    }
-                });
+        enqueue(api.saveNotificationTarget(body("fid", fid)), { it?.data != null }, ResultCallback<Boolean> { r ->
+            if (!r.isSuccess) {
+                Log.w(TAG, "saveNotificationTarget failed: ${r.message}")
+            }
+        })
+    }
+
+    private companion object {
+        const val TAG = "PushRepository"
     }
 }

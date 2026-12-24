@@ -67,7 +67,7 @@ class AccountRepositoriesTest {
         val r = resultOf { auth.login("budi", "x", it) }
         assertTrue(r.isSuccess)
         assertFalse(r.data!!.authenticated)
-        assertEquals("account locked", r.data!!.message)
+        assertEquals("account locked", r.data.message)
         backend.answer("POST buyer/users/sign_in", "{}", 500)
         assertTrue(resultOf { auth.login("budi", "x", it) }.isError)
         backend.answer("POST buyer/users/sign_in", """{"id_token":"jwt"}""")
