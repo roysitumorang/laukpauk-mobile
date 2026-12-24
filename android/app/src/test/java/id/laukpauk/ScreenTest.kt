@@ -165,7 +165,10 @@ abstract class ScreenTest {
                 },
                 { view.onEditorAction(view.imeOptions) },
             )
-            is TextView -> into += Node(view.text.toString(), { tap(view) })
+            is TextView -> into += Node(
+                view.text.toString().ifEmpty { view.contentDescription?.toString().orEmpty() },
+                { tap(view) },
+            )
             else -> if (view.contentDescription != null) into += Node(view.contentDescription.toString(), { tap(view) })
         }
         if (view is ViewGroup) {

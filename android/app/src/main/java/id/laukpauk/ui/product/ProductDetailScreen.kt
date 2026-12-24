@@ -236,19 +236,19 @@ private fun OtherProducts(product: BuyerProduct, onOpen: (BuyerProduct) -> Unit)
                 )
             }
         } else {
-            Tiles(others, onOpen)
+            ProductTiles(others, onOpen)
         }
     }
     if (together.isNotEmpty()) {
         Block {
             BlockTitle(R.string.product_bought_together)
-            Tiles(together, onOpen)
+            ProductTiles(together, onOpen)
         }
     }
 }
 
 @Composable
-private fun Tiles(products: List<BuyerProduct>, onOpen: (BuyerProduct) -> Unit) {
+internal fun ProductTiles(products: List<BuyerProduct>, onOpen: (BuyerProduct) -> Unit) {
     LazyRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         items(products) {
             Column(Modifier.width(131.dp).clickable { onOpen(it) }) {
