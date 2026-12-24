@@ -41,7 +41,8 @@ import id.laukpauk.ui.delivery.DeliveryFlow
 import id.laukpauk.ui.theme.LaukpaukColors
 import id.laukpauk.ui.theme.LaukpaukTheme
 
-private const val ADDRESS_MAX = 30
+/** Longer delivery addresses are cut in the header. */
+internal const val ADDRESS_MAX = 30
 
 /** The header of a tab screen, with the app's delivery address and counters ([HeaderView] in XML screens). */
 @Composable

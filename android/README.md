@@ -112,7 +112,8 @@ Screens are moving from XML layouts to Jetpack Compose, one feature at a time:
 - `ui/common` has the shared parts: `BuyerHeader`, `TopBar`, `SearchField`, `EmptyState`, `Loading`, `PrimaryButton`,
   `SecondaryButton`, `NetworkImage` and `AssetImage` (Coil; the XML screens use Glide).
 - A converted screen's Fragment only returns `composeScreen { ... }` from `onCreateView` and handles navigation.
-- Tests of composables run on the JVM with Robolectric (`CommonComposablesTest`), in `testDebugUnitTest`.
+- Tests run on the JVM with Robolectric, in `testDebugUnitTest`: composables (`CommonComposablesTest`) and the whole app
+  without a backend (`MainActivityTest` opens every screen, signed out and signed in).
 
 ### Resources
 
