@@ -69,9 +69,7 @@
         android:id="@+id/productListFragment"
         android:name="id.laukpauk.ui.home.ProductListFragment">
         <argument android:name="title" app:argType="string" android:defaultValue="" />
-        <argument android:name="subTitle" app:argType="string" app:nullable="true" android:defaultValue="@null" />
         <argument android:name="products" app:argType="string" android:defaultValue="[]" />
-        <argument android:name="isReadyToShow" app:argType="boolean" android:defaultValue="true" />
     </fragment>
 
     <fragment

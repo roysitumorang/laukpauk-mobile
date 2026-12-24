@@ -9,6 +9,7 @@ import android.widget.AdapterView
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -67,6 +68,7 @@ abstract class ScreenTest {
 
     @Before
     fun startApp() {
+        compose.mainClock.autoAdvance = false // the banners never stop moving
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         idle()
         activity.navController.navigate(R.id.homePageFragment)
@@ -81,8 +83,15 @@ abstract class ScreenTest {
     protected fun signIn() = container.session.saveSignIn("jwt", null, mapOf("id" to "u1"))
 
     protected fun idle() {
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(700))
-        compose.waitForIdle()
+        repeat(3) {
+            Snapshot.sendApplyNotifications()
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(240))
+            compose.mainClock.advanceTimeBy(240)
+        }
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        // not waitForIdle(), which waits 2 seconds for a Compose screen on an XML one
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     protected fun open(destination: Int, vararg args: Pair<String, String>) {
