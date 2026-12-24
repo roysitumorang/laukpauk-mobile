@@ -144,8 +144,9 @@ abstract class ScreenTest {
     )
 
     private fun nodes(): List<Node> {
-        // the last window: an open dialog, sheet or menu, else the activity
-        val window = WindowInspector.getGlobalWindowViews().last { it.isAttachedToWindow && it.visibility == View.VISIBLE }
+        // the last open dialog, sheet or menu, else the activity
+        val windows = WindowInspector.getGlobalWindowViews().filter { it.isAttachedToWindow && it.visibility == View.VISIBLE }
+        val window = windows.lastOrNull { it !== activity.window.decorView } ?: windows.last()
         return mutableListOf<Node>().also { collect(window, it) }
     }
 
