@@ -1,125 +1,83 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import androidx.annotation.Nullable;
+import id.laukpauk.data.Resource
+import id.laukpauk.data.model.address.AddressResponses
+import id.laukpauk.data.model.address.BuyerAddress
+import id.laukpauk.data.remote.AddressApi
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+/** The signed-in buyer's delivery addresses (`buyer/delivery_addresses`). */
+class AddressRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.address.AddressResponses;
-import id.laukpauk.data.model.address.BuyerAddress;
-import id.laukpauk.data.remote.AddressApi;
-
-/** The signed-in buyer's delivery addresses ({@code buyer/delivery_addresses}). */
-public class AddressRepository extends BaseRepository {
-
-    /** Addresses per request (the largest page the backend allows). */
-    static final int LIMIT = 100;
-    /** Pages followed at most (safety net against a looping {@code next}). */
-    private static final int MAX_PAGES = 10;
-
-    private final AddressApi api;
-
-    public AddressRepository(RepositoryDeps deps) {
-        super(deps);
-        this.api = api(AddressApi.class);
-    }
+    private val api: AddressApi = api(AddressApi::class.java)
 
     /** True when a buyer is signed in (the address book needs the JWT). */
-    public boolean isSignedIn() {
-        return !authToken().isEmpty();
+    val isSignedIn: Boolean
+        get() = authToken().isNotEmpty()
+
+    /** All the buyer's addresses, the main one first (`data.links.next` pages are followed). */
+    fun list(callback: ResultCallback<List<BuyerAddress>>) {
+        val all = ArrayList<BuyerAddress>()
+        enqueue(api.list(LIMIT), { it?.data }) { collect(it, all, 1, callback) }
     }
 
-    /** All the buyer's addresses, the main one first ({@code data.links.next} pages are followed). */
-    public void list(ResultCallback<List<BuyerAddress>> callback) {
-        List<BuyerAddress> all = new ArrayList<>();
-        enqueue(api.list(LIMIT), AddressRepository::page, r -> collect(r, all, 1, callback));
-    }
-
-    private void collect(Resource<AddressResponses.Page> r, List<BuyerAddress> all, int pages,
-                         ResultCallback<List<BuyerAddress>> callback) {
-        if (!r.isSuccess()) {
-            callback.onResult(Resource.<List<BuyerAddress>>error(r.message, r.code));
-            return;
+    private fun collect(
+        r: Resource<AddressResponses.Page>,
+        all: MutableList<BuyerAddress>,
+        pages: Int,
+        callback: ResultCallback<List<BuyerAddress>>,
+    ) {
+        if (!r.isSuccess) {
+            callback.onResult(Resource.error(r.message, r.code))
+            return
         }
-        AddressResponses.Page page = r.data;
-        if (page != null && page.rows != null) {
-            for (BuyerAddress a : page.rows) {
-                if (a != null && a.id != null) {
-                    all.add(a);
-                }
+        val rows = r.data?.rows.orEmpty()
+        all += rows.filterNotNull().filter { it.id != null }
+        val next = r.data?.links?.next
+        if (next.isNullOrBlank() || pages >= MAX_PAGES || rows.size < LIMIT) {
+            callback.onResult(Resource.success(all))
+            return
+        }
+        enqueue(api.page(next), { it?.data }) { collect(it, all, pages + 1, callback) }
+    }
+
+    /** Creates (`address.id` null) or updates the address; answers the saved one. */
+    fun save(address: BuyerAddress, callback: ResultCallback<BuyerAddress>) {
+        val id = address.id
+        val body = requestBody(address)
+        enqueue(if (id.isNullOrEmpty()) api.create(body) else api.update(id, body), { it?.data }, callback)
+    }
+
+    companion object {
+        /** Addresses per request (the largest page the backend allows). */
+        private const val LIMIT = 100
+
+        /** Pages followed at most (safety net against a looping `next`). */
+        private const val MAX_PAGES = 10
+
+        /**
+         * The address at this point (`destination_latitude` / `destination_longitude`), or null. The backend keeps
+         * one address per point, and the saved delivery point is copied from an address.
+         */
+        @JvmStatic
+        fun at(addresses: List<BuyerAddress?>?, latitude: String?, longitude: String?): BuyerAddress? {
+            val lat = number(latitude) ?: return null
+            val lng = number(longitude) ?: return null
+            return addresses?.firstOrNull {
+                same(number(it?.destinationLatitude), lat) && same(number(it?.destinationLongitude), lng)
             }
         }
-        String next = page == null || page.links == null ? null : page.links.next;
-        if (next == null || next.trim().isEmpty() || pages >= MAX_PAGES
-                || page.rows == null || page.rows.size() < LIMIT) {
-            callback.onResult(Resource.success(all));
-            return;
-        }
-        enqueue(api.page(next), AddressRepository::page, n -> collect(n, all, pages + 1, callback));
-    }
 
-    @Nullable
-    private static AddressResponses.Page page(@Nullable AddressResponses.AddressList body) {
-        return body == null ? null : body.data;
-    }
+        private fun same(a: Double?, b: Double): Boolean = a != null && Math.abs(a - b) < 1e-7
 
-    /** Creates ({@code address.id} null) or updates the address; answers the saved one. */
-    public void save(BuyerAddress address, ResultCallback<BuyerAddress> callback) {
-        Map<String, Object> body = body(address);
-        boolean update = address.id != null && !address.id.isEmpty();
-        enqueue(update ? api.update(address.id, body) : api.create(body),
-                (AddressResponses.Saved s) -> s == null ? null : s.data, callback);
-    }
+        private fun number(s: String?): Double? = s?.trim()?.toDoubleOrNull()
 
-    /**
-     * The address at this point ({@code destination_latitude} / {@code destination_longitude}), or null. The
-     * backend keeps one address per point, and the saved delivery point is copied from an address.
-     */
-    @Nullable
-    public static BuyerAddress at(@Nullable List<BuyerAddress> addresses, @Nullable String latitude,
-                                  @Nullable String longitude) {
-        Double lat = number(latitude);
-        Double lng = number(longitude);
-        if (addresses == null || lat == null || lng == null) {
-            return null;
-        }
-        for (BuyerAddress a : addresses) {
-            Double aLat = a == null ? null : number(a.destinationLatitude);
-            Double aLng = a == null ? null : number(a.destinationLongitude);
-            if (aLat != null && aLng != null && Math.abs(aLat - lat) < 1e-7 && Math.abs(aLng - lng) < 1e-7) {
-                return a;
-            }
-        }
-        return null;
-    }
-
-    @Nullable
-    private static Double number(@Nullable String s) {
-        if (s == null) {
-            return null;
-        }
-        try {
-            return Double.parseDouble(s.trim());
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    static Map<String, Object> body(BuyerAddress a) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("destination_longitude", nz(a.destinationLongitude).trim());
-        body.put("destination_latitude", nz(a.destinationLatitude).trim());
-        body.put("street_address", nz(a.streetAddress).trim());
-        body.put("street_address_note", nz(a.streetAddressNote).trim());
-        body.put("label", nz(a.label).trim());
-        body.put("main", a.main);
-        return body;
-    }
-
-    private static String nz(@Nullable String s) {
-        return s == null ? "" : s;
+        internal fun requestBody(a: BuyerAddress): Map<String, Any?> = linkedMapOf(
+            "destination_longitude" to a.destinationLongitude.orEmpty().trim(),
+            "destination_latitude" to a.destinationLatitude.orEmpty().trim(),
+            "street_address" to a.streetAddress.orEmpty().trim(),
+            "street_address_note" to a.streetAddressNote.orEmpty().trim(),
+            "label" to a.label.orEmpty().trim(),
+            "main" to a.main,
+        )
     }
 }

@@ -35,7 +35,7 @@ class SmallRepositoriesTest {
         backend.answer("GET p2", addresses(100, 3, backend.base + "p3"))
         val r = resultOf(repository::list)
         assertEquals(103, r.data!!.size)
-        assertEquals("a102", r.data!!.last().id)
+        assertEquals("a102", r.data.last().id)
         assertEquals(listOf("GET buyer/delivery_addresses?limit=100", "GET p2"), backend.lines)
         backend.offline("GET p2")
         assertTrue(resultOf(repository::list).isError)
@@ -91,6 +91,12 @@ class SmallRepositoriesTest {
     }
 
     @Test
+    fun aNotificationWithoutAnIdIsAnError() {
+        assertTrue(NotificationRepository(backend.deps).getNotification(null).value!!.isError)
+        assertEquals(0, backend.requests.size)
+    }
+
+    @Test
     fun theBadgeIsZeroSignedOutAndKeptWhenTheRequestFails() {
         val repository = NotificationRepository(backend.deps)
         repository.setUnreadCount(-1)
@@ -113,7 +119,7 @@ class SmallRepositoriesTest {
             """{"data":{"rows":[{"id":"n1"},null],"links":{"next":"${backend.base}n?page=2"}}}""",
         )
         backend.answer("GET n?page=2", """{"data":{"rows":[{"id":"n2"}],"links":{"next":""}}}""")
-        val list = NotificationRepository(backend.deps).notifications
+        val list = NotificationRepository(backend.deps).getNotifications()
         assertEquals(listOf("n1"), list.rows().value!!.data!!.map { it.id })
         list.loadMore()
         assertEquals(listOf("n1", "n2"), list.rows().value!!.data!!.map { it.id })
@@ -177,13 +183,20 @@ class SmallRepositoriesTest {
         assertEquals(listOf("POST buyer/products/p1/views"), backend.lines)
     }
 
+    @Test
+    fun boughtTogetherWithTheCart() {
+        backend.answer("GET buyer/products/bought_together?product_ids=p1%2Cp2", """{"data":{"rows":[{"id":"p3"}]}}""")
+        val r = resultOf { ProductRepository(backend.deps).getBoughtTogether(listOf("p1", "p2"), it) }
+        assertEquals("p3", r.data!!.single().id)
+    }
+
     // ------------------------------------------------------------------ promotions
 
     @Test
     fun onlyProductPromotionsOpen() {
         val repository = PromoRepository(backend.deps)
         backend.answer("GET buyer/promotions", """{"data":[null,{"name":"Gajian","items":[{"id":"i1"},null]},{}]}""")
-        assertEquals("Gajian", repository.promotionItems.value!!.data!!.single().promotionName)
+        assertEquals("Gajian", repository.getPromotionItems().value!!.data!!.single().promotionName)
         backend.answer("GET buyer/promotions/p1", """{"data":{"id":"p1","promotion_type":1}}""")
         assertEquals("p1", repository.getPromotion("p1").value!!.data!!.id)
         backend.answer("GET buyer/promotions/p1", """{"data":{"id":"p1","promotion_type":0}}""")
@@ -205,7 +218,7 @@ class SmallRepositoriesTest {
         assertTrue(Regex("\\d+:\\d+:\\d+ \\d+/\\d+/\\d{4}").matches(shown.first().onTime!!))
         val left = resultOf { repository.removeHistory(shown.first(), it) }.data!!
         assertEquals("s21", left.first().title)
-        assertEquals("s1", repository.searchHistory.first().title)
+        assertEquals("s1", repository.getSearchHistory().first().title)
         assertEquals(0, resultOf(repository::clearHistory).data!!.size)
         assertEquals("[]", backend.stored.values["searchHistory"])
         assertEquals(0, backend.requests.size)
@@ -216,7 +229,7 @@ class SmallRepositoriesTest {
         backend.stored.values["searchHistory"] = """[{"title":"rendang","onTime":"8:5:1 3/12/2026"}]"""
         assertEquals("rendang", resultOf(SearchRepository(backend.deps)::loadHistory).data!!.single().title)
         backend.stored.values["searchHistory"] = "broken"
-        assertEquals(0, SearchRepository(backend.deps).searchHistory.size)
+        assertEquals(0, SearchRepository(backend.deps).getSearchHistory().size)
     }
 
     @Test
@@ -311,7 +324,7 @@ class SmallRepositoriesTest {
         backend.answer("GET buyer/cart", "{}", 401)
         assertEquals(401, resultOf(repository::countForCart).code)
         backend.answer("GET buyer/vouchers", """{"data":[{"id":"v1"}]}""")
-        assertEquals("v1", repository.vouchers.value!!.data!!.single().id)
+        assertEquals("v1", repository.getVouchers().value!!.data!!.single().id)
         backend.answer("GET buyer/vouchers/v1", """{"data":{"id":"v1"}}""")
         assertNotNull(repository.getVoucherDetail("v1").value!!.data)
     }

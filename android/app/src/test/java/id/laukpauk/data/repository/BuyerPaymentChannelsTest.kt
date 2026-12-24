@@ -1,34 +1,32 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import static org.junit.Assert.assertEquals;
+import id.laukpauk.data.model.payment.PaymentChannelsResponse
+import id.laukpauk.data.remote.ApiClient
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
-import org.junit.Test;
+/** `GET buyer/payment_channels?amount=...`: the payment options at checkout. */
+class BuyerPaymentChannelsTest {
 
-import id.laukpauk.data.model.payment.PaymentChannel;
-import id.laukpauk.data.model.payment.PaymentChannelsResponse;
-import id.laukpauk.data.remote.ApiClient;
-
-/** {@code GET buyer/payment_channels?amount=...}: the payment options at checkout. */
-public class BuyerPaymentChannelsTest {
+    private fun parse(json: String) =
+        ApiClient.createMoshi().adapter(PaymentChannelsResponse::class.java).fromJson(json)
 
     @Test
-    public void readsTheChannels() throws Exception {
-        String json = "{\"status_code\":200,\"status\":\"OK\",\"message\":\"\",\"data\":["
-                + "{\"id\":\"c1\",\"name\":\"BCA Virtual Account\",\"channel_code\":\"BCA_VIRTUAL_ACCOUNT\"},"
-                + "{\"id\":\"c2\",\"name\":\"QRIS\",\"channel_code\":\"QRIS\"}]}";
-        PaymentChannelsResponse body = ApiClient.createMoshi().adapter(PaymentChannelsResponse.class).fromJson(json);
-        assertEquals(2, PaymentRepository.channels(body).size());
-        PaymentChannel ch = PaymentRepository.channels(body).get(0);
-        assertEquals("c1", ch.id);
-        assertEquals("BCA Virtual Account", ch.name);
-        assertEquals("BCA_VIRTUAL_ACCOUNT", ch.channelCode);
+    fun readsTheChannels() {
+        val channels = PaymentRepository.channels(parse(
+            """{"status_code":200,"status":"OK","message":"","data":[
+                {"id":"c1","name":"BCA Virtual Account","channel_code":"BCA_VIRTUAL_ACCOUNT"},
+                {"id":"c2","name":"QRIS","channel_code":"QRIS"}]}"""
+        ))
+        assertEquals(2, channels.size)
+        assertEquals("c1", channels[0].id)
+        assertEquals("BCA Virtual Account", channels[0].name)
+        assertEquals("BCA_VIRTUAL_ACCOUNT", channels[0].channelCode)
     }
 
     @Test
-    public void noChannelsIsAnEmptyList() throws Exception {
-        PaymentChannelsResponse body = ApiClient.createMoshi().adapter(PaymentChannelsResponse.class)
-                .fromJson("{\"status_code\":200,\"data\":null}");
-        assertEquals(0, PaymentRepository.channels(body).size());
-        assertEquals(0, PaymentRepository.channels(null).size());
+    fun noChannelsIsAnEmptyList() {
+        assertEquals(0, PaymentRepository.channels(parse("""{"status_code":200,"data":null}""")).size)
+        assertEquals(0, PaymentRepository.channels(null).size)
     }
 }

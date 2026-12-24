@@ -1,111 +1,82 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import androidx.annotation.Nullable;
-import androidx.lifecycle.LiveData;
+import androidx.lifecycle.LiveData
+import id.laukpauk.data.Resource
+import id.laukpauk.data.model.cart.BuyerCartItem
+import id.laukpauk.data.model.orders.BuyerTransaction
+import id.laukpauk.data.model.payment.PaymentChannel
+import id.laukpauk.data.model.payment.PaymentChannelsResponse
+import id.laukpauk.data.remote.PaymentApi
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+/** Payment channels and placing the order (`buyer/payment_channels`, `POST buyer/transactions`). */
+class PaymentRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.cart.BuyerCartItem;
-import id.laukpauk.data.model.orders.BuyerTransaction;
-import id.laukpauk.data.model.payment.PaymentChannel;
-import id.laukpauk.data.model.payment.PaymentChannelsResponse;
-import id.laukpauk.data.model.orders.BuyerTransactionResponses;
-import id.laukpauk.data.remote.PaymentApi;
+    private val api: PaymentApi = api(PaymentApi::class.java)
 
-/** Payment channels and placing the order ({@code buyer/payment_channels}, {@code POST buyer/transactions}). */
-public class PaymentRepository extends BaseRepository {
+    /** The payment channels for the amount to pay (`GET buyer/payment_channels?amount=...`). */
+    fun getPaymentChannels(amount: Long): LiveData<Resource<List<PaymentChannel>>> =
+        load(api.buyerPaymentChannels(amount.coerceAtLeast(0))) { channels(it) }
 
-    private final PaymentApi api;
-
-    public PaymentRepository(RepositoryDeps deps) {
-        super(deps);
-        this.api = api(PaymentApi.class);
-    }
-
-    /** The payment channels for the amount to pay ({@code GET buyer/payment_channels?amount=...}). */
-    public LiveData<Resource<List<PaymentChannel>>> getPaymentChannels(long amount) {
-        return load(api.buyerPaymentChannels(Math.max(0, amount)), PaymentRepository::channels);
-    }
-
-    /** {@code data} of {@code GET buyer/payment_channels}, never null. */
-    static List<PaymentChannel> channels(PaymentChannelsResponse body) {
-        return body == null || body.data == null ? new ArrayList<PaymentChannel>() : body.data;
-    }
-
-    /** What the checkout sends with the order; see {@link #transactionBody}. */
-    public static final class Order {
-        public String cartId;
-        public List<BuyerCartItem> cartItems;
-        public String recipientName;
-        public String recipientMobilePhone;
-        public String buyerNote;
-        public String deliveryAddressId;
-        /** The chosen delivery time exactly as {@code GET buyer/delivery_plans/now} sent it. */
-        public String deliveryDatetime;
-        public boolean pointsDiscounted;
-        @Nullable public String voucherId;
-        /** The promotion of a valid promo code ({@code GET buyer/promotions/:promo_code}). */
-        @Nullable public String promotionId;
-        public long walletAmount;
-        @Nullable public String paymentChannelId;
+    /** What the checkout sends with the order; see [transactionBody]. */
+    class Order {
+        @JvmField var cartId: String? = null
+        @JvmField var cartItems: List<BuyerCartItem?>? = null
+        @JvmField var recipientName: String? = null
+        @JvmField var recipientMobilePhone: String? = null
+        @JvmField var buyerNote: String? = null
+        @JvmField var deliveryAddressId: String? = null
+        /** The chosen delivery time exactly as `GET buyer/delivery_plans/now` sent it. */
+        @JvmField var deliveryDatetime: String? = null
+        @JvmField var pointsDiscounted: Boolean = false
+        @JvmField var voucherId: String? = null
+        /** The promotion of a valid promo code (`GET buyer/promotions/:promo_code`). */
+        @JvmField var promotionId: String? = null
+        @JvmField var walletAmount: Long = 0
+        @JvmField var paymentChannelId: String? = null
     }
 
     /**
-     * {@code POST buyer/transactions}: success carries the transaction; an error carries the backend's
-     * {@code message} (e.g. "voucher_id: quota exceeded").
+     * `POST buyer/transactions`: success carries the transaction; an error carries the backend's `message` (e.g.
+     * "voucher_id: quota exceeded").
      */
-    public void createTransaction(Order order, ResultCallback<BuyerTransaction> callback) {
-        enqueue(api.createTransaction(transactionBody(order)),
-                (BuyerTransactionResponses.One body) -> body == null ? null : body.data, callback);
+    fun createTransaction(order: Order, callback: ResultCallback<BuyerTransaction>) {
+        enqueue(api.createTransaction(transactionBody(order)), { it?.data }, callback)
     }
 
-    /**
-     * The request body: {@code cart_id} and {@code items[]} ({@code cart_item_id}, {@code buyer_note}) of
-     * {@code GET buyer/cart}, the recipient, {@code buyer_note}, {@code delivery_address_id}, {@code delivery_datetime},
-     * either {@code points_discounted} or {@code voucher_id}, {@code promotion_id} (a valid promo code), the wallet ({@code wallet_discounted},
-     * {@code wallet_amount}) and {@code payment_channel_id} (the id of the chosen channel).
-     */
-    static Map<String, Object> transactionBody(Order o) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("cart_id", nz(o.cartId));
-        List<Map<String, Object>> items = new ArrayList<>();
-        if (o.cartItems != null) {
-            for (BuyerCartItem item : o.cartItems) {
-                if (item == null || item.id == null) {
-                    continue;
-                }
-                Map<String, Object> row = new LinkedHashMap<>();
-                row.put("cart_item_id", item.id);
-                row.put("buyer_note", nz(item.note).trim());
-                items.add(row);
+    companion object {
+
+        /** `data` of `GET buyer/payment_channels`, never null. */
+        internal fun channels(body: PaymentChannelsResponse?): List<PaymentChannel> =
+            body?.data.orEmpty().filterNotNull()
+
+        /**
+         * The request body: `cart_id` and `items[]` (`cart_item_id`, `buyer_note`) of `GET buyer/cart`, the recipient,
+         * `buyer_note`, `delivery_address_id`, `delivery_datetime`, either `points_discounted` or `voucher_id`,
+         * `promotion_id` (a valid promo code), the wallet (`wallet_discounted`, `wallet_amount`) and
+         * `payment_channel_id` (the id of the chosen channel).
+         */
+        internal fun transactionBody(o: Order): Map<String, Any?> = buildMap {
+            put("cart_id", o.cartId.orEmpty())
+            put("items", o.cartItems.orEmpty().filter { it?.id != null }.map {
+                mapOf("cart_item_id" to it?.id, "buyer_note" to it?.note.orEmpty().trim())
+            })
+            put("recipient_name", o.recipientName.orEmpty().trim())
+            put("recipient_mobile_phone", o.recipientMobilePhone.orEmpty().trim())
+            put("buyer_note", o.buyerNote.orEmpty().trim())
+            put("delivery_address_id", o.deliveryAddressId.orEmpty())
+            put("delivery_datetime", o.deliveryDatetime.orEmpty())
+            put("points_discounted", o.pointsDiscounted)
+            if (!o.pointsDiscounted && !o.voucherId.isNullOrEmpty()) {
+                put("voucher_id", o.voucherId)
+            }
+            if (!o.promotionId.isNullOrEmpty()) {
+                put("promotion_id", o.promotionId)
+            }
+            put("wallet_discounted", o.walletAmount > 0)
+            put("wallet_amount", o.walletAmount.coerceAtLeast(0))
+            if (!o.paymentChannelId.isNullOrEmpty()) {
+                put("payment_channel_id", o.paymentChannelId)
             }
         }
-        body.put("items", items);
-        body.put("recipient_name", nz(o.recipientName).trim());
-        body.put("recipient_mobile_phone", nz(o.recipientMobilePhone).trim());
-        body.put("buyer_note", nz(o.buyerNote).trim());
-        body.put("delivery_address_id", nz(o.deliveryAddressId));
-        body.put("delivery_datetime", nz(o.deliveryDatetime));
-        body.put("points_discounted", o.pointsDiscounted);
-        if (!o.pointsDiscounted && o.voucherId != null && !o.voucherId.isEmpty()) {
-            body.put("voucher_id", o.voucherId);
-        }
-        if (o.promotionId != null && !o.promotionId.isEmpty()) {
-            body.put("promotion_id", o.promotionId);
-        }
-        body.put("wallet_discounted", o.walletAmount > 0);
-        body.put("wallet_amount", Math.max(0, o.walletAmount));
-        if (o.paymentChannelId != null && !o.paymentChannelId.isEmpty()) {
-            body.put("payment_channel_id", o.paymentChannelId);
-        }
-        return body;
-    }
-
-    private static String nz(@Nullable String s) {
-        return s == null ? "" : s;
     }
 }

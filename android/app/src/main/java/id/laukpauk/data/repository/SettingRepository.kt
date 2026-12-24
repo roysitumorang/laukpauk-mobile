@@ -1,20 +1,15 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import id.laukpauk.data.model.setting.BuyerSetting;
-import id.laukpauk.data.remote.SettingApi;
+import id.laukpauk.data.model.setting.BuyerSetting
+import id.laukpauk.data.remote.SettingApi
 
-/** Server settings: {@code GET buyer/setting}. */
-public class SettingRepository extends BaseRepository {
+/** Server settings: `GET buyer/setting`. */
+class SettingRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
-    private final SettingApi api;
+    private val api: SettingApi = api(SettingApi::class.java)
 
-    public SettingRepository(RepositoryDeps deps) {
-        super(deps);
-        this.api = api(SettingApi.class);
-    }
-
-    /** {@code GET buyer/setting}: the store settings (null data when the answer has none). */
-    public void getBuyerSetting(ResultCallback<BuyerSetting> callback) {
-        enqueue(api.buyerSetting(), body -> body == null ? null : body.data, callback);
+    /** `GET buyer/setting`: the store settings (null data when the answer has none). */
+    fun getBuyerSetting(callback: ResultCallback<BuyerSetting>) {
+        enqueue(api.buyerSetting(), { it?.data }, callback)
     }
 }

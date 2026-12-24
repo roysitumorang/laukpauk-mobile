@@ -1,33 +1,24 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
 /** What the splash screen needs from the stored flags: first run, pending OTP confirmation. */
-public class StartupRepository extends BaseRepository {
-
-    public static final int GO_INTRO = 0;
-    public static final int GO_HOME = 1;
-    public static final int GO_REGISTRATION_OTP = 2;
-
-    public StartupRepository(RepositoryDeps deps) {
-        super(deps);
-    }
+class StartupRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
     /** Where the splash screen goes: intro on the first run, the OTP screen while registration is unconfirmed. */
-    public int decideDestination() {
-        boolean hasAppStarted = prefs.getBool("isAppStarted", false);
-        if (!hasAppStarted) {
-            return GO_INTRO;
-        }
-        boolean otpHasSent = prefs.getBool("otpHasSent", false);
-        boolean otpHasConfirmed = prefs.getBool("otpHasConfirmed", false);
-        boolean passed = session.isRegistrationOtpPassed();
-        if (otpHasSent && (!otpHasConfirmed || passed)) {
-            return passed ? GO_HOME : GO_REGISTRATION_OTP;
-        }
-        return GO_HOME;
+    fun decideDestination(): Int = when {
+        !prefs.getBool("isAppStarted", false) -> GO_INTRO
+        session.isRegistrationOtpPassed -> GO_HOME
+        prefs.getBool("otpHasSent", false) && !prefs.getBool("otpHasConfirmed", false) -> GO_REGISTRATION_OTP
+        else -> GO_HOME
     }
 
     /** The intro's "Belanja Sekarang". */
-    public void markAppStarted() {
-        prefs.setBool("isAppStarted", true);
+    fun markAppStarted() {
+        prefs.setBool("isAppStarted", true)
+    }
+
+    companion object {
+        const val GO_INTRO = 0
+        const val GO_HOME = 1
+        const val GO_REGISTRATION_OTP = 2
     }
 }

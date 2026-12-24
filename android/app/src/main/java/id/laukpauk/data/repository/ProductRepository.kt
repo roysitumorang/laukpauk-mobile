@@ -1,109 +1,84 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import androidx.annotation.Nullable;
-import androidx.lifecycle.LiveData;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.product.ProductResponses;
-import id.laukpauk.data.Paged;
-import id.laukpauk.data.model.product.BuyerProduct;
-import id.laukpauk.data.model.product.LowestPrice;
-import id.laukpauk.data.model.product.UnitSheetData;
-import id.laukpauk.data.remote.ProductApi;
+import androidx.lifecycle.LiveData
+import id.laukpauk.data.Paged
+import id.laukpauk.data.Resource
+import id.laukpauk.data.model.product.BuyerProduct
+import id.laukpauk.data.model.product.LowestPrice
+import id.laukpauk.data.model.product.ProductResponses
+import id.laukpauk.data.model.product.UnitSheetData
+import id.laukpauk.data.remote.ProductApi
 
 /** Unit products: the list, detail, prices, "other products" and the data of the unit picker sheet. */
-public class ProductRepository extends BaseRepository {
+class ProductRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
-    private final ProductApi api;
-
-    public ProductRepository(RepositoryDeps deps) {
-        super(deps);
-        this.api = api(ProductApi.class);
-    }
+    private val api: ProductApi = api(ProductApi::class.java)
 
     /**
      * Counts a view of the product's detail for "Terakhir dilihat"; only when signed in, and a failure is ignored
      * (the detail doesn't depend on it).
      */
-    public void recordView(String productId) {
-        if (authToken().isEmpty()) {
-            return;
+    fun recordView(productId: String) {
+        if (authToken().isNotEmpty()) {
+            enqueue(api.view(productId), { null }, ResultCallback<Unit> { })
         }
-        enqueue(api.view(productId), body -> null, result -> { });
     }
 
-    /** "Sering dibeli bersamaan" of a cart: the products often bought with {@code productIds}, best first. */
-    public void getBoughtTogether(List<String> productIds, ResultCallback<List<BuyerProduct>> callback) {
-        enqueue(api.boughtTogether(android.text.TextUtils.join(",", productIds)), body -> page(body).items, callback);
+    /** "Sering dibeli bersamaan" of a cart: the products often bought with [productIds], best first. */
+    fun getBoughtTogether(productIds: List<String>, callback: ResultCallback<List<BuyerProduct>>) {
+        enqueue(api.boughtTogether(productIds.joinToString(",")), { page(it).items }, callback)
     }
 
-    /** Products per page of {@code GET buyer/products} unless a screen asks for another count. */
-    public static final int DEFAULT_LIMIT = 10;
-
-    /** The first page of {@code GET buyer/products}; {@code q} (trimmed, null or blank = no filter) searches. */
-    public void getBuyerProducts(@Nullable String q, int limit, ResultCallback<Paged<BuyerProduct>> callback) {
-        getBuyerProducts(q, null, limit, callback);
+    /** The first page of `GET buyer/products`; [q] (trimmed, null or blank = no filter) searches. */
+    fun getBuyerProducts(q: String?, limit: Int, callback: ResultCallback<Paged<BuyerProduct>>) {
+        getBuyerProducts(q, null, limit, callback)
     }
 
-    /** As {@link #getBuyerProducts(String, int, ResultCallback)}, in the order {@code sortBy} (see ProductApi). */
-    public void getBuyerProducts(@Nullable String q, @Nullable String sortBy, int limit,
-                                 ResultCallback<Paged<BuyerProduct>> callback) {
-        String query = q == null || q.trim().isEmpty() ? null : q.trim();
-        enqueue(api.buyerProducts(limit, query, sortBy), ProductRepository::page, callback);
+    /** As above, in the order [sortBy] (see [ProductApi]). */
+    fun getBuyerProducts(q: String?, sortBy: String?, limit: Int, callback: ResultCallback<Paged<BuyerProduct>>) {
+        val query = q?.trim()?.takeIf { it.isNotEmpty() }
+        enqueue(api.buyerProducts(limit, query, sortBy), { page(it) }, callback)
     }
 
-    /** The page at {@code next} ({@code data.next} of the previous page). */
-    public void getBuyerProductsPage(String next, ResultCallback<Paged<BuyerProduct>> callback) {
-        enqueue(api.buyerProductsPage(next), ProductRepository::page, callback);
-    }
-
-    /** Rows and next-page URL of a {@code GET buyer/products} response (the payload is in {@code data}). */
-    public static Paged<BuyerProduct> page(@Nullable ProductResponses.BuyerProducts body) {
-        ProductResponses.Page data = body == null ? null : body.data;
-        if (data == null) {
-            return Paged.empty();
-        }
-        List<BuyerProduct> rows = new ArrayList<>();
-        if (data.rows != null) {
-            for (BuyerProduct p : data.rows) {
-                if (p != null) {
-                    rows.add(p);
-                }
-            }
-        }
-        return new Paged<>(rows, data.next);
+    /** The page at [next] (`data.next` of the previous page). */
+    fun getBuyerProductsPage(next: String, callback: ResultCallback<Paged<BuyerProduct>>) {
+        enqueue(api.buyerProductsPage(next), { page(it) }, callback)
     }
 
     /**
-     * {@code GET buyer/products/:id}: the product with its variants. SUCCESS with null data = an empty answer;
-     * a missing product answers 404, i.e. ERROR.
+     * `GET buyer/products/:id`: the product with its variants. SUCCESS with null data = an empty answer; a missing
+     * product answers 404, i.e. ERROR.
      */
-    public LiveData<Resource<BuyerProduct>> getBuyerProduct(String productId) {
-        return load(api.buyerProduct(productId == null ? "" : productId),
-                (ProductResponses.BuyerProductDetail body) -> body == null ? null : body.data);
+    fun getBuyerProduct(productId: String?): LiveData<Resource<BuyerProduct>> =
+        load(api.buyerProduct(productId.orEmpty())) { it?.data }
+
+    /**
+     * The tile price of a product for the "Lihat semua" grid: `lowest_selling_price` of `GET buyer/products/:id`;
+     * SUCCESS with [LowestPrice.NONE] when the product has no price.
+     */
+    fun getLowestPrice(productId: String?, callback: ResultCallback<LowestPrice>) {
+        enqueue(api.buyerProduct(productId.orEmpty()), { it?.data?.gridPrice() ?: LowestPrice.NONE }, callback)
     }
 
     /**
-     * The tile price of a product for the "Lihat semua" grid: {@code lowest_selling_price} of
-     * {@code GET buyer/products/:id}; SUCCESS with {@link LowestPrice#NONE} when the product has no price.
+     * What the "Pilihan Satuan" sheet shows: the product with its variants (`GET buyer/products/:id`). A failed
+     * request leaves the product null. Always SUCCESS.
      */
-    public void getLowestPrice(String productId, ResultCallback<LowestPrice> callback) {
-        enqueue(api.buyerProduct(productId == null ? "" : productId),
-                body -> body == null || body.data == null ? LowestPrice.NONE : body.data.gridPrice(), callback);
+    fun loadUnitSheetData(productId: String?, callback: ResultCallback<UnitSheetData>) {
+        enqueue(api.buyerProduct(productId.orEmpty()), { it?.data }) { r ->
+            val data = UnitSheetData()
+            data.product = r.data
+            callback.onResult(Resource.success(data))
+        }
     }
 
-    /**
-     * What the "Pilihan Satuan" sheet shows: the product with its variants ({@code GET buyer/products/:id}). A
-     * failed request leaves the product null. Always SUCCESS.
-     */
-    public void loadUnitSheetData(String productId, ResultCallback<UnitSheetData> callback) {
-        enqueue(api.buyerProduct(productId == null ? "" : productId), body -> body == null ? null : body.data, r -> {
-            UnitSheetData data = new UnitSheetData();
-            data.product = r.isSuccess() ? r.data : null;
-            callback.onResult(Resource.success(data));
-        });
+    companion object {
+        /** Products per page of `GET buyer/products` unless a screen asks for another count. */
+        const val DEFAULT_LIMIT = 10
+
+        /** Rows and next-page URL of a `GET buyer/products` response (the payload is in `data`). */
+        @JvmStatic
+        fun page(body: ProductResponses.BuyerProducts?): Paged<BuyerProduct> =
+            Paged(body?.data?.rows.orEmpty().filterNotNull(), body?.data?.next)
     }
 }

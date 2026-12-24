@@ -1,104 +1,87 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import id.laukpauk.data.Paged;
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.notification.BuyerNotification;
-import id.laukpauk.data.remote.NotificationApi;
-import id.laukpauk.data.remote.UserApi;
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import id.laukpauk.data.Paged
+import id.laukpauk.data.Resource
+import id.laukpauk.data.model.notification.BuyerNotification
+import id.laukpauk.data.remote.NotificationApi
+import id.laukpauk.data.remote.UserApi
 
 /**
- * The buyer's notifications ({@code buyer/notifications}): the list, one notification (which marks it read),
- * marking all read, and the unread counter shown as the bell badge in the header, read from the profile's
- * {@code unread_notifications}.
+ * The buyer's notifications (`buyer/notifications`): the list, one notification (which marks it read), marking all
+ * read, and the unread counter shown as the bell badge in the header, read from the profile's `unread_notifications`.
  */
-public class NotificationRepository extends BaseRepository {
+class NotificationRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
-    /** Rows per page of the buyer's history lists. */
-    public static final int PAGE_LIMIT = 25;
+    private val api: NotificationApi = api(NotificationApi::class.java)
+    private val userApi: UserApi = api(UserApi::class.java)
+    private val unreadCount = MutableLiveData(0)
 
-    private final NotificationApi api;
-    private final UserApi userApi;
-    private final MutableLiveData<Integer> unreadCount = new MutableLiveData<>(0);
-
-    public NotificationRepository(RepositoryDeps deps) {
-        super(deps);
-        this.api = api(NotificationApi.class);
-        this.userApi = api(UserApi.class);
-    }
-
-    /**
-     * The buyer's notifications, newest first, {@link #PAGE_LIMIT} at a time.
-     */
-    public PagedList<BuyerNotification> getNotifications() {
-        return new PagedList<>((next, callback) -> enqueue(
-                next == null ? api.notifications(PAGE_LIMIT) : api.notificationsPage(next),
-                body -> {
-                    BuyerNotification.Page page = body == null ? null : body.data;
-                    List<BuyerNotification> rows = new ArrayList<>();
-                    if (page != null && page.rows != null) {
-                        for (BuyerNotification row : page.rows) {
-                            if (row != null) {
-                                rows.add(row);
-                            }
-                        }
-                    }
-                    return new Paged<>(rows, page == null || page.links == null ? null : page.links.next);
-                }, callback));
+    /** The buyer's notifications, newest first, [PAGE_LIMIT] at a time. */
+    fun getNotifications(): PagedList<BuyerNotification> = PagedList { next, callback ->
+        enqueue(
+            if (next == null) api.notifications(PAGE_LIMIT) else api.notificationsPage(next),
+            { Paged(it?.data?.rows.orEmpty().filterNotNull(), it?.data?.links?.next) },
+            callback,
+        )
     }
 
     /** One notification, marked read by the backend; the badge is reloaded. SUCCESS with null data: not found. */
-    public void open(String id, ResultCallback<BuyerNotification> callback) {
-        enqueue(api.notification(id), body -> body == null ? null : body.data, r -> {
-            if (r.isSuccess()) {
-                refreshUnreadCount();
+    fun open(id: String?, callback: ResultCallback<BuyerNotification>) {
+        if (id.isNullOrEmpty()) {
+            callback.onResult(Resource.error(null, 0))
+            return
+        }
+        enqueue(api.notification(id), { it?.data }) { r ->
+            if (r.isSuccess) {
+                refreshUnreadCount()
             }
-            callback.onResult(r);
-        });
+            callback.onResult(r)
+        }
     }
 
     /** One notification (marked read), as LiveData. */
-    public LiveData<Resource<BuyerNotification>> getNotification(String id) {
-        MutableLiveData<Resource<BuyerNotification>> live = new MutableLiveData<>(Resource.loading());
-        open(id, live::setValue);
-        return live;
+    fun getNotification(id: String?): LiveData<Resource<BuyerNotification>> {
+        val live = MutableLiveData<Resource<BuyerNotification>>(Resource.loading())
+        open(id) { live.value = it }
+        return live
     }
 
     /** Marks all notifications read; the badge is reloaded. The result is how many were marked. */
-    public void readAll(ResultCallback<Long> callback) {
-        enqueue(api.readAll(), body -> body == null || body.data == null ? 0L : body.data.read, r -> {
-            if (r.isSuccess()) {
-                refreshUnreadCount();
+    fun readAll(callback: ResultCallback<Long>) {
+        enqueue(api.readAll(), { it?.data?.read ?: 0L }) { r ->
+            if (r.isSuccess) {
+                refreshUnreadCount()
             }
-            callback.onResult(r);
-        });
+            callback.onResult(r)
+        }
     }
 
     /** The unread notifications (0 when signed out). Observed by the header's bell badge. */
-    public LiveData<Integer> unreadCount() {
-        return unreadCount;
+    fun unreadCount(): LiveData<Int> = unreadCount
+
+    /** Sets the badge from a push's `unread_notifications`; safe from any thread. */
+    fun setUnreadCount(count: Int) {
+        unreadCount.postValue(count.coerceAtLeast(0))
     }
 
-    /** Sets the badge from a push's {@code unread_notifications}; safe from any thread. */
-    public void setUnreadCount(int count) {
-        unreadCount.postValue(Math.max(0, count));
-    }
-
-    /** Reloads {@link #unreadCount()} from the profile's {@code unread_notifications}. Signed out: 0, no request. */
-    public void refreshUnreadCount() {
+    /** Reloads [unreadCount] from the profile's `unread_notifications`. Signed out: 0, no request. */
+    fun refreshUnreadCount() {
         if (authToken().isEmpty()) {
-            unreadCount.setValue(0);
-            return;
+            unreadCount.value = 0
+            return
         }
-        enqueue(userApi.me(), body -> body == null || body.data == null ? 0L : body.data.unreadNotifications, r -> {
-            if (r.isSuccess() && r.data != null) {
-                unreadCount.setValue((int) Math.min(Integer.MAX_VALUE, r.data));
+        enqueue(userApi.me(), { it?.data?.unreadNotifications ?: 0L }) { r ->
+            val count = r.data
+            if (r.isSuccess && count != null) {
+                unreadCount.value = count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
-        });
+        }
+    }
+
+    companion object {
+        /** Rows per page of the buyer's history lists. */
+        const val PAGE_LIMIT = 25
     }
 }
