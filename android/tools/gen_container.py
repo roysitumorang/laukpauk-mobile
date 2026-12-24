@@ -91,7 +91,6 @@ def render(params):
     imports = ["android.app.Application", "android.content.Context", "id.laukpauk.LaukpaukApp",
                "id.laukpauk.data.local.Prefs", "id.laukpauk.data.local.SessionStore",
                "id.laukpauk.data.remote.ApiClient", "id.laukpauk.data.repository.RepositoryDeps",
-               "id.laukpauk.util.AppExecutors",
                "kotlinx.coroutines.CoroutineScope", "kotlinx.coroutines.Dispatchers", "kotlinx.coroutines.SupervisorJob"]
     imports += ["id.laukpauk.data.repository." + r for r in params]
     lines = [
@@ -106,7 +105,7 @@ def render(params):
         "/**",
         " * Composition root (manual dependency injection). Created once in [LaukpaukApp.onCreate].",
         " *",
-        " * Holds the app's singletons: infrastructure (preferences, session, HTTP client, executors) and one instance of",
+        " * Holds the app's singletons: infrastructure (preferences, session, HTTP client) and one instance of",
         " * every repository. ViewModels receive the repositories they need through their constructors;",
         " * screens get the container from their `ScreenHost`.",
         " */",
@@ -119,7 +118,6 @@ def render(params):
         "    val prefs = Prefs(application)",
         "    val session = SessionStore(prefs)",
         "    val apiClient = createApiClient(session)",
-        "    val executors = AppExecutors()",
         "    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)",
         "    private val deps = RepositoryDeps(application, apiClient, session, prefs, scope)",
         "",

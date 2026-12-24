@@ -310,7 +310,7 @@ sequenceDiagram
 The order screens listen for live updates:
 
 1. `POST buyer/events/ticket` gets a one-minute ticket.
-2. `GET buyer/events?ticket=…` opens a Server-Sent Events stream (`data/remote/EventStream`).
+2. `GET buyer/events?ticket=…` opens a Server-Sent Events stream (`eventStream` in `data/remote/EventStream.kt`).
 3. Each `transaction` event makes the screen reload the order.
 
 Push notifications say the same thing when the app is closed.

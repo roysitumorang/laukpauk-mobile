@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import okhttp3.Dispatcher
 import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
@@ -26,7 +27,7 @@ import okio.Buffer
  * A backend in memory for testing repositories: `answer("GET buyer/cart", json)`, then call the repository made with
  * [deps] and look at its result and at [requests]. Everything runs at once, on the test's thread.
  */
-class FakeBackend {
+class FakeBackend(scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined)) {
 
     /** A request without an answer fails the test; otherwise it is offline. */
     var strict = true
@@ -63,13 +64,14 @@ class FakeBackend {
                 throw AssertionError("no answer for $line") // an exception would count as being offline
             }
             val (code, json) = answers[key] ?: throw IOException("offline")
+            val type = "text/event-stream".toMediaType().takeIf { "text/event-stream" in request.headers("Accept") }
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code).message("HTTP $code")
-                .body(json.toResponseBody()).build()
+                .body(json.toResponseBody(type)).build()
         })
     }
 
     private val client = ApiClient(session, http)
-    val deps = RepositoryDeps(Application(), client, session, prefs, CoroutineScope(Dispatchers.Unconfined))
+    val deps = RepositoryDeps(Application(), client, session, prefs, scope)
 
     /** The base as OkHttp writes it (its host in lower case). */
     private fun chainBase(url: String): String = url.take(base.length).takeIf { it.equals(base, true) } ?: ""
