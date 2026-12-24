@@ -1,11 +1,14 @@
 package id.laukpauk.ui.auth
 
+import android.content.ClipboardManager
+import androidx.core.content.getSystemService
 import id.laukpauk.R
 import id.laukpauk.ScreenTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowToast
 import java.time.OffsetDateTime
 
@@ -80,6 +83,24 @@ class AuthScreensTest : ScreenTest() {
         pass(3)
         assertEquals("homePageFragment", screen)
         assertEquals("Nomor HP berhasil dikonfirmasi !", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun `the result waits until the user is back in the app, and Telegram's code is copied`() {
+        signIn()
+        backend.answer("POST buyer/users/mobile_phone/confirmation", """{"data":${code.replace("whatsapp", "telegram")}}""")
+        backend.answer("POST buyer/users/mobile_phone/confirm", waiting, 202)
+        open(R.id.registrationOtpFragment)
+        tap("Kirim lewat Telegram")
+        assertEquals("https://wa.me/1", shadowOf(activity).nextStartedActivity.dataString)
+        assertEquals("123456", app.getSystemService<ClipboardManager>()!!.primaryClip!!.getItemAt(0).text)
+        controller.pause().stop()
+        backend.answer("POST buyer/users/mobile_phone/confirm", """{"data":{"mobile_phone_confirmed_at":"x"}}""")
+        pass(3)
+        assertEquals("registrationOtpFragment", screen)
+        controller.restart().start().resume()
+        pass(3)
+        assertEquals("homePageFragment", screen)
     }
 
     @Test
