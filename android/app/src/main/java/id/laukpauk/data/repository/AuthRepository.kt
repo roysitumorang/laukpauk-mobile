@@ -2,7 +2,6 @@ package id.laukpauk.data.repository
 
 import id.laukpauk.data.Resource
 import id.laukpauk.data.remote.AuthApi
-import id.laukpauk.data.remote.UserApi
 import id.laukpauk.util.Json
 import okio.ByteString.Companion.encodeUtf8
 
@@ -46,7 +45,6 @@ class AuthRepository(
     )
 
     private val api: AuthApi = api(AuthApi::class.java)
-    private val userApi: UserApi = api(UserApi::class.java)
 
     /**
      * POST buyer/users/sign_in; on success the session (JWT, its expiry and the current user) is saved and the badges
@@ -190,11 +188,6 @@ class AuthRepository(
     ) {
         val request = body("login", loginValue(login), "challenge", challenge, "password", base64(password))
         enqueue(api.resetPassword(request), { waitingOrDone(it) }) { callback.onResult(codeWaitError(it)) }
-    }
-
-    /** The signed-in user's phone number (null when unknown). */
-    fun getPhoneNumber(callback: ResultCallback<String>) {
-        enqueue(userApi.me(), { it?.data?.phoneNumber }, callback)
     }
 
     companion object {

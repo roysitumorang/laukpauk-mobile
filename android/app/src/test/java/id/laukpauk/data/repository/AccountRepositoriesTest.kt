@@ -170,7 +170,6 @@ class AccountRepositoriesTest {
         assertTrue(r.isSuccess)
         assertNull(r.data)
         assertEquals(true, backend.stored.values["otpHasConfirmed"])
-        assertEquals("0812", resultOf(auth::getPhoneNumber).data)
     }
 
     // ------------------------------------------------------------------ account

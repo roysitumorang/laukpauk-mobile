@@ -6,7 +6,6 @@
     <color name="theme">#66CC99</color>
     <color name="green">#66CC99</color>
     <!-- the app palette -->
-    <color name="light_green">#5566CC99</color>
     <color name="dark_green">#FF18732D</color>
     <color name="alice_blue">#FFF0F8FF</color>
     <color name="not_white">#FFEDF0F2</color>
