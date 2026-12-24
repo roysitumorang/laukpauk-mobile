@@ -1,83 +1,44 @@
-package id.laukpauk.ui.promo;
+package id.laukpauk.ui.promo
 
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MediatorLiveData;
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import id.laukpauk.data.model.promotion.BuyerPromotionItem
+import id.laukpauk.data.repository.PromoRepository
+import id.laukpauk.ui.common.LoadState
+import id.laukpauk.ui.common.Reloader
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.promotion.BuyerPromotionItem;
-import id.laukpauk.data.repository.PromoRepository;
+/** [load] has every running promotion's items; [visible] those whose product name contains the searched text. */
+data class PromoUiState(
+    val load: LoadState<List<BuyerPromotionItem>> = LoadState(),
+    val visible: List<BuyerPromotionItem> = emptyList(),
+)
 
 /** State of the Promo screen: the items of the running product promotions and the search filter. */
-public class PromoViewModel extends ViewModel {
+class PromoViewModel(repository: PromoRepository) : ViewModel() {
 
-    private final PromoRepository repository;
+    private val items = Reloader(viewModelScope) { repository.getPromotionItems() }
+    private val _query = MutableStateFlow("")
 
-    private final MediatorLiveData<Resource<List<BuyerPromotionItem>>> state = new MediatorLiveData<>();
-    private final MutableLiveData<String> query = new MutableLiveData<>("");
-    private final MediatorLiveData<List<BuyerPromotionItem>> visible = new MediatorLiveData<>();
-    private LiveData<Resource<List<BuyerPromotionItem>>> source;
+    /** The text last searched for. */
+    val query: String
+        get() = _query.value
 
-    public PromoViewModel(PromoRepository repository) {
-        this.repository = repository;
-        visible.addSource(state, r -> filter());
-        visible.addSource(query, q -> filter());
+    val state: StateFlow<PromoUiState> = combine(items.state, _query) { load, query ->
+        PromoUiState(load, load.data.orEmpty().filter { it.productName.orEmpty().contains(query, ignoreCase = true) })
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, PromoUiState())
+
+    init {
+        items.start()
     }
 
-
-    public LiveData<Resource<List<BuyerPromotionItem>>> getState() {
-        return state;
+    fun search(text: String) {
+        _query.value = text
     }
 
-    /** The loaded promo products filtered by the search text (product name contains it). */
-    public LiveData<List<BuyerPromotionItem>> getVisible() {
-        return visible;
-    }
-
-    public String getQuery() {
-        String q = query.getValue();
-        return q == null ? "" : q;
-    }
-
-    public void search(String text) {
-        query.setValue(text == null ? "" : text);
-    }
-
-    /** Loads once (first open); pull-to-refresh calls {@link #refresh()}. */
-    public void loadIfNeeded() {
-        if (source == null) {
-            refresh();
-        }
-    }
-
-    public void refresh() {
-        if (source != null) {
-            state.removeSource(source);
-        }
-        source = repository.getPromotionItems();
-        state.addSource(source, state::setValue);
-    }
-
-    private void filter() {
-        Resource<List<BuyerPromotionItem>> res = state.getValue();
-        List<BuyerPromotionItem> all = res == null || res.data == null ? new ArrayList<BuyerPromotionItem>() : res.data;
-        String q = getQuery().toLowerCase(Locale.ROOT);
-        if (q.isEmpty()) {
-            visible.setValue(all);
-            return;
-        }
-        List<BuyerPromotionItem> out = new ArrayList<>();
-        for (BuyerPromotionItem p : all) {
-            String name = p.productName == null ? "" : p.productName;
-            if (name.toLowerCase(Locale.ROOT).contains(q)) {
-                out.add(p);
-            }
-        }
-        visible.setValue(out);
-    }
+    fun refresh() = items.refresh()
 }

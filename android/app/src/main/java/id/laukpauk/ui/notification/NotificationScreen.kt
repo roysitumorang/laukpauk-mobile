@@ -14,11 +14,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,16 +32,15 @@ import id.laukpauk.R
 import id.laukpauk.data.model.notification.BuyerNotification
 import id.laukpauk.ui.common.BuyerHeader
 import id.laukpauk.ui.common.EmptyState
-import id.laukpauk.ui.common.Loading
 import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.OnScrolledToEnd
+import id.laukpauk.ui.common.RefreshBox
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Dates
 
 private const val BODY_MAX = 75
 
 /** Notifikasi: [header], "Tandai semua dibaca" while something is unread, and the list with pull-to-refresh. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationScreen(
     state: NotificationUiState,
@@ -67,7 +64,7 @@ fun NotificationScreen(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        PullToRefreshBox(state.isRefreshing, onRefresh, Modifier.weight(1f).fillMaxWidth()) {
+        RefreshBox(state.isLoading, state.isRefreshing, onRefresh, Modifier.weight(1f)) {
             val list = rememberLazyListState()
             OnScrolledToEnd(list, onLoadMore)
             LazyColumn(Modifier.fillMaxSize(), list) {
@@ -76,9 +73,6 @@ fun NotificationScreen(
                     // in the list, so that it can be pulled down too
                     item { EmptyState(stringResource(R.string.notification_empty), Modifier.fillParentMaxSize()) }
                 }
-            }
-            if (state.isLoading && !state.isRefreshing) {
-                Loading()
             }
         }
     }

@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.text.AnnotatedString
 import androidx.core.view.children
 import id.laukpauk.data.remote.ApiClient
@@ -19,6 +20,7 @@ import id.laukpauk.di.AppContainer
 import org.junit.After
 import org.junit.Before
 import org.junit.BeforeClass
+import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -43,6 +45,9 @@ class FakeBackendApp : LaukpaukApp() {
 @RunWith(RobolectricTestRunner::class)
 @Config(application = FakeBackendApp::class)
 abstract class ScreenTest {
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
 
     protected val app get() = RuntimeEnvironment.getApplication() as FakeBackendApp
     protected val backend get() = app.backend
@@ -73,7 +78,10 @@ abstract class ScreenTest {
 
     protected fun signIn() = container.session.saveSignIn("jwt", null, mapOf("id" to "u1"))
 
-    protected fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(700))
+    protected fun idle() {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(700))
+        compose.waitForIdle()
+    }
 
     protected fun open(destination: Int, vararg args: Pair<String, String>) {
         activity.navController.navigate(destination, Bundle().apply { args.forEach { (k, v) -> putString(k, v) } })

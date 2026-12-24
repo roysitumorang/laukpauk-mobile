@@ -1,38 +1,16 @@
-package id.laukpauk.ui.promo;
+package id.laukpauk.ui.promo
 
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MediatorLiveData;
-import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import id.laukpauk.data.repository.PromoRepository
+import id.laukpauk.ui.common.Reloader
 
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.promotion.BuyerPromotion;
-import id.laukpauk.data.repository.PromoRepository;
+/** State of the promo detail: the product promotion (`GET buyer/promotions/:id`) with its items. */
+class DetailPromoItemViewModel(repository: PromoRepository, promotionId: String) : ViewModel() {
 
-/** State of the promo detail: the product promotion ({@code GET buyer/promotions/:id}) with its items. */
-public class DetailPromoItemViewModel extends ViewModel {
+    val promotion = Reloader(viewModelScope) { repository.getPromotion(promotionId) }
 
-    private final PromoRepository repository;
-    private final String promotionId;
-    private final MediatorLiveData<Resource<BuyerPromotion>> detail = new MediatorLiveData<>();
-    private LiveData<Resource<BuyerPromotion>> source;
-
-    public DetailPromoItemViewModel(PromoRepository repository, String promotionId) {
-        this.repository = repository;
-        this.promotionId = promotionId;
-    }
-
-    public LiveData<Resource<BuyerPromotion>> getDetail() {
-        return detail;
-    }
-
-    /** Loads the promotion (first open and pull-to-refresh). */
-    public void load() {
-        if (source != null) {
-            detail.removeSource(source);
-            source = null;
-        }
-        detail.setValue(Resource.<BuyerPromotion>loading());
-        source = repository.getPromotion(promotionId);
-        detail.addSource(source, detail::setValue);
+    init {
+        promotion.start()
     }
 }
