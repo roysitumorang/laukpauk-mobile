@@ -4,9 +4,6 @@ import java.util.Map;
 
 import id.laukpauk.util.Json;
 import androidx.annotation.Nullable;
-import androidx.core.content.pm.PackageInfoCompat;
-import android.content.Context;
-import android.content.pm.PackageInfo;
 
 
 import java.time.Instant;
@@ -42,8 +39,7 @@ public final class SessionStore {
     public static final String KEY_COPIED_SCHEDULE_CODE = "copiedDeliveryScheduleCode";
     public static final String KEY_COPIED_SCHEDULE = "copiedDeliverySchedule";
 
-    public SessionStore(Context context, Prefs prefs) {
-        this.context = context;
+    public SessionStore(Prefs prefs) {
         this.prefs = prefs;
         renameOldKeys();
     }
@@ -82,7 +78,6 @@ public final class SessionStore {
             prefs.setString(to, Json.toJson(DeliverySchedule.renameOldFields(Json.obj(parsed))));
         }
     }
-    private final Context context;
     private final Prefs prefs;
 
 
@@ -201,10 +196,6 @@ public final class SessionStore {
         prefs.remove("usedVoucher");
     }
 
-    public String getApplicationID() {
-        return "id.laukpauk";
-    }
-
 
     /** The saved delivery schedule (JSON map) or null. */
     public Map<String, Object> savedDeliveryScheduleMap() {
@@ -228,12 +219,6 @@ public final class SessionStore {
 
     /** The app's versionCode as a string. */
     public String getBuildNumber() {
-        try {
-            Context ctx = context;
-            PackageInfo info = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            return String.valueOf(PackageInfoCompat.getLongVersionCode(info));
-        } catch (Exception e) {
-            return String.valueOf(BuildConfig.VERSION_CODE);
-        }
+        return String.valueOf(BuildConfig.VERSION_CODE);
     }
 }

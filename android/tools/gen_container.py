@@ -143,7 +143,7 @@ def render(params):
         "    public AppContainer(Application application) {",
         "        this.application = application;",
         "        this.prefs = new Prefs(application);",
-        "        this.session = new SessionStore(application, prefs);",
+        "        this.session = new SessionStore(prefs);",
         "        this.apiClient = new ApiClient(application, session);",
         "        this.executors = new AppExecutors();",
         "        this.repositoryDeps = new RepositoryDeps(application, apiClient, session, prefs, executors);",

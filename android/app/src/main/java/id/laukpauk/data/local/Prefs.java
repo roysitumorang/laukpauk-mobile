@@ -10,12 +10,17 @@ import android.content.SharedPreferences;
  * keep their delivery address.
  */
 public final class Prefs {
-    private final Context context;
+    private final SharedPreferences sp;
 
     /** Created once by {@link id.laukpauk.di.AppContainer}; dependencies are injected, never looked up. */
     public Prefs(Context context) {
-        this.context = context;
-        moveOldFile();
+        this(context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE),
+                context.getSharedPreferences(OLD_FILE_NAME, Context.MODE_PRIVATE));
+    }
+
+    Prefs(SharedPreferences sp, SharedPreferences old) {
+        this.sp = sp;
+        moveOldFile(old);
     }
 
     public static final String FILE_NAME = "laukpauk";
@@ -23,18 +28,13 @@ public final class Prefs {
     public static final String OLD_FILE_NAME = "FlutterSharedPreferences";
     public static final String OLD_KEY_PREFIX = "flutter.";
 
-    private SharedPreferences sp() {
-        return context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE);
-    }
-
     /** Moves every value of {@link #OLD_FILE_NAME} into {@link #FILE_NAME}, once; then empties the old file. */
-    private void moveOldFile() {
-        SharedPreferences old = context.getSharedPreferences(OLD_FILE_NAME, Context.MODE_PRIVATE);
+    private void moveOldFile(SharedPreferences old) {
         java.util.Map<String, ?> values = old.getAll();
         if (values.isEmpty()) {
             return;
         }
-        SharedPreferences.Editor editor = sp().edit();
+        SharedPreferences.Editor editor = sp.edit();
         for (java.util.Map.Entry<String, ?> e : values.entrySet()) {
             String key = e.getKey();
             if (!key.startsWith(OLD_KEY_PREFIX)) {
@@ -60,52 +60,40 @@ public final class Prefs {
     }
 
     public String getString(String key) {
-        return sp().getString(key, null);
+        return sp.getString(key, null);
     }
 
     public String getString(String key, String defaultValue) {
-        String v = sp().getString(key, null);
+        String v = sp.getString(key, null);
         return v != null ? v : defaultValue;
     }
 
     public boolean getBool(String key, boolean defaultValue) {
         try {
-            return sp().getBoolean(key, defaultValue);
+            return sp.getBoolean(key, defaultValue);
         } catch (ClassCastException e) {
             return defaultValue;
         }
     }
 
-    /** Returns null when the key is absent. */
-    public Boolean getBoolOrNull(String key) {
-        if (!sp().contains(key)) {
-            return null;
-        }
-        try {
-            return sp().getBoolean(key, false);
-        } catch (ClassCastException e) {
-            return null;
-        }
-    }
-
     public boolean contains(String key) {
-        return sp().contains(key);
+        return sp.contains(key);
     }
 
     public void setString(String key, String value) {
         if (value == null) {
             remove(key);
         } else {
-            sp().edit().putString(key, value).apply();
+            sp.edit().putString(key, value).apply();
         }
     }
 
     public void setBool(String key, boolean value) {
-        sp().edit().putBoolean(key, value).apply();
+        sp.edit().putBoolean(key, value).apply();
     }
 
     public void remove(String key) {
-        sp().edit().remove(key).apply();
+        sp.edit().remove(key).apply();
     }
 
     /**
@@ -113,7 +101,7 @@ public final class Prefs {
      * removed either way. For keys renamed since an earlier version.
      */
     public void rename(String from, String to) {
-        SharedPreferences prefs = sp();
+        SharedPreferences prefs = sp;
         Object value = prefs.getAll().get(from);
         if (value == null) {
             return;
