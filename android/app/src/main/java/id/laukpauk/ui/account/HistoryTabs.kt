@@ -19,25 +19,28 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import id.laukpauk.data.repository.PagedList
+import id.laukpauk.data.Paged
+import id.laukpauk.data.Resource
 import id.laukpauk.ui.common.LoadState
 import id.laukpauk.ui.common.OnScrolledToEnd
+import id.laukpauk.ui.common.PagedReloader
 import id.laukpauk.ui.common.RefreshBox
 import id.laukpauk.ui.common.RefreshableEmptyState
-import id.laukpauk.ui.common.Reloader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** A history in tabs, a page at a time: [pages] gives the list of a tab. */
-class History<T>(scope: CoroutineScope, tab: Int = 0, private val pages: (tab: Int) -> PagedList<T>) {
-
+/** A history in tabs, a page at a time: [fetch] gets a tab's page at `next`, null for the first. */
+class History<T>(
+    scope: CoroutineScope,
+    tab: Int = 0,
+    private val fetch: suspend (tab: Int, next: String?) -> Resource<Paged<T>>,
+) {
     private val _tab = MutableStateFlow(tab)
     val tab: StateFlow<Int> = _tab.asStateFlow()
 
-    private var source: PagedList<T>? = null
-    val rows = Reloader(scope) { pages(this.tab.value).also { source = it }.rows() }
+    val rows = PagedReloader(scope) { next -> fetch(this.tab.value, next) }
 
     fun select(tab: Int) {
         if (tab != this.tab.value) {
@@ -47,9 +50,7 @@ class History<T>(scope: CoroutineScope, tab: Int = 0, private val pages: (tab: I
     }
 
     /** The next page, when the buyer scrolls to the end of the list. */
-    fun loadMore() {
-        source?.loadMore()
-    }
+    fun loadMore() = rows.loadMore()
 }
 
 /** The white card of the history screens. */

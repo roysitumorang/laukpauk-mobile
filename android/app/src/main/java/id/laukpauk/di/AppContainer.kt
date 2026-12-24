@@ -31,6 +31,9 @@ import id.laukpauk.data.repository.TransactionRepository
 import id.laukpauk.data.repository.UserRepository
 import id.laukpauk.data.repository.VoucherRepository
 import id.laukpauk.util.AppExecutors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Composition root (manual dependency injection). Created once in [LaukpaukApp.onCreate].
@@ -49,7 +52,8 @@ class AppContainer internal constructor(
     val session = SessionStore(prefs)
     val apiClient = createApiClient(session)
     val executors = AppExecutors()
-    private val deps = RepositoryDeps(application, apiClient, session, prefs, executors)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val deps = RepositoryDeps(application, apiClient, session, prefs, scope)
 
     // in dependency order: a repository after the ones it takes
     val deliveryRepository = DeliveryRepository(deps)

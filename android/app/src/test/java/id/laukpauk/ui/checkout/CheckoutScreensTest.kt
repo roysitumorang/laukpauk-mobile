@@ -49,7 +49,7 @@ class CheckoutScreensTest : ScreenTest() {
                 DeliverySchedule.KEY_DAY to "Besok", DeliverySchedule.KEY_SESSION to "Pagi",
                 DeliverySchedule.KEY_TIME_RANGE to "07:00 - 09:00",
             ),
-        ) {}
+        )
         backend.answer(
             "GET buyer/cart",
             """{"data":{"id":"c1","items":[{"id":"i1","product_variant_id":"v1","quantity":5,"product_id":"p1","product_name":"Bayam",

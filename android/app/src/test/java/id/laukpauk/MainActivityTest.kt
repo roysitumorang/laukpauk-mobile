@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.navigation.NavController
 import androidx.navigation.toRoute
 import id.laukpauk.di.AppContainer
+import id.laukpauk.data.repository.awaitFailures
 import id.laukpauk.ui.nav.Screen
 import id.laukpauk.ui.nav.extra
 import id.laukpauk.ui.nav.openWith
@@ -52,6 +53,7 @@ class MainActivityTest {
         shadowOf(Looper.getMainLooper()).idle()
         // not waitForIdle(), which waits for animations that never end
         compose.mainClock.advanceTimeBy(100)
+        awaitFailures()
         shadowOf(Looper.getMainLooper()).idle()
     }
 

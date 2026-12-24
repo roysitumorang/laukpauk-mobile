@@ -17,6 +17,7 @@ import androidx.core.view.children
 import androidx.navigation.NavDestination
 import id.laukpauk.data.remote.ApiClient
 import id.laukpauk.data.repository.FakeBackend
+import id.laukpauk.data.repository.awaitFailures
 import id.laukpauk.di.AppContainer
 import id.laukpauk.ui.common.Messages
 import id.laukpauk.ui.nav.Screen
@@ -94,6 +95,7 @@ abstract class ScreenTest {
     protected fun idle() {
         repeat(3) {
             Snapshot.sendApplyNotifications()
+            awaitFailures()
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(240))
             compose.mainClock.advanceTimeBy(240)
         }

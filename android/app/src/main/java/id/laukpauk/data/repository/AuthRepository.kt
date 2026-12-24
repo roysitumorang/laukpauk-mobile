@@ -51,16 +51,16 @@ class AuthRepository(
      * refreshed. A 4xx answer means the login or password is wrong. The password is always sent base64-encoded
      * (standard alphabet, of its UTF-8 bytes), never as typed.
      */
-    fun login(login: String?, password: String?, callback: ResultCallback<LoginResult>) {
-        enqueue(api.signIn(body("login", loginValue(login), "password", base64(password))), { body ->
+    suspend fun login(login: String?, password: String?): Resource<LoginResult> {
+        val request = body("login", loginValue(login), "password", base64(password))
+        val answer = send({ api.signIn(request) }) { body ->
             // 202 "otp required": the code to send from the account's WhatsApp
             saveSession(body) ?: LoginResult(
                 false,
                 otp = if (hasMessage(body, MESSAGE_OTP_REQUIRED)) codeOf(body) else null,
             )
-        }) { r ->
-            callback.onResult(if (isRefusal(r)) Resource.success(LoginResult(false, r.message.orEmpty())) else r)
         }
+        return if (isRefusal(answer)) Resource.success(LoginResult(false, answer.message.orEmpty())) else answer
     }
 
     /** Stores the session of a sign-in's answer; null when it has none. */
@@ -83,14 +83,13 @@ class AuthRepository(
      * follows. The password is sent base64-encoded, like sign-in's; an empty referral code is left out. A 4xx answer
      * is a refusal whose reason is the server's message.
      */
-    fun register(
+    suspend fun register(
         name: String?,
         username: String?,
         mobilePhone: String?,
         password: String?,
         referralCode: String?,
-        callback: ResultCallback<RegisterResult>,
-    ) {
+    ): Resource<RegisterResult> {
         val request = body(
             "name", name,
             "username", username,
@@ -98,7 +97,7 @@ class AuthRepository(
             "password", base64(password),
             "referral_code", referralCode?.trim()?.takeIf { it.isNotEmpty() },
         )
-        enqueue(api.signUp(request), { body ->
+        val answer = send({ api.signUp(request) }) { body ->
             val userId = Json.str(payloadOf(body), "id")
             if (userId.isNotEmpty()) {
                 prefs.setBool("otpHasSent", true)
@@ -106,9 +105,11 @@ class AuthRepository(
                 session.currentUserID = userId
             }
             RegisterResult(userId.isNotEmpty(), userId.isEmpty(), "")
-        }) { r ->
-            val refused = isRefusal(r)
-            callback.onResult(if (refused) Resource.success(RegisterResult(false, true, r.message.orEmpty())) else r)
+        }
+        return if (isRefusal(answer)) {
+            Resource.success(RegisterResult(false, true, answer.message.orEmpty()))
+        } else {
+            answer
         }
     }
 
@@ -117,77 +118,63 @@ class AuthRepository(
      * sign-in) once the user sent the code from the account's WhatsApp, WAITING before, EXPIRED once it expired or a
      * newer code replaced it, REFUSED (e.g. the account locked meanwhile) with the backend's message.
      */
-    fun signInWhatsapp(login: String?, challenge: String?, callback: ResultCallback<CodeWait<LoginResult>>) {
-        enqueue(api.signInWhatsapp(body("login", loginValue(login), "challenge", challenge)), { body ->
-            if (isWaiting(body)) {
-                return@enqueue CodeWait.waiting()
-            }
-            val signedIn = saveSession(body) ?: return@enqueue CodeWait.refused("")
-            if (signedIn.phoneConfirmed) {
-                prefs.setBool(OTP_CONFIRMED, true)
-            }
-            CodeWait.done(signedIn)
-        }) { callback.onResult(codeWaitError(it)) }
+    suspend fun signInWhatsapp(login: String?, challenge: String?): Resource<CodeWait<LoginResult>> {
+        val request = body("login", loginValue(login), "challenge", challenge)
+        val answer = send({ api.signInWhatsapp(request) }) { if (isWaiting(it)) CodeWait.waiting() else signedIn(it) }
+        return codeWaitError(answer)
+    }
+
+    private fun signedIn(body: Map<String, Any?>?): CodeWait<LoginResult> {
+        val result = saveSession(body) ?: return CodeWait.refused("")
+        if (result.phoneConfirmed) {
+            prefs.setBool(OTP_CONFIRMED, true)
+        }
+        return CodeWait.done(result)
     }
 
     /**
      * POST buyer/users/mobile_phone/confirmation: a code for the signed-in buyer to send from their WhatsApp. null
      * data means the phone is already confirmed.
      */
-    fun requestMobilePhoneConfirmation(callback: ResultCallback<WhatsappCode>) {
-        enqueue(api.requestMobilePhoneConfirmation(), { body ->
-            val otp = codeOf(body)
-            if (otp == null) {
-                prefs.setBool(OTP_CONFIRMED, true)
-            }
-            otp
-        }, callback)
-    }
+    suspend fun requestMobilePhoneConfirmation(): Resource<WhatsappCode> =
+        send({ api.requestMobilePhoneConfirmation() }) { body ->
+            codeOf(body).also { if (it == null) prefs.setBool(OTP_CONFIRMED, true) }
+        }
 
     /**
      * POST buyer/users/mobile_phone/confirm, polled after mobile_phone/confirmation. DONE once the code came from the
      * buyer's WhatsApp (the returned user is stored), WAITING before, EXPIRED once it expired or was replaced.
      */
-    fun confirmMobilePhone(challenge: String?, callback: ResultCallback<CodeWait<Boolean>>) {
-        enqueue(api.confirmMobilePhone(body("challenge", challenge)), { body ->
+    suspend fun confirmMobilePhone(challenge: String?): Resource<CodeWait<Boolean>> =
+        codeWaitError(send({ api.confirmMobilePhone(body("challenge", challenge)) }) { body ->
             if (isWaiting(body)) {
-                return@enqueue CodeWait.waiting()
+                CodeWait.waiting()
+            } else {
+                Json.objectOrNull(body, "data")?.let { session.updateCurrentUser(it) }
+                prefs.setBool(OTP_CONFIRMED, true)
+                CodeWait.done(true)
             }
-            Json.objectOrNull(body, "data")?.let { session.updateCurrentUser(it) }
-            prefs.setBool(OTP_CONFIRMED, true)
-            CodeWait.done(true)
-        }) { callback.onResult(codeWaitError(it)) }
-    }
+        })
 
     /** POST buyer/users/unlock/request with the login (normalized like sign-in's): a code to unlock the account. */
-    fun requestUnlock(login: String?, callback: ResultCallback<WhatsappCode>) {
-        enqueue(api.requestUnlock(body("login", loginValue(login))), { codeOf(it) }, callback)
-    }
+    suspend fun requestUnlock(login: String?): Resource<WhatsappCode> =
+        send({ api.requestUnlock(body("login", loginValue(login))) }) { codeOf(it) }
 
     /** POST buyer/users/unlock, polled after unlock/request: DONE once unlocked, WAITING before, EXPIRED after. */
-    fun unlock(login: String?, challenge: String?, callback: ResultCallback<CodeWait<Boolean>>) {
-        enqueue(api.unlock(body("login", loginValue(login), "challenge", challenge)), { waitingOrDone(it) }) {
-            callback.onResult(codeWaitError(it))
-        }
-    }
+    suspend fun unlock(login: String?, challenge: String?): Resource<CodeWait<Boolean>> =
+        codeWaitError(send({ api.unlock(body("login", loginValue(login), "challenge", challenge)) }) { waitingOrDone(it) })
 
     /** POST buyer/users/password_reset with the login: a code to reset the password. */
-    fun requestPasswordReset(login: String?, callback: ResultCallback<WhatsappCode>) {
-        enqueue(api.requestPasswordReset(body("login", loginValue(login))), { codeOf(it) }, callback)
-    }
+    suspend fun requestPasswordReset(login: String?): Resource<WhatsappCode> =
+        send({ api.requestPasswordReset(body("login", loginValue(login))) }) { codeOf(it) }
 
     /**
      * POST buyer/users/password_reset/confirm with the new password (base64-encoded), polled after password_reset:
      * DONE once the password is set, WAITING before, EXPIRED after, REFUSED for a password the backend refuses.
      */
-    fun resetPassword(
-        login: String?,
-        challenge: String?,
-        password: String?,
-        callback: ResultCallback<CodeWait<Boolean>>,
-    ) {
+    suspend fun resetPassword(login: String?, challenge: String?, password: String?): Resource<CodeWait<Boolean>> {
         val request = body("login", loginValue(login), "challenge", challenge, "password", base64(password))
-        enqueue(api.resetPassword(request), { waitingOrDone(it) }) { callback.onResult(codeWaitError(it)) }
+        return codeWaitError(send({ api.resetPassword(request) }) { waitingOrDone(it) })
     }
 
     companion object {

@@ -13,6 +13,7 @@ import id.laukpauk.data.repository.UserRepository
 import id.laukpauk.ui.common.CodeResult
 import id.laukpauk.ui.common.CodeWatcher
 import id.laukpauk.ui.common.Reloader
+import java.io.File
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +23,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
-import java.io.File
 
 /** The fields of Profil Saya. */
 class ProfileFields {
@@ -107,7 +107,8 @@ class MyProfileViewModel(
         val photo = state.value.newPhoto ?: return
         val current = user.state.value.data ?: return
         _state.update { it.copy(isSavingPhoto = true) }
-        users.updateProfilePhoto(photo, current.name.orEmpty(), current.username.orEmpty()) { result ->
+        viewModelScope.launch {
+            val result = users.updateProfilePhoto(photo, current.name.orEmpty(), current.username.orEmpty())
             _state.update { it.copy(isSavingPhoto = false, newPhoto = photo.takeUnless { result.isDone }) }
             if (result.isDone) {
                 user.load()
@@ -119,7 +120,8 @@ class MyProfileViewModel(
 
     fun saveProfile() {
         _state.update { it.copy(isSavingProfile = true) }
-        users.updateProfile(fields.fullName.text.toString(), fields.username.text.toString()) { result ->
+        viewModelScope.launch {
+            val result = users.updateProfile(fields.fullName.text.toString(), fields.username.text.toString())
             _state.update { it.copy(isSavingProfile = false) }
             when {
                 result.isDone -> {
@@ -139,15 +141,16 @@ class MyProfileViewModel(
     fun changeNumber() {
         val number = fields.newNumber.text.toString().trim()
         _state.update { it.copy(isAskingCode = true) }
-        account.changeMobilePhone(number, fields.numberPassword.text.toString()) { answer ->
+        viewModelScope.launch {
+            val answer = account.changeMobilePhone(number, fields.numberPassword.text.toString())
             _state.update { it.copy(isAskingCode = false) }
             val code = answer.data
             if (!answer.isSuccess || code == null) {
                 tell(R.string.account_number_title, numberRefusal(answer.message))
-                return@changeMobilePhone
+                return@launch
             }
             fields.numberPassword.clearText()
-            codes.watch<Boolean>(code, { account.confirmMobilePhoneChange(code.challenge, it) }, ::takeNumber)
+            codes.watch(code, { account.confirmMobilePhoneChange(code.challenge) }, ::takeNumber)
         }
     }
 
@@ -178,7 +181,8 @@ class MyProfileViewModel(
     /** On success the buyer is signed out and signs in again with the new password. */
     fun changePassword() {
         _state.update { it.copy(isSavingPassword = true) }
-        account.changePassword(fields.oldPassword.text.toString(), fields.newPassword.text.toString()) { result ->
+        viewModelScope.launch {
+            val result = account.changePassword(fields.oldPassword.text.toString(), fields.newPassword.text.toString())
             _state.update { it.copy(isSavingPassword = false) }
             val title = R.string.account_password_title
             when {
@@ -190,7 +194,12 @@ class MyProfileViewModel(
         }
     }
 
-    fun signOut() = account.logout { if (it.isDone) _events.trySend(ProfileEvent.OpenHome) }
+    fun signOut() {
+        viewModelScope.launch {
+            account.logout()
+            _events.trySend(ProfileEvent.OpenHome)
+        }
+    }
 
     fun openDeletion() = _state.update { it.copy(deletion = DeletionState()) }
 
@@ -206,7 +215,8 @@ class MyProfileViewModel(
             return
         }
         _state.update { it.copy(deletion = DeletionState(isDeleting = true)) }
-        account.deleteAccount(password) { result ->
+        viewModelScope.launch {
+            val result = account.deleteAccount(password)
             closeDeletion()
             if (result.isDone) {
                 tell(R.string.account_delete, R.string.account_delete_done, ProfileEvent.OpenHome)

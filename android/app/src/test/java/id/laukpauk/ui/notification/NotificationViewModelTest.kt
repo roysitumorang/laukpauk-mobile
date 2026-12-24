@@ -2,6 +2,7 @@ package id.laukpauk.ui.notification
 
 import android.os.Looper
 import id.laukpauk.data.repository.FakeBackend
+import id.laukpauk.data.repository.awaitFailures
 import id.laukpauk.data.repository.NotificationRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,7 @@ class NotificationViewModelTest {
 
     private val state: NotificationUiState
         get() {
+            awaitFailures()
             shadowOf(Looper.getMainLooper()).idle()
             return viewModel.state.value
         }

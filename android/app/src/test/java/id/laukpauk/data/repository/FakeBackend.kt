@@ -6,12 +6,14 @@ import id.laukpauk.data.local.FakeSharedPreferences
 import id.laukpauk.data.local.Prefs
 import id.laukpauk.data.local.SessionStore
 import id.laukpauk.data.remote.ApiClient
-import id.laukpauk.util.AppExecutors
 import id.laukpauk.util.Json
 import id.laukpauk.util.ServerPath
 import java.io.IOException
 import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import okhttp3.Dispatcher
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -48,13 +50,18 @@ class FakeBackend {
     val http: OkHttpClient.Builder.() -> Unit = {
         dispatcher(Dispatcher(SameThread()))
         addInterceptor(Interceptor { chain ->
+            if (chain.call().isCanceled()) {
+                throw IOException("canceled")
+            }
             val request = chain.request()
             val line = request.method + " " + request.url.toString().removePrefix(chainBase(request.url.toString()))
             val text = request.body?.let { b -> Buffer().also { b.writeTo(it) }.readUtf8() }
             requests += Sent(line, Json.parse(text))
             val key = line.takeIf { it in answers }
                 ?: answers.keys.firstOrNull { it.endsWith("*") && line.startsWith(it.dropLast(1)) }
-            check(key != null || !strict) { "no answer for $line" }
+            if (key == null && strict) {
+                throw AssertionError("no answer for $line") // an exception would count as being offline
+            }
             val (code, json) = answers[key] ?: throw IOException("offline")
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code).message("HTTP $code")
                 .body(json.toResponseBody()).build()
@@ -62,7 +69,7 @@ class FakeBackend {
     }
 
     private val client = ApiClient(session, http)
-    val deps = RepositoryDeps(Application(), client, session, prefs, AppExecutors())
+    val deps = RepositoryDeps(Application(), client, session, prefs, CoroutineScope(Dispatchers.Unconfined))
 
     /** The base as OkHttp writes it (its host in lower case). */
     private fun chainBase(url: String): String = url.take(base.length).takeIf { it.equals(base, true) } ?: ""
@@ -79,8 +86,21 @@ class FakeBackend {
 
     fun signIn(vararg user: Any?) = session.saveSignIn("jwt", null, Json.of("id", "u1", *user))
 
-    private class SameThread : AbstractExecutorService() {
-        override fun execute(command: Runnable) = command.run()
+    /** While true requests wait for [release]. */
+    var isHeld = false
+    private val held = mutableListOf<Runnable>()
+
+    /** Answers the requests that waited. */
+    fun release() {
+        isHeld = false
+        held.toList().also { held.clear() }.forEach { it.run() }
+    }
+
+    private inner class SameThread : AbstractExecutorService() {
+        override fun execute(command: Runnable) {
+            if (isHeld) held += command else command.run()
+        }
+
         override fun shutdown() = Unit
         override fun shutdownNow(): List<Runnable> = emptyList()
         override fun isShutdown() = false
@@ -89,9 +109,11 @@ class FakeBackend {
     }
 }
 
-/** The one result of a repository call with a callback. */
-fun <R> resultOf(call: (BaseRepository.ResultCallback<R>) -> Unit): Resource<R> {
-    val results = mutableListOf<Resource<R>>()
-    call { results += it }
-    return results.single()
-}
+/** What a repository's request answers. */
+fun <T> resultOf(request: suspend () -> T): T = runBlocking(Dispatchers.Unconfined) { request() }
+
+/**
+ * Lets requests that failed go on: Retrofit throws their exception from another thread. Then idle the main looper. The
+ * other threads of coroutines are only one in tests (see build.gradle), so what was started before is done after this.
+ */
+fun awaitFailures() = runBlocking(Dispatchers.Default) { }

@@ -1,7 +1,7 @@
 package id.laukpauk.data.remote
 
 import id.laukpauk.data.model.push.PushResponses
-import retrofit2.Call
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.POST
@@ -15,11 +15,11 @@ interface PushApi {
      * Re-sending the same FID is fine; a FID registered to another user moves to this one.
      */
     @POST("buyer/notification_targets")
-    fun saveNotificationTarget(
+    suspend fun saveNotificationTarget(
         @Body body: Map<String, @JvmSuppressWildcards Any?>,
-    ): Call<PushResponses.NotificationTargetEnvelope>
+    ): Response<PushResponses.NotificationTargetEnvelope>
 
     /** Removes this app instance's FID from the signed-in buyer's notification targets (sign-out); answers 204. */
     @DELETE("buyer/notification_targets/{fid}")
-    fun deleteNotificationTarget(@Path("fid") fid: String): Call<Void>
+    suspend fun deleteNotificationTarget(@Path("fid") fid: String): Response<Unit>
 }

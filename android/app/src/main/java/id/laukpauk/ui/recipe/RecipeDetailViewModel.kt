@@ -7,11 +7,14 @@ import id.laukpauk.data.model.recipe.BuyerRecipe
 import id.laukpauk.data.repository.RecipeRepository
 import id.laukpauk.ui.common.LoadState
 import id.laukpauk.ui.common.Reloader
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -44,8 +47,8 @@ class RecipeDetailViewModel(private val repository: RecipeRepository, recipeId: 
     private val _results = Channel<ShoppingResult>(Channel.BUFFERED)
     val results: Flow<ShoppingResult> = _results.receiveAsFlow()
 
-    /** Bumped by every load, so that variants answered for an older one are dropped. */
-    private var generation = 0
+    /** The variants of the ingredients; those asked for an older load are dropped. */
+    private var variants: Job? = null
 
     init {
         viewModelScope.launch {
@@ -56,21 +59,21 @@ class RecipeDetailViewModel(private val repository: RecipeRepository, recipeId: 
 
     /** Pull-to-refresh; what was picked is forgotten. */
     fun refresh() {
-        generation++
+        variants?.cancel()
         _shopping.update { it.copy(rows = emptyList()) }
         recipe.refresh()
     }
 
     private fun showIngredients(recipe: BuyerRecipe?) {
-        val mine = ++generation
+        variants?.cancel()
         val items = recipe?.items.orEmpty().filterNotNull()
         _shopping.update {
             it.copy(rows = items.mapIndexed { i, item -> IngredientRow(i + 1, item, variants(item)) })
         }
-        for (row in shopping.value.rows.filter { it.variants == null }) {
-            repository.getProductVariants(row.item.productId) { answer ->
-                if (mine == generation) {
-                    val variants = answer.data.orEmpty()
+        variants = viewModelScope.launch {
+            for (row in shopping.value.rows.filter { it.variants == null }) {
+                launch {
+                    val variants = repository.getProductVariants(row.item.productId).data.orEmpty()
                     change(row) {
                         it.copy(variants = variants, selectedVariant = recipeVariant(variants, row.item.productVariantId))
                     }
@@ -109,7 +112,8 @@ class RecipeDetailViewModel(private val repository: RecipeRepository, recipeId: 
             return
         }
         _shopping.update { it.copy(isSaving = true) }
-        repository.shopRecipe(picked) { answer ->
+        viewModelScope.launch {
+            val answer = repository.shopRecipe(picked)
             _shopping.update { it.copy(isSaving = false) }
             _results.trySend(
                 if (answer.isSuccess) ShoppingResult.Saved else ShoppingResult.Failed(answer.message.orEmpty()),

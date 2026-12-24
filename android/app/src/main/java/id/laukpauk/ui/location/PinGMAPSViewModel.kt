@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import id.laukpauk.data.model.delivery.PlaceSuggestion
 import id.laukpauk.data.repository.DeliveryRepository
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,9 +30,10 @@ class PinGMAPSViewModel(
     /** Null while the suggestions are hidden. */
     val suggestions: StateFlow<List<PlaceSuggestion>?> = _suggestions.asStateFlow()
 
-    /** Bumped by every search and when the suggestions are hidden, so that a late answer is dropped. */
-    private var searches = 0
-    private var pendingSearch: Job? = null
+    /** The search being typed or answered; hiding the suggestions drops it. */
+    private var search: Job? = null
+
+    private var lookUp: Job? = null
 
     init {
         val latitude = startLatitude.trim().toDoubleOrNull()
@@ -43,37 +45,34 @@ class PinGMAPSViewModel(
 
     /** A long press on the map, or the start position: looks up its address, then selects it. */
     fun moveTo(latitude: Double, longitude: Double) {
-        repository.reverseGeocode(latitude.toString(), longitude.toString()) {
-            _position.value = PinnedPosition(it.data ?: UNKNOWN_ADDRESS, latitude, longitude)
+        lookUp?.cancel()
+        lookUp = viewModelScope.launch {
+            val address = repository.reverseGeocode(latitude.toString(), longitude.toString()).data ?: UNKNOWN_ADDRESS
+            _position.value = PinnedPosition(address, latitude, longitude)
         }
     }
 
     fun select(place: PlaceSuggestion) {
+        lookUp?.cancel()
         hideSuggestions()
         _position.value = PinnedPosition(place.formattedAddress, place.lat, place.lng)
     }
 
     /** Searches places a moment after the last letter. */
-    fun search(text: String) {
-        pendingSearch?.cancel()
-        pendingSearch = viewModelScope.launch {
-            delay(DEBOUNCE_MS)
-            searchNow(text)
-        }
-    }
+    fun search(text: String) = search(text, DEBOUNCE_MS)
 
-    fun searchNow(text: String) {
-        val mine = ++searches
-        repository.searchPlaces(text) {
-            if (mine == searches) {
-                _suggestions.value = it.data.orEmpty()
-            }
+    fun searchNow(text: String) = search(text, pause = 0)
+
+    private fun search(text: String, pause: Long) {
+        search?.cancel()
+        search = viewModelScope.launch {
+            delay(pause)
+            _suggestions.value = repository.searchPlaces(text).data.orEmpty()
         }
     }
 
     fun hideSuggestions() {
-        searches++
-        pendingSearch?.cancel()
+        search?.cancel()
         _suggestions.value = null
     }
 

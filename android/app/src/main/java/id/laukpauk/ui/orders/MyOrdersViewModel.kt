@@ -4,20 +4,22 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.laukpauk.R
+import id.laukpauk.data.Paged
+import id.laukpauk.data.Resource
 import id.laukpauk.data.model.orders.BuyerTransaction
-import id.laukpauk.data.repository.PagedList
 import id.laukpauk.data.repository.TransactionRepository
-import id.laukpauk.ui.common.Reloader
+import id.laukpauk.ui.common.PagedReloader
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
 
 /** The tabs of Riwayat Transaksi, with the status each one shows (null: any). */
 enum class OrderTab(@StringRes val label: Int, val status: Int?) {
@@ -50,8 +52,7 @@ class MyOrdersViewModel(private val repository: TransactionRepository, initialTa
     private val _filter = MutableStateFlow(OrderFilter(initialTab))
     val filter: StateFlow<OrderFilter> = _filter.asStateFlow()
 
-    private var pages: PagedList<BuyerTransaction>? = null
-    val orders = Reloader(viewModelScope) { firstPage(filter.value).also { pages = it }.rows() }
+    val orders = PagedReloader(viewModelScope) { next -> page(filter.value, next) }
 
     private val _messages = Channel<Int>(Channel.BUFFERED)
 
@@ -65,29 +66,27 @@ class MyOrdersViewModel(private val repository: TransactionRepository, initialTa
         }
     }
 
-    private fun firstPage(filter: OrderFilter) = PagedList { next, callback ->
-        if (next != null) {
-            repository.getBuyerTransactionsPage(next, callback)
-        } else if (filter.tab == OrderTab.TODAY) {
+    private suspend fun page(filter: OrderFilter, next: String?): Resource<Paged<BuyerTransaction>> = when {
+        next != null -> repository.getBuyerTransactionsPage(next)
+        filter.tab == OrderTab.TODAY -> {
             val today = LocalDate.now()
-            repository.getBuyerTransactions(filter.todayStatus, dayStart(today), dayEnd(today), callback)
-        } else {
-            repository.getBuyerTransactions(filter.tab.status, dayStart(filter.start), dayEnd(filter.end), callback)
+            repository.getBuyerTransactions(filter.todayStatus, dayStart(today), dayEnd(today))
         }
+        else -> repository.getBuyerTransactions(filter.tab.status, dayStart(filter.start), dayEnd(filter.end))
     }
 
     /** The next page, when there is one and none is loading. */
-    fun loadMore() {
-        pages?.loadMore()
-    }
+    fun loadMore() = orders.loadMore()
 
-    fun confirmReceived(transactionId: String, complaint: String) =
-        repository.orderReceived(transactionId, complaint) { result ->
+    fun confirmReceived(transactionId: String, complaint: String) {
+        viewModelScope.launch {
+            val result = repository.orderReceived(transactionId, complaint)
             if (result.isSuccess && result.data == true) {
                 orders.load()
             }
             _messages.trySend(receivedMessage(result, complaint))
         }
+    }
 
     companion object {
         /** 00:00:00 of the day in the phone's time zone, as RFC 3339 in UTC (no "+" in the query string). */

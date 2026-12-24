@@ -7,6 +7,7 @@ import id.laukpauk.ui.common.Reloader
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 /**
  * The home page's blocks of the signed-in buyer: "Beli lagi" (`GET buyer/products/buy_again`), "Untuk Anda"
@@ -33,8 +34,8 @@ class HistoryViewModel(private val home: HomeRepository) : ViewModel() {
 
     /** Forgets "Terakhir dilihat", then hides the block (or keeps it and reports the failure). */
     fun clearRecentlyViewed() {
-        home.clearRecentlyViewed { result ->
-            if (result.isSuccess) {
+        viewModelScope.launch {
+            if (home.clearRecentlyViewed().isSuccess) {
                 reload()
             } else {
                 _clearFailures.trySend(Unit)

@@ -1,8 +1,8 @@
 package id.laukpauk.data.repository
 
-import id.laukpauk.data.Resource
 import id.laukpauk.data.model.gift.Gift
 import id.laukpauk.data.remote.GiftApi
+import kotlinx.coroutines.flow.filterNotNull
 
 /** The gifts valid now (`GET buyer/gifts`), for the home page's gift alert. */
 class GiftRepository(deps: RepositoryDeps) : BaseRepository(deps) {
@@ -13,13 +13,10 @@ class GiftRepository(deps: RepositoryDeps) : BaseRepository(deps) {
     var wasAlerted = false
 
     /** The gifts valid now; empty when signed out, while gifts are off, or when the request failed. */
-    fun getGifts(callback: ResultCallback<List<Gift>>) {
+    suspend fun getGifts(): List<Gift> {
         if (authToken().isEmpty()) {
-            callback.onResult(Resource.success(emptyList()))
-            return
+            return emptyList()
         }
-        enqueue(api.buyerGifts(), { it?.data.orEmpty().filterNotNull() }) { r ->
-            callback.onResult(if (r.isSuccess) r else Resource.success(emptyList()))
-        }
+        return load({ api.buyerGifts() }) { it?.data.orEmpty().filterNotNull() }.data.orEmpty()
     }
 }

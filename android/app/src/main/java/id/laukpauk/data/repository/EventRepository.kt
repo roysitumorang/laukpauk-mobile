@@ -6,6 +6,7 @@ import android.os.Looper
 import id.laukpauk.data.model.event.TransactionEvent
 import id.laukpauk.data.remote.EventApi
 import id.laukpauk.data.remote.EventStream
+import kotlinx.coroutines.launch
 
 /**
  * The signed-in buyer's event stream (`GET buyer/events`), shared by the screens that listen: it is open while at
@@ -69,7 +70,8 @@ class EventRepository(
             return
         }
         val asked = ++generation
-        enqueue(api.buyerTicket(), { it?.data?.ticket }) { r ->
+        scope.launch {
+            val r = load({ api.buyerTicket() }) { it?.data?.ticket }
             val ticket = r.data
             when {
                 asked != generation -> Unit

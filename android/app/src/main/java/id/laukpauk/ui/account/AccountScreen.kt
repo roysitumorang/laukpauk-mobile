@@ -56,7 +56,7 @@ enum class AccountItem {
 fun AccountScreen(
     isSignedIn: Boolean,
     user: LoadState<UserDetail>,
-    vouchers: LoadState<Int>,
+    vouchers: LoadState<Long>,
     setting: LoadState<BuyerSetting>,
     onOpen: (AccountItem) -> Unit,
     onRefresh: () -> Unit,
@@ -109,7 +109,7 @@ private fun Block(modifier: Modifier = Modifier, content: @Composable ColumnScop
 )
 
 @Composable
-private fun Profile(user: UserDetail, vouchers: LoadState<Int>, onOpen: (AccountItem) -> Unit) {
+private fun Profile(user: UserDetail, vouchers: LoadState<Long>, onOpen: (AccountItem) -> Unit) {
     val type = MaterialTheme.typography
     Block(Modifier.padding(top = 20.dp, bottom = 16.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -134,7 +134,7 @@ private fun Profile(user: UserDetail, vouchers: LoadState<Int>, onOpen: (Account
                     "icons/buyer/wallet.png", R.string.account_wallet_balance,
                     Currency.formatRupiah(user.walletOrZero(), 0), { onOpen(AccountItem.WALLET) },
                 )
-                val count = vouchers.data ?: 0
+                val count = vouchers.data ?: 0L
                 WalletItem(
                     "icons/buyer/voucher.png",
                     R.string.account_wallet_voucher,

@@ -2,8 +2,6 @@ package id.laukpauk.ui.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import id.laukpauk.data.Resource
-import id.laukpauk.data.repository.BaseRepository.ResultCallback
 import id.laukpauk.ui.common.CodeWatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
 /** What an auth screen does once. */
@@ -47,15 +46,15 @@ abstract class CodeViewModel(client: OkHttpClient) : ViewModel() {
         _events.trySend(event)
     }
 
-    /** Sends a request, unless one runs already. */
-    protected fun <T> request(send: (ResultCallback<T>) -> Unit, onAnswer: (Resource<T>) -> Unit) {
+    /** Runs [block], which asks the backend, unless one runs already. */
+    protected fun whileBusy(block: suspend () -> Unit) {
         if (isBusy.value) {
             return
         }
         _isBusy.value = true
-        send {
+        viewModelScope.launch {
+            block()
             _isBusy.value = false
-            onAnswer(it)
         }
     }
 }

@@ -1,12 +1,10 @@
 package id.laukpauk.ui.notification
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.asFlow
 import androidx.lifecycle.viewModelScope
 import id.laukpauk.data.model.notification.BuyerNotification
 import id.laukpauk.data.repository.NotificationRepository
-import id.laukpauk.data.repository.PagedList
-import kotlinx.coroutines.Job
+import id.laukpauk.ui.common.PagedReloader
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,38 +41,41 @@ class NotificationViewModel(private val repository: NotificationRepository) : Vi
     private val _events = Channel<NotificationEvent>(Channel.BUFFERED)
     val events: Flow<NotificationEvent> = _events.receiveAsFlow()
 
-    private var source: PagedList<BuyerNotification>? = null
-    private var rows: Job? = null
+    private val list = PagedReloader(viewModelScope, repository::getNotifications)
+    private var isStarted = false
+
+    init {
+        viewModelScope.launch {
+            list.state.collect { list ->
+                _state.update {
+                    it.copy(
+                        items = if (list.result?.isSuccess == true) list.data.orEmpty() else it.items,
+                        isLoading = list.isLoading,
+                        isRefreshing = list.isRefreshing,
+                    )
+                }
+            }
+        }
+    }
 
     /** Loads the list the first time the screen is shown (to a signed-in user). */
     fun start() {
-        if (source == null) {
+        if (!isStarted) {
             load()
         }
     }
 
     /** Pull-to-refresh. */
     fun refresh() {
-        _state.update { it.copy(isRefreshing = true) }
-        load()
+        repository.refreshUnreadCount()
+        list.refresh()
     }
 
     /** Loads the list and the unread counter. The rows already shown stay until the new ones come. */
     private fun load() {
+        isStarted = true
         repository.refreshUnreadCount()
-        rows?.cancel()
-        val source = repository.getNotifications().also { source = it }
-        rows = viewModelScope.launch {
-            source.rows().asFlow().collect { rows ->
-                _state.update {
-                    it.copy(
-                        items = if (rows.isSuccess) rows.data.orEmpty() else it.items,
-                        isLoading = rows.isLoading,
-                        isRefreshing = it.isRefreshing && rows.isLoading,
-                    )
-                }
-            }
-        }
+        list.load()
     }
 
     /**
@@ -86,8 +87,8 @@ class NotificationViewModel(private val repository: NotificationRepository) : Vi
             _events.trySend(NotificationEvent.Open(notification))
             return
         }
-        repository.open(notification.id) { result ->
-            if (result.isSuccess) {
+        viewModelScope.launch {
+            if (repository.open(notification.id).isSuccess) {
                 load()
                 _events.trySend(NotificationEvent.Open(notification))
             } else {
@@ -99,7 +100,8 @@ class NotificationViewModel(private val repository: NotificationRepository) : Vi
     /** "Tandai semua dibaca": marks all read, then reloads the list and the badge. */
     fun readAll() {
         _state.update { it.copy(isMarkingAllRead = true) }
-        repository.readAll { result ->
+        viewModelScope.launch {
+            val result = repository.readAll()
             _state.update { it.copy(isMarkingAllRead = false) }
             if (result.isSuccess) {
                 load()
@@ -110,7 +112,5 @@ class NotificationViewModel(private val repository: NotificationRepository) : Vi
     }
 
     /** The next page, when the buyer scrolls to the end of the list. */
-    fun loadMore() {
-        source?.loadMore()
-    }
+    fun loadMore() = list.loadMore()
 }

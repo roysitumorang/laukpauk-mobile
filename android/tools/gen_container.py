@@ -91,7 +91,8 @@ def render(params):
     imports = ["android.app.Application", "android.content.Context", "id.laukpauk.LaukpaukApp",
                "id.laukpauk.data.local.Prefs", "id.laukpauk.data.local.SessionStore",
                "id.laukpauk.data.remote.ApiClient", "id.laukpauk.data.repository.RepositoryDeps",
-               "id.laukpauk.util.AppExecutors"]
+               "id.laukpauk.util.AppExecutors",
+               "kotlinx.coroutines.CoroutineScope", "kotlinx.coroutines.Dispatchers", "kotlinx.coroutines.SupervisorJob"]
     imports += ["id.laukpauk.data.repository." + r for r in params]
     lines = [
         "package id.laukpauk.di",
@@ -119,7 +120,8 @@ def render(params):
         "    val session = SessionStore(prefs)",
         "    val apiClient = createApiClient(session)",
         "    val executors = AppExecutors()",
-        "    private val deps = RepositoryDeps(application, apiClient, session, prefs, executors)",
+        "    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)",
+        "    private val deps = RepositoryDeps(application, apiClient, session, prefs, scope)",
         "",
         "    // in dependency order: a repository after the ones it takes",
     ]

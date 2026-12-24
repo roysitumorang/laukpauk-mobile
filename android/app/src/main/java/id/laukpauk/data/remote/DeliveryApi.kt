@@ -1,7 +1,7 @@
 package id.laukpauk.data.remote
 
 import id.laukpauk.data.model.delivery.DeliveryResponses
-import retrofit2.Call
+import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Query
 
@@ -16,16 +16,16 @@ interface DeliveryApi {
      * schedule options. 404 when no plan covers now.
      */
     @GET("buyer/delivery_plans/now")
-    fun deliveryPlanNow(): Call<DeliveryResponses.PlanNow>
+    suspend fun deliveryPlanNow(): Response<DeliveryResponses.PlanNow>
 
     /** The address at a point: `data.address`, "" when unknown (buyer JWT required); 400 for a bad coordinate. */
     @GET("buyer/geocode")
-    fun reverseGeocode(
+    suspend fun reverseGeocode(
         @Query("latitude") latitude: String,
         @Query("longitude") longitude: String,
-    ): Call<DeliveryResponses.Geocode>
+    ): Response<DeliveryResponses.Geocode>
 
     /** Up to 10 places matching `q`: `data[]` of name, address, latitude, longitude (buyer JWT required). */
     @GET("buyer/places")
-    fun searchPlaces(@Query("q") query: String): Call<DeliveryResponses.PlaceSearch>
+    suspend fun searchPlaces(@Query("q") query: String): Response<DeliveryResponses.PlaceSearch>
 }

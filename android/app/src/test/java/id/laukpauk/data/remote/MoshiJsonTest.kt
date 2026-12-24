@@ -9,7 +9,6 @@ import id.laukpauk.data.model.home.ContentItem
 import id.laukpauk.data.model.home.LowestPrice
 import id.laukpauk.data.model.home.WalletInfo
 import id.laukpauk.data.model.notification.BuyerNotification
-import id.laukpauk.data.model.product.UnitSheetData
 import id.laukpauk.data.model.setting.BuyerSetting
 import id.laukpauk.util.Json
 import org.junit.Assert.assertEquals
@@ -60,7 +59,7 @@ class MoshiJsonTest {
     /** Classes of data/model the app builds itself and never reads from JSON or writes to it. */
     private val notJson = setOf<Class<*>>(
         BuyerSetting.Contact::class.java, Content::class.java, ContentItem::class.java, WalletInfo::class.java,
-        UnitSheetData::class.java, LowestPrice::class.java, CheckoutInit::class.java, DeliverySchedule::class.java,
+        LowestPrice::class.java, CheckoutInit::class.java, DeliverySchedule::class.java,
         DeliverySelection::class.java, PlaceSuggestion::class.java,
     )
 

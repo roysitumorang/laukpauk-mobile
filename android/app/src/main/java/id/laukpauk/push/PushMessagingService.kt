@@ -1,8 +1,6 @@
 package id.laukpauk.push
 
 import android.graphics.Bitmap
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import coil3.imageLoader
 import coil3.request.ErrorResult
@@ -37,7 +35,7 @@ class PushMessagingService : FirebaseMessagingService() {
         if (unread != null) {
             badge.setUnreadCount(unread)
         } else {
-            Handler(Looper.getMainLooper()).post { badge.refreshUnreadCount() }
+            badge.refreshUnreadCount()
         }
         if (PushNotifications.isBadgeOnly(data)) {
             return

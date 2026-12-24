@@ -1,16 +1,8 @@
 package id.laukpauk.data
 
 /**
- * A value with its loading status, as exposed by repositories and ViewModels through LiveData
- * (the "Resource" pattern from Android's app-architecture guide).
- *
- * ```
- * viewModel.items.observe(viewLifecycleOwner) { res ->
- *     binding.progress.isVisible = res.isLoading
- *     if (res.isSuccess) adapter.submitList(res.data)
- *     if (res.isError) showError(res.message)
- * }
- * ```
+ * What a request answered, or that it still runs (the "Resource" pattern from Android's app-architecture guide). A
+ * repository's `suspend` function returns SUCCESS or ERROR; a ViewModel shows it in its state.
  *
  * @property code HTTP status code for errors that came from the server (0 = network failure / not an HTTP error).
  */

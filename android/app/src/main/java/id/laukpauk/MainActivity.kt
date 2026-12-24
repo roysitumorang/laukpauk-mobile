@@ -148,7 +148,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun onSessionExpired(nav: NavController) {
         container.pushRepository.onSessionExpired()
-        container.cartRepository.clearTransactionSession {}
+        container.cartRepository.clearTransactionSession()
         container.notificationRepository.refreshUnreadCount()
         Toast.makeText(this, R.string.session_expired, Toast.LENGTH_LONG).show()
         if (nav.currentDestination?.isAuthScreen != true) {

@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 /** A message to show once; [detail] is its %1$s. */
 data class OrderMessage(@StringRes val text: Int, val detail: String = "")
@@ -34,7 +35,8 @@ class TransactionDetailViewModel(private val repository: TransactionRepository, 
      */
     fun simulatePayment() {
         _isSimulating.value = true
-        repository.simulatePayment(transactionId) { result ->
+        viewModelScope.launch {
+            val result = repository.simulatePayment(transactionId)
             _isSimulating.value = false
             _messages.trySend(
                 if (result.isSuccess) {
@@ -47,10 +49,13 @@ class TransactionDetailViewModel(private val repository: TransactionRepository, 
     }
 
     /** "Pesanan Diterima": confirms the order arrived, with a complaint or none (empty). */
-    fun confirmReceived(complaint: String) = repository.orderReceived(transactionId, complaint) { result ->
-        if (result.isSuccess && result.data == true) {
-            order.load()
+    fun confirmReceived(complaint: String) {
+        viewModelScope.launch {
+            val result = repository.orderReceived(transactionId, complaint)
+            if (result.isSuccess && result.data == true) {
+                order.load()
+            }
+            _messages.trySend(OrderMessage(receivedMessage(result, complaint)))
         }
-        _messages.trySend(OrderMessage(receivedMessage(result, complaint)))
     }
 }

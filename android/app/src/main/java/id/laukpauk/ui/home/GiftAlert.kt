@@ -51,7 +51,7 @@ class GiftAlertViewModel(private val repository: GiftRepository) : ViewModel() {
             repository.wasAlerted = true
             viewModelScope.launch {
                 delay(DELAY_MS)
-                repository.getGifts { _gifts.value = it.data.orEmpty() }
+                _gifts.value = repository.getGifts()
             }
         }
     }

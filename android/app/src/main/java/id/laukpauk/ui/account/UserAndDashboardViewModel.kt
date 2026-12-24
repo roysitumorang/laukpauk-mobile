@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 /** State of the "Akun" tab: the user with the wallet and points, how many vouchers, and what the referral code earns. */
 class UserAndDashboardViewModel(users: UserRepository, private val settings: SettingRepository) : ViewModel() {
@@ -46,6 +47,9 @@ class UserAndDashboardViewModel(users: UserRepository, private val settings: Set
         setting.load()
     }
 
-    fun openPrivacyPolicy() =
-        settings.getBuyerSetting { _privacyPolicies.trySend(it.data?.privacyPolicyUrl.orEmpty().trim()) }
+    fun openPrivacyPolicy() {
+        viewModelScope.launch {
+            _privacyPolicies.trySend(settings.buyerSetting().data?.privacyPolicyUrl.orEmpty().trim())
+        }
+    }
 }
