@@ -21,12 +21,12 @@ class BuyerWalletTest {
         ).data!!
         val rows = page.rows!!
         assertEquals(2, rows.size)
-        assertEquals(BuyerWallet.TYPE_CANCELLATION_REFUND, rows!![0]!!.walletTransferType)
-        assertEquals(50000, rows!![0]!!.amount)
-        assertEquals("LP1", rows!![0]!!.transactionReferenceNumber)
-        assertEquals(BuyerWallet.TYPE_PAYMENT, rows!![1]!!.walletTransferType)
-        assertEquals(-10000, rows!![1]!!.amount)
-        assertNull(rows!![1]!!.transactionReferenceNumber)
+        assertEquals(BuyerWallet.TYPE_CANCELLATION_REFUND, rows[0]!!.walletTransferType)
+        assertEquals(50000, rows[0]!!.amount)
+        assertEquals("LP1", rows[0]!!.transactionReferenceNumber)
+        assertEquals(BuyerWallet.TYPE_PAYMENT, rows[1]!!.walletTransferType)
+        assertEquals(-10000, rows[1]!!.amount)
+        assertNull(rows[1]!!.transactionReferenceNumber)
         assertEquals("https://sadia.id/v1/buyer/wallets?page=2", page.links!!.next)
     }
 }
