@@ -10,6 +10,9 @@
     <string name="view_cart">Lihat Keranjang</string>
     <string name="cancel">Batal</string>
     <string name="search_hint_default">Type Here</string>
+    <string name="search">Cari</string>
+    <string name="search_clear">Hapus pencarian</string>
+    <string name="back">Kembali</string>
     <!-- Notifikasi -->
     <string name="session_expired">Sesi Anda sudah berakhir. Silakan masuk lagi.</string>
     <string name="notification_empty">Belum ada notifikasi untuk Anda</string>
