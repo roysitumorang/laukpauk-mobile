@@ -117,6 +117,8 @@ android {
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
+    // InstantTaskExecutorRule: LiveData without Android's main thread
+    testImplementation 'androidx.arch.core:core-testing:2.2.0'
 
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 
