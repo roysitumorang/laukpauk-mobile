@@ -47,7 +47,7 @@ Toolchain: Android Gradle Plugin 9.5.3, Gradle 9.9.4, Kotlin 2.4.21, KSP 2.3.16,
 
 ## Architecture
 
-A standard single-Activity Android app in Java, following Google's "Guide to app architecture":
+A standard single-Activity Android app, moving from Java to Kotlin (data layer done, screens next), following Google's "Guide to app architecture":
 
 ```
 UI layer       ui/<feature>/XxxFragment  ── observes ──▶  XxxViewModel (LiveData<Resource<T>>)
@@ -67,7 +67,7 @@ Data layer                                              data/repository/XxxRepos
 | `ui/delivery`, `ui/product/ProductActions` | cross-feature flows: choosing the delivery address + schedule, the "Beli" unit sheet + add to cart |
 | `data/repository` | one repository per domain (`CartRepository`, `DeliveryRepository`, `ProductRepository`, …). UI-free; network through Retrofit `enqueue`, results as `Resource<T>` (`LOADING` / `SUCCESS` / `ERROR`) |
 | `data/remote` | Retrofit interfaces, `ApiClient` (OkHttp + Moshi; JSON bodies, and the `X-Version-Code`, `X-Request-Id` and `Authorization: Bearer` headers on every backend request), `LenientJsonAdapterFactory` (the backend sends `"1"`/`1`/`true`, `""`/`false` for missing objects) |
-| `data/model/<feature>` | typed JSON DTOs: public fields named like the JSON keys, `@Json(name = …)` where they differ. Genuinely dynamic payloads are untyped trees (`Map<String, Object>` / `List<Object>`, read with `util/Json`; whole numbers are `Long`, see `util/JsonTreeAdapter`). The app is moving from Java to Kotlin: a Kotlin DTO needs `@JsonClass(generateAdapter = true)` and nullable strings, objects and lists; `KotlinDtoTest` shows the pattern |
+| `data/model/<feature>` | typed JSON DTOs: public fields named like the JSON keys, `@Json(name = …)` where they differ. Genuinely dynamic payloads are untyped trees (`Map<String, Object>` / `List<Object>`, read with `util/Json`; whole numbers are `Long`, see `util/JsonTreeAdapter`). A DTO needs `@JsonClass(generateAdapter = true)` and nullable strings, objects and lists; `KotlinDtoTest` shows the pattern |
 | `data/local` | `Prefs` (the stored values; moves the first version's values over once, so its users stay signed in) and `SessionStore` |
 | `di` | `AppContainer` (generated) and `ViewModelFactory` |
 | `util` | stateless helpers and constants (`Json`, `Currency`, `ServerPath`, …) |
@@ -83,9 +83,9 @@ routes (push notifications, konten banners) go through `MainRouter.route(navCont
 ### Dependency injection
 
 Manual constructor injection, no DI library. Each repository takes `RepositoryDeps` (Retrofit, session,
-prefs, executors) and may take other repositories (`CartRepository(RepositoryDeps, DeliveryRepository)`).
+prefs, executors) and may take other repositories (`CartRepository(deps, delivery)`).
 `di/AppContainer` creates every repository once, in dependency order, and lives in `LaukpaukApp`. It is
-**generated** by `tools/gen_container.py` from the classes in `data/repository`, Java or Kotlin:
+**generated** by `tools/gen_container.py` from the classes in `data/repository`:
 
 ```bash
 python3 tools/gen_container.py   # after adding/removing a repository or changing its constructor
@@ -94,11 +94,10 @@ python3 tools/gen_container.py   # after adding/removing a repository or changin
 CI fails when the committed `AppContainer` is out of date. Fragments reach the container once and hand the
 repositories to their ViewModel:
 
-```java
-AppContainer c = AppContainer.from(requireContext());
-viewModel = new ViewModelProvider(this,
-        ViewModelFactory.of(() -> new NotificationViewModel(c.notificationRepository)))
-        .get(NotificationViewModel.class);
+```kotlin
+val c = AppContainer.from(requireContext())
+viewModel = ViewModelProvider(this, ViewModelFactory.of { NotificationViewModel(c.notificationRepository) })
+    .get(NotificationViewModel::class.java)
 ```
 
 `ui/notification` is the reference implementation of a feature (repository, API, DTOs, ViewModel, Fragment,

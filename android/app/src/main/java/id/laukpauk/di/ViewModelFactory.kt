@@ -1,45 +1,33 @@
-package id.laukpauk.di;
+package id.laukpauk.di
 
-import androidx.annotation.NonNull;
-import androidx.lifecycle.ViewModel;
-import androidx.lifecycle.ViewModelProvider;
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 
 /**
  * Creates a ViewModel with its dependencies passed to the constructor (manual DI).
  *
- * <pre>
- * AppContainer c = AppContainer.from(requireContext());
- * viewModel = new ViewModelProvider(this,
- *         ViewModelFactory.of(() -&gt; new NotificationViewModel(c.notificationRepository)))
- *         .get(NotificationViewModel.class);
- * </pre>
+ * ```
+ * val c = AppContainer.from(requireContext())
+ * viewModel = ViewModelProvider(this, ViewModelFactory.of { NotificationViewModel(c.notificationRepository) })
+ *     .get(NotificationViewModel::class.java)
+ * ```
  * The creator only runs when no ViewModel exists yet for that owner, so state survives rotation.
  */
-public final class ViewModelFactory implements ViewModelProvider.Factory {
+class ViewModelFactory private constructor(private val creator: Creator<out ViewModel>) : ViewModelProvider.Factory {
 
     /** Builds the ViewModel. */
-    public interface Creator<T extends ViewModel> {
-        T create();
+    fun interface Creator<T : ViewModel> {
+        fun create(): T
     }
 
-    private final Creator<? extends ViewModel> creator;
-
-    private ViewModelFactory(Creator<? extends ViewModel> creator) {
-        this.creator = creator;
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        val viewModel = creator.create()
+        require(modelClass.isInstance(viewModel)) { "Factory creates ${viewModel.javaClass}, not $modelClass" }
+        return modelClass.cast(viewModel)!!
     }
 
-    public static ViewModelFactory of(Creator<? extends ViewModel> creator) {
-        return new ViewModelFactory(creator);
-    }
-
-    @NonNull
-    @Override
-    @SuppressWarnings("unchecked")
-    public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
-        ViewModel vm = creator.create();
-        if (!modelClass.isInstance(vm)) {
-            throw new IllegalArgumentException("Factory creates " + vm.getClass() + ", not " + modelClass);
-        }
-        return (T) vm;
+    companion object {
+        @JvmStatic
+        fun of(creator: Creator<out ViewModel>): ViewModelFactory = ViewModelFactory(creator)
     }
 }
