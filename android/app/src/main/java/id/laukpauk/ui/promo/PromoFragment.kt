@@ -33,7 +33,7 @@ class PromoFragment : Fragment() {
                 viewModel.query,
                 onSearch = viewModel::search,
                 onOpen = ::open,
-                onBuy = { ProductActions.buy(this, it.productId, it.productName) },
+                onBuy = { ProductActions.buy(this, it.productId) },
                 onRefresh = viewModel::refresh,
                 header = { BuyerHeader(this) },
             )

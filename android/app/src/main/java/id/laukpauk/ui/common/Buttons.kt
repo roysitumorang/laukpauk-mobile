@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -53,7 +54,7 @@ fun SmallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
-/** White with a dark green outline (`Widget.Laukpauk.Button.Outlined` in XML). */
+/** White with a dark green outline (`Widget.Laukpauk.Button.Outlined` in XML). [isSmall]: 34dp high, for a card. */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -61,15 +62,20 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = MaterialTheme.shapes.medium,
+    isSmall: Boolean = false,
 ) {
-    OutlinedButton(
-        onClick,
-        modifier.heightIn(min = 44.dp),
-        enabled,
-        shape = shape,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-        border = BorderStroke(1.dp, with(MaterialTheme.colorScheme) { if (enabled) primary else outline }),
-    ) { Text(text) }
+    val touchSize = if (isSmall) Dp.Unspecified else LocalMinimumInteractiveComponentSize.current
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides touchSize) {
+        OutlinedButton(
+            onClick,
+            if (isSmall) modifier.height(34.dp) else modifier.heightIn(min = 44.dp),
+            enabled,
+            shape = shape,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            border = BorderStroke(1.dp, with(MaterialTheme.colorScheme) { if (enabled) primary else outline }),
+            contentPadding = if (isSmall) PaddingValues(horizontal = 8.dp) else ButtonDefaults.ContentPadding,
+        ) { Text(text, style = with(MaterialTheme.typography) { if (isSmall) labelMedium else labelLarge }) }
+    }
 }
 
 @Preview(showBackground = true)

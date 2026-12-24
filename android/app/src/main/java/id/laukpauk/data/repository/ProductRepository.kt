@@ -4,7 +4,6 @@ import androidx.lifecycle.LiveData
 import id.laukpauk.data.Paged
 import id.laukpauk.data.Resource
 import id.laukpauk.data.model.product.BuyerProduct
-import id.laukpauk.data.model.product.LowestPrice
 import id.laukpauk.data.model.product.ProductResponses
 import id.laukpauk.data.model.product.UnitSheetData
 import id.laukpauk.data.remote.ProductApi
@@ -51,14 +50,6 @@ class ProductRepository(deps: RepositoryDeps) : BaseRepository(deps) {
      */
     fun getBuyerProduct(productId: String?): LiveData<Resource<BuyerProduct>> =
         load(api.buyerProduct(productId.orEmpty())) { it?.data }
-
-    /**
-     * The tile price of a product for the "Lihat semua" grid: `lowest_selling_price` of `GET buyer/products/:id`;
-     * SUCCESS with [LowestPrice.NONE] when the product has no price.
-     */
-    fun getLowestPrice(productId: String?, callback: ResultCallback<LowestPrice>) {
-        enqueue(api.buyerProduct(productId.orEmpty()), { it?.data?.gridPrice() ?: LowestPrice.NONE }, callback)
-    }
 
     /**
      * What the "Pilihan Satuan" sheet shows: the product with its variants (`GET buyer/products/:id`). A failed

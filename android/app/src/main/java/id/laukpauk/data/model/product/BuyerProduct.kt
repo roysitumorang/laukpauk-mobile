@@ -55,20 +55,6 @@ class BuyerProduct {
         return p
     }
 
-    /** Tile model of the product grid. */
-    fun toProduct(): Product {
-        val p = Product()
-        p.id = id
-        p.name = name
-        p.photo = photo
-        p.productCategoryName = categoryName
-        p.remarks = description
-        p.shortDescription = description
-        p.stockAvailable = readyStock
-        p.orders30Days = orders30Days
-        return p
-    }
-
     /** Row of the search suggestions. */
     fun toSuggestion(): SearchSuggestion {
         val s = SearchSuggestion()
@@ -78,17 +64,6 @@ class BuyerProduct {
         s.isPackage = isPack
         s.typeName = productTypeName?.takeIf { it.isNotEmpty() }
         return s
-    }
-
-    /** [lowestSellingPrice] as a grid price; [LowestPrice.NONE] when there is none. */
-    fun gridPrice(): LowestPrice {
-        if (lowestSellingPrice <= 0) {
-            return LowestPrice.NONE
-        }
-        val price = LowestPrice()
-        price.price = lowestSellingPrice.toInt()
-        price.netPrice = lowestSellingPrice.toInt()
-        return price
     }
 
     /** [lowestSellingPrice] as a home tile price; null when there is none. */

@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import android.widget.AdapterView
+import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
 import androidx.compose.ui.node.RootForTest
@@ -172,7 +173,9 @@ abstract class ScreenTest {
             list.performItemClick(row, position, list.getItemIdAtPosition(position))
             return
         }
-        val target = generateSequence(view) { it.parent as? View }.firstOrNull { it.hasOnClickListeners() }
+        val target = generateSequence(view) { it.parent as? View }.firstOrNull { it.hasOnClickListeners() || it is CompoundButton }
+            // a label beside the picture that is tapped
+            ?: (view.parent as ViewGroup).children.firstOrNull { it.hasOnClickListeners() }
             ?: throw AssertionError("nothing to tap at $view")
         if (target.isEnabled) {
             target.performClick()
