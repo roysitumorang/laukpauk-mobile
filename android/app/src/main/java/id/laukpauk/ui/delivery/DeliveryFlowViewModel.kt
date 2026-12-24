@@ -1,320 +1,265 @@
-package id.laukpauk.ui.delivery;
+package id.laukpauk.ui.delivery
 
-import java.util.Map;
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import id.laukpauk.data.Resource
+import id.laukpauk.data.model.address.BuyerAddress
+import id.laukpauk.data.model.delivery.DeliverySchedule
+import id.laukpauk.data.repository.AddressRepository
+import id.laukpauk.data.repository.CartRepository
+import id.laukpauk.data.repository.DeliveryRepository
+import id.laukpauk.di.AppContainer
+import id.laukpauk.di.ViewModelFactory
+import id.laukpauk.util.Json
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
-import androidx.annotation.Nullable;
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
+enum class DeliveryStep {
+    IDLE, ADDRESS_LOADING, ADDRESSES, ADDRESS_FAILED,
 
+    /** The buyer's position is asked for: [DeliveryState.isDetecting] once the buyer agreed. */
+    DETECT,
+    GEOCODE, GPS_OFF, GEOCODE_FAILED, CONFIRM,
 
-import java.util.ArrayList;
-import java.util.List;
+    /** Picking the place on the map screen. */
+    PIN,
+    FORM, FORM_SAVING, SCHEDULE, SAVING,
+}
 
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.address.BuyerAddress;
-import id.laukpauk.data.model.delivery.DeliverySchedule;
-import id.laukpauk.data.repository.AddressRepository;
-import id.laukpauk.data.repository.CartRepository;
-import id.laukpauk.data.repository.DeliveryRepository;
-import id.laukpauk.util.Json;
+/** The delivery point; [address] is its text once it is known. */
+data class Place(val latitude: String?, val longitude: String?, val address: String? = null)
 
-/**
- * State machine of {@link DeliveryFlow#ask}. Lives in the headless
- * {@link DeliveryFlowFragment}'s ViewModel so it survives rotation; the fragment renders {@link #step}.
- */
-public class DeliveryFlowViewModel extends ViewModel {
-
-    public enum Step {
-        IDLE, ADDRESS_LOADING, ADDRESSES, ADDRESS_FAILED, DETECT, GEOCODE, GPS_OFF, GEOCODE_FAILED, CONFIRM, PIN,
-        FORM, FORM_SAVING, SCHEDULE, SAVING
-    }
-
-    private final DeliveryRepository delivery;
-    private final CartRepository cart;
-    private final List<DeliveryFlow.Callback> callbacks = new ArrayList<>();
-
-    public final MutableLiveData<Step> step = new MutableLiveData<>(Step.IDLE);
-    public final MutableLiveData<Resource<List<DeliverySchedule>>> schedule = new MutableLiveData<>();
-    public final MutableLiveData<DeliverySchedule> selected = new MutableLiveData<>();
-
-    @Nullable public String latitude;
-    @Nullable public String longitude;
-    @Nullable public String address;
-    /** A location detection (permission prompt / fix) is running. */
-    public boolean detecting;
-    /** The map screen was seen on top since it was opened. */
-    public boolean pinSeen;
-    /** The map screen was already opened for this PIN step. */
-    public boolean pinOpened;
-
+data class DeliveryState(
+    val step: DeliveryStep = DeliveryStep.IDLE,
     /** The buyer's addresses (main first); empty until loaded or when there are none. */
-    public final List<BuyerAddress> addresses = new ArrayList<>();
+    val addresses: List<BuyerAddress> = emptyList(),
     /** The address being edited, null when adding a new one. */
-    @Nullable public BuyerAddress editing;
-    /** The form's values while it is open (kept across a failed save or a rotation). */
-    @Nullable public BuyerAddress draft;
+    val editing: BuyerAddress? = null,
+    val place: Place? = null,
+    val isDetecting: Boolean = false,
+    /** What was typed in the form when saving it failed. */
+    val draft: BuyerAddress? = null,
     /** The backend's reason of the last failed address load or save; null when none. */
-    @Nullable public String error;
-    /** A complete selection (address + schedule) was saved in this run. */
-    private boolean savedThisRun;
+    val error: String? = null,
+    val schedules: Resource<List<DeliverySchedule>> = Resource.loading(),
+    val selected: DeliverySchedule? = null,
+)
 
-    private final AddressRepository addressRepository;
+/** State machine of [DeliveryFlow.ask], the activity's, so it survives rotation; [DeliveryFlowHost] shows it. */
+class DeliveryFlowViewModel(
+    private val delivery: DeliveryRepository,
+    private val cart: CartRepository,
+    private val addresses: AddressRepository,
+) : ViewModel() {
 
-    public DeliveryFlowViewModel(DeliveryRepository delivery, CartRepository cart, AddressRepository addressRepository) {
-        this.delivery = delivery;
-        this.cart = cart;
-        this.addressRepository = addressRepository;
-    }
+    private val _state = MutableStateFlow(DeliveryState())
+    val state: StateFlow<DeliveryState> = _state.asStateFlow()
 
-    private Step stepNow() {
-        Step s = step.getValue();
-        return s != null ? s : Step.IDLE;
-    }
+    private val step get() = state.value.step
+    private val callbacks = mutableListOf<(Boolean) -> Unit>()
 
-    /** Starts the flow (or joins the running one). */
-    public void begin(@Nullable DeliveryFlow.Callback cb) {
-        if (cb != null) {
-            callbacks.add(cb);
-        }
-        if (stepNow() != Step.IDLE) {
-            return;
-        }
-        latitude = null;
-        longitude = null;
-        address = null;
-        selected.setValue(null);
-        detecting = false;
-        pinSeen = false;
-        pinOpened = false;
-        editing = null;
-        draft = null;
-        error = null;
-        savedThisRun = false;
-        addresses.clear();
-        if (addressRepository.isSignedIn()) {
-            loadAddresses();
-        } else {
-            finish(); // addresses and delivery plans need a signed-in buyer (DeliveryFlow.ask sends to Login)
+    /** The map screen was opened for this PIN step, and seen on top since. */
+    private var isPinOpened = false
+    private var isPinSeen = false
+
+    /** Starts the flow (or joins the running one); [onDone] gets whether a selection was saved in this run. */
+    fun begin(onDone: (Boolean) -> Unit) {
+        callbacks += onDone
+        if (step == DeliveryStep.IDLE) {
+            loadAddresses()
         }
     }
 
-    // ------------------------------------------------------------------ address book (signed in)
+    /** Only a selection saved in this run counts: closing the list must not open checkout. */
+    private fun finish(isSaved: Boolean = false) {
+        _state.value = DeliveryState()
+        val toCall = callbacks.toList()
+        callbacks.clear()
+        toCall.forEach { it(isSaved) }
+    }
 
-    /** {@code GET buyer/delivery_addresses}: the list, or straight to adding one when there is none. */
-    private void loadAddresses() {
-        step.setValue(Step.ADDRESS_LOADING);
-        addressRepository.list(r -> {
-            if (stepNow() != Step.ADDRESS_LOADING) {
-                return;
+    private fun goTo(step: DeliveryStep) = _state.update { it.copy(step = step) }
+
+    // ------------------------------------------------------------------ address book
+
+    /** `GET buyer/delivery_addresses`: the list, or straight to adding one when there is none. */
+    private fun loadAddresses() {
+        _state.value = DeliveryState(DeliveryStep.ADDRESS_LOADING)
+        addresses.list { r ->
+            if (step != DeliveryStep.ADDRESS_LOADING) {
+                return@list
             }
-            if (!r.isSuccess()) {
-                error = r.message;
-                step.setValue(Step.ADDRESS_FAILED);
-                return;
+            val rows = r.data.orEmpty()
+            when {
+                !r.isSuccess -> _state.update { it.copy(step = DeliveryStep.ADDRESS_FAILED, error = r.message) }
+                rows.isEmpty() -> addNewAddress()
+                else -> _state.update { it.copy(step = DeliveryStep.ADDRESSES, addresses = rows) }
             }
-            addresses.clear();
-            if (r.data != null) {
-                addresses.addAll(r.data);
-            }
-            if (addresses.isEmpty()) {
-                addNewAddress();
-            } else {
-                step.setValue(Step.ADDRESSES);
-            }
-        });
+        }
     }
 
     /** An address of the list was chosen: it is the delivery address; the schedule comes next. */
-    public void chooseAddress(BuyerAddress a) {
-        latitude = a.destinationLatitude;
-        longitude = a.destinationLongitude;
-        address = a.streetAddress;
-        startSchedule();
-    }
+    fun chooseAddress(address: BuyerAddress) = askSchedule(address.place())
 
-    /** "Tambah Alamat Baru" (or no address yet): detect the location, then the form. */
-    public void addNewAddress() {
-        editing = null;
-        startDetect();
-    }
+    private fun BuyerAddress.place() = Place(destinationLatitude, destinationLongitude, streetAddress)
 
-    /** "Ubah" of an address: detect the location again, then the form with the address's details. */
-    public void editAddress(BuyerAddress a) {
-        editing = a;
-        startDetect();
-    }
+    /** "Tambah Alamat Baru" (or no address yet): detects the location, then the form. */
+    fun addNewAddress() = detect(null)
 
-    private void startDetect() {
-        draft = null;
-        error = null;
-        latitude = null;
-        longitude = null;
-        address = null;
-        detecting = false;
-        step.setValue(Step.DETECT);
+    /** "Ubah" of an address: detects the location again, then the form with the address's details. */
+    fun editAddress(address: BuyerAddress) = detect(address)
+
+    private fun detect(editing: BuyerAddress?) = _state.update {
+        it.copy(
+            step = DeliveryStep.DETECT, editing = editing, place = null, isDetecting = false, draft = null, error = null,
+        )
     }
 
     /** Closing the list (or the failure notice): no address, checkout does not open. */
-    public void closeAddresses() {
-        finish();
-    }
-
-    /** The detected (or map-picked) location goes into the address form. */
-    private void openForm() {
-        draft = null;
-        error = null;
-        step.setValue(Step.FORM);
-    }
+    fun closeAddresses() = finish()
 
     /** "Simpan" of the form: creates or updates the address, then it is the delivery address. */
-    public void saveForm(BuyerAddress a) {
-        draft = a;
-        a.id = editing != null ? editing.id : null;
-        a.destinationLatitude = latitude;
-        a.destinationLongitude = longitude;
-        step.setValue(Step.FORM_SAVING);
-        addressRepository.save(a, r -> {
-            if (stepNow() != Step.FORM_SAVING) {
-                return;
+    fun saveForm(address: BuyerAddress) {
+        val place = state.value.place
+        address.id = state.value.editing?.id
+        address.destinationLatitude = place?.latitude
+        address.destinationLongitude = place?.longitude
+        _state.update { it.copy(step = DeliveryStep.FORM_SAVING, draft = address, error = null) }
+        addresses.save(address) { r ->
+            if (step != DeliveryStep.FORM_SAVING) {
+                return@save
             }
-            if (!r.isSuccess()) {
-                error = r.message;
-                step.setValue(Step.FORM);
-                return;
+            if (!r.isSuccess) {
+                _state.update { it.copy(step = DeliveryStep.FORM, error = r.message) }
+                return@save
             }
-            BuyerAddress saved = r.data != null ? r.data : a;
-            latitude = saved.destinationLatitude != null ? saved.destinationLatitude : latitude;
-            longitude = saved.destinationLongitude != null ? saved.destinationLongitude : longitude;
-            address = saved.streetAddress != null ? saved.streetAddress : a.streetAddress;
-            draft = null;
-            error = null;
-            startSchedule();
-        });
+            val saved = r.data
+            askSchedule(
+                Place(
+                    saved?.destinationLatitude ?: place?.latitude,
+                    saved?.destinationLongitude ?: place?.longitude,
+                    saved?.streetAddress ?: address.streetAddress,
+                ),
+            )
+        }
     }
 
     /** "Batal" of the form: back to the list, or the flow ends when there is no address. */
-    public void cancelForm() {
-        draft = null;
-        error = null;
-        if (addresses.isEmpty()) {
-            finish();
+    fun cancelForm() {
+        if (state.value.addresses.isEmpty()) {
+            finish()
         } else {
-            step.setValue(Step.ADDRESSES);
+            _state.update { it.copy(step = DeliveryStep.ADDRESSES, draft = null, error = null) }
         }
     }
 
-    private void finish() {
-        step.setValue(Step.IDLE);
-        // Only a selection saved in this run counts: closing the list must not open checkout.
-        boolean set = savedThisRun;
-        List<DeliveryFlow.Callback> toCall = new ArrayList<>(callbacks);
-        callbacks.clear();
-        for (DeliveryFlow.Callback cb : toCall) {
-            cb.onDone(set);
-        }
-    }
+    // ------------------------------------------------------------------ location
+
+    /** The permission, the GPS or the position is being asked for. */
+    fun detecting() = _state.update { it.copy(isDetecting = true) }
 
     /** Result of the location detection; both null when it failed (no permission, GPS off, no fix). */
-    public void onLocation(@Nullable String lat, @Nullable String lng) {
-        detecting = false;
-        if (lat == null || lng == null) {
-            step.setValue(Step.GPS_OFF);
-            return;
+    fun onLocation(latitude: String?, longitude: String?) {
+        if (step != DeliveryStep.DETECT) {
+            return
         }
-        latitude = lat;
-        longitude = lng;
-        step.setValue(Step.GEOCODE);
-        delivery.reverseGeocode(lat, lng, r -> {
-            if (r.isSuccess() && r.data != null) {
-                address = r.data;
-                step.setValue(Step.CONFIRM);
+        if (latitude == null || longitude == null) {
+            goTo(DeliveryStep.GPS_OFF)
+            return
+        }
+        _state.update { it.copy(step = DeliveryStep.GEOCODE, place = Place(latitude, longitude)) }
+        delivery.reverseGeocode(latitude, longitude) { r ->
+            val address = r.data
+            if (r.isSuccess && address != null) {
+                _state.update { it.copy(step = DeliveryStep.CONFIRM, place = Place(latitude, longitude, address)) }
             } else {
-                step.setValue(Step.GEOCODE_FAILED);
+                goTo(DeliveryStep.GEOCODE_FAILED)
             }
-        });
-    }
-
-    /** "OK" of the GPS-off hint: the flow ends without saving. */
-    public void gpsOk() {
-        if (!addresses.isEmpty()) {
-            step.setValue(Step.ADDRESSES);
-        } else {
-            finish();
         }
-    }
-
-    /** "OK" of the failed-geocoding notice: pick the place on the map. */
-    public void geocodeFailedOk() {
-        confirmOtherAddress();
-    }
-
-    public void confirmClose() {
-        cancelForm();
     }
 
     /** The detected address is right: on to the address form. */
-    public void confirmYes() {
-        openForm();
+    fun openForm() = _state.update { it.copy(step = DeliveryStep.FORM, draft = null, error = null) }
+
+    /** "Alamat Lain", or the detected place has no known address: pick it on the map. */
+    fun pickOnMap() {
+        isPinOpened = false
+        isPinSeen = false
+        goTo(DeliveryStep.PIN)
     }
 
-    public void confirmOtherAddress() {
-        pinSeen = false;
-        pinOpened = false;
-        step.setValue(Step.PIN);
+    /** True once for each [pickOnMap]: the map screen is opened then, not again after rotation. */
+    fun takePinOpening(): Boolean = !isPinOpened.also { isPinOpened = true }
+
+    /** Which screen is on top during the PIN step; [result] takes what the map screen left on it. */
+    fun onScreen(isMap: Boolean, result: () -> String?) {
+        if (isMap) {
+            isPinSeen = true
+        } else if (isPinSeen) {
+            isPinSeen = false
+            onPinned(result())
+        }
     }
 
-    /** The map screen closed: {@code json} = {formattedAddress, lat, lng} or null when the buyer just went back. */
-    public void pinResult(@Nullable String json) {
+    /** The map screen closed: [json] = {formattedAddress, lat, lng}, or null when the buyer just went back. */
+    private fun onPinned(json: String?) {
         if (json != null) {
-            try {
-                Map<String, Object> o = Json.parseObject(json);
-                latitude = Json.strOrNull(o, "lat");
-                longitude = Json.strOrNull(o, "lng");
-                address = Json.strOrNull(o, "formattedAddress");
-            } catch (RuntimeException ignored) {
-                // keep the detected location
+            val place = Json.parseObject(json)
+            _state.update {
+                it.copy(
+                    place = Place(
+                        Json.strOrNull(place, "lat"), Json.strOrNull(place, "lng"), Json.strOrNull(place, "formattedAddress"),
+                    ),
+                )
             }
         }
-        if (latitude == null || longitude == null) {
-            cancelForm(); // nothing detected or picked
+        val place = state.value.place
+        if (place?.latitude == null || place.longitude == null) {
+            cancelForm() // nothing detected or picked
         } else {
-            openForm();
+            openForm()
         }
     }
 
-    private void startSchedule() {
-        selected.setValue(null);
-        schedule.setValue(Resource.loading());
-        step.setValue(Step.SCHEDULE);
-        delivery.loadSchedule(r -> schedule.setValue(r));
+    // ------------------------------------------------------------------ schedule
+
+    private fun askSchedule(place: Place) {
+        _state.update {
+            it.copy(step = DeliveryStep.SCHEDULE, place = place, schedules = Resource.loading(), selected = null)
+        }
+        delivery.loadSchedule { r -> _state.update { it.copy(schedules = r) } }
     }
 
-    public void selectSchedule(DeliverySchedule j) {
-        if (j.isSelectable()) {
-            selected.setValue(j);
+    fun select(schedule: DeliverySchedule) {
+        if (schedule.isSelectable) {
+            _state.update { it.copy(selected = schedule) }
         }
     }
 
-    /** "Nanti Saja". */
-    public void scheduleLater() {
-        save(false);
-    }
-
-    /** "OK" (only visible once a schedule is selected). */
-    public void scheduleOk() {
-        save(true);
-    }
-
-    private void save(boolean completed) {
-        DeliverySchedule j = selected.getValue();
-        final boolean ok = completed && j != null && j.code != null;
-        step.setValue(Step.SAVING);
-        delivery.save(ok, latitude, longitude, j != null ? j.code : null, address, j != null ? j.raw : null, r -> {
-            if (ok) {
-                cart.refreshCartCount();
+    /** "OK" saves the address and the selected schedule; "Nanti Saja" ([isChosen] false) neither. */
+    fun closeSchedule(isChosen: Boolean) {
+        val schedule = state.value.selected
+        val place = state.value.place
+        val isComplete = isChosen && schedule?.code != null
+        goTo(DeliveryStep.SAVING)
+        delivery.save(isComplete, place?.latitude, place?.longitude, schedule?.code, place?.address, schedule?.raw) { r ->
+            if (isComplete) {
+                cart.refreshCartCount()
             }
-            savedThisRun = ok && r.isSuccess();
-            finish();
-        });
+            finish(isComplete && r.isSuccess)
+        }
+    }
+
+    companion object {
+        fun of(activity: ComponentActivity): DeliveryFlowViewModel {
+            val c = AppContainer.from(activity)
+            val factory = ViewModelFactory.of {
+                DeliveryFlowViewModel(c.deliveryRepository, c.cartRepository, c.addressRepository)
+            }
+            return ViewModelProvider(activity, factory)[DeliveryFlowViewModel::class.java]
+        }
     }
 }

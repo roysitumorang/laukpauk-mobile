@@ -68,6 +68,7 @@ public class MainActivity extends AppCompatActivity {
 
         NavHostFragment host = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.navHost);
         navController = host.getNavController();
+        id.laukpauk.ui.delivery.DeliveryFlowHost.attach(this, binding.deliveryFlow, navController);
         NavigationUI.setupWithNavController(binding.bottomNav, navController);
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
             binding.bottomNav.setVisibility(

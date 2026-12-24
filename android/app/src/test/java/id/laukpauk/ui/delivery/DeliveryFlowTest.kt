@@ -1,12 +1,10 @@
 package id.laukpauk.ui.delivery
 
-import androidx.lifecycle.ViewModelProvider
 import id.laukpauk.R
 import id.laukpauk.ScreenTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.time.OffsetDateTime
 
@@ -16,16 +14,7 @@ class DeliveryFlowTest : ScreenTest() {
     private val told = mutableListOf<Boolean>()
     private val current get() = container.deliveryRepository.current()
 
-    /** Where the flow runs. */
-    private val flow
-        get() = ViewModelProvider(activity.supportFragmentManager.findFragmentByTag("delivery_flow")!!)[DeliveryFlowViewModel::class.java]
-
-    /** It isn't asked again after the activity was closed, because the old fragment is kept. */
-    @Before
-    fun forgetClosedActivity() = DeliveryFlowFragment::class.java.getDeclaredField("instance").run {
-        isAccessible = true
-        set(null, null)
-    }
+    private val flow get() = DeliveryFlowViewModel.of(activity)
 
     private fun assertTexts(vararg expected: String) {
         val texts = texts()

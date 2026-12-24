@@ -32,4 +32,10 @@
         android:elevation="8dp"
         android:visibility="gone"
         app:menu="@menu/bottom_nav" />
+
+    <!-- the delivery dialogs (DeliveryFlowHost), windows of their own -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/deliveryFlow"
+        android:layout_width="0dp"
+        android:layout_height="0dp" />
 </LinearLayout>
