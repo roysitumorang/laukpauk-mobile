@@ -1,88 +1,40 @@
-package id.laukpauk.ui.home;
+package id.laukpauk.ui.home
 
-import android.os.Bundle;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import id.laukpauk.data.model.home.HomeProduct
+import id.laukpauk.di.AppContainer
+import id.laukpauk.di.ViewModelFactory
+import id.laukpauk.ui.common.BuyerHeader
+import id.laukpauk.ui.common.composeScreen
+import id.laukpauk.ui.product.ProductActions
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.GridLayoutManager;
+/** A title, a name search and a 2 column grid of products. Arguments: `title` and `products` (JSON text). */
+class ProductListFragment : Fragment() {
 
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-
-import id.laukpauk.data.model.home.HomeProduct;
-import id.laukpauk.databinding.FragmentProductListBinding;
-import id.laukpauk.di.AppContainer;
-import id.laukpauk.di.ViewModelFactory;
-import id.laukpauk.ui.common.SearchBox;
-import id.laukpauk.R;
-
-/**
- * A title, a name search and a 2 column grid of products.
- */
-public class ProductListFragment extends Fragment {
-
-    private FragmentProductListBinding binding;
-    private ProductListViewModel viewModel;
-
-    @Nullable
-    @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
-        binding = FragmentProductListBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    private val viewModel: ProductListViewModel by viewModels {
+        val api = AppContainer.from(requireContext()).apiClient
+        val products: List<HomeProduct?>? = api.fromJson(requireArguments().getString("products"), HomeNav.PRODUCTS)
+        ViewModelFactory.of { ProductListViewModel(products.orEmpty().filterNotNull()) }
     }
 
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        AppContainer c = AppContainer.from(requireContext());
-        Bundle args = requireArguments();
-        viewModel = new ViewModelProvider(this, ViewModelFactory.of(() -> {
-            List<HomeProduct> product = parse(c, args.getString("products"), HomeProduct.class);
-            return new ProductListViewModel(product);
-        })).get(ProductListViewModel.class);
-
-        binding.header.bind(this);
-        binding.title.setText(args.getString("title", ""));
-        boolean ready = args.getBoolean("isReadyToShow", true);
-        binding.progress.setVisibility(ready ? View.GONE : View.VISIBLE);
-
-        final ProductListener productListener = ProductListener.navigating(this);
-        ProductListAdapter productAdapter = new ProductListAdapter(c.homeRepository::getLowestPrice, productListener);
-        binding.list.setLayoutManager(new GridLayoutManager(requireContext(), 2));
-        binding.list.setAdapter(productAdapter);
-
-        SearchBox.bind(binding.search, getString(R.string.home_search_product_hint), viewModel.getQuery(), q -> {
-            String lower = q.toLowerCase(Locale.getDefault());
-            SearchBox.setText(binding.search, lower);
-            viewModel.setQuery(lower);
-        }, () -> viewModel.setQuery(""));
-        viewModel.getProduct().observe(getViewLifecycleOwner(), list -> {
-            productAdapter.submitList(list);
-            updateEmpty(list);
-        });
-    }
-
-    private void updateEmpty(@Nullable List<HomeProduct> product) {
-        boolean empty = product == null || product.isEmpty();
-        binding.empty.setVisibility(empty ? View.VISIBLE : View.GONE);
-        binding.list.setVisibility(empty ? View.GONE : View.VISIBLE);
-    }
-
-    private static <T> List<T> parse(AppContainer c, @Nullable String json, Class<T> element) {
-        List<T> list = c.apiClient.fromJson(json, com.squareup.moshi.Types.newParameterizedType(List.class, element));
-        return list == null ? new ArrayList<T>() : list;
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
-    }
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        composeScreen {
+            val query by viewModel.query.collectAsStateWithLifecycle()
+            ProductListScreen(
+                requireArguments().getString("title", ""),
+                viewModel.products,
+                query,
+                AppContainer.from(requireContext()).homeRepository::getLowestPrice,
+                onSearch = viewModel::search,
+                onOpen = { ProductActions.open(this, it.id) },
+                header = { BuyerHeader(this) },
+            )
+        }
 }

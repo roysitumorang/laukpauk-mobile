@@ -83,20 +83,22 @@ fun ProductSection(
     }
 }
 
-/** A block with nothing in it. */
+/** A block with nothing in it: a picture and, unless it is empty, a [message]. */
 @Composable
-fun EmptyBlock(message: String) {
+fun EmptyBlock(message: String = "") {
     Column(Modifier.fillMaxWidth().padding(15.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(
             painterResource(R.drawable.empty), null, Modifier.width(94.dp), contentScale = ContentScale.FillWidth,
         )
-        Text(
-            message,
-            Modifier.padding(top = 10.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        if (message.isNotEmpty()) {
+            Text(
+                message,
+                Modifier.padding(top = 10.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

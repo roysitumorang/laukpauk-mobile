@@ -1,91 +1,37 @@
-package id.laukpauk.ui.home;
+package id.laukpauk.ui.home
 
-import android.os.Bundle;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.GridLayoutManager;
-
-import java.util.Locale;
-
-import id.laukpauk.R;
-import id.laukpauk.data.model.home.ProductCategory;
-import id.laukpauk.databinding.FragmentAllProductCategoriesBinding;
-import id.laukpauk.di.AppContainer;
-import id.laukpauk.di.ViewModelFactory;
-import id.laukpauk.ui.common.AppBars;
-import id.laukpauk.ui.common.SearchBox;
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.fragment.findNavController
+import id.laukpauk.di.AppContainer
+import id.laukpauk.di.ViewModelFactory
+import id.laukpauk.ui.common.composeScreen
 
 /** Category grid with a name filter; a tap lists the category's products. */
-public class AllProductCategoriesFragment extends Fragment {
+class AllProductCategoriesFragment : Fragment() {
 
-    private FragmentAllProductCategoriesBinding binding;
-    private AllProductCategoriesViewModel viewModel;
-    private boolean opening;
-
-    @Nullable
-    @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
-        binding = FragmentAllProductCategoriesBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    private val viewModel: AllProductCategoriesViewModel by viewModels {
+        val c = AppContainer.from(requireContext())
+        ViewModelFactory.of { AllProductCategoriesViewModel(c.homeRepository) }
     }
 
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        AppContainer c = AppContainer.from(requireContext());
-        AppBars.setup(this, binding.appBar, getString(R.string.home_all_categories_title));
-        viewModel = new ViewModelProvider(this, ViewModelFactory.of(
-                () -> new AllProductCategoriesViewModel(c.homeRepository))).get(AllProductCategoriesViewModel.class);
-
-        CategoryAdapter adapter = new CategoryAdapter(k -> open(c, k));
-        binding.list.setLayoutManager(new GridLayoutManager(requireContext(), 3));
-        binding.list.setAdapter(adapter);
-        binding.empty.emptyText.setText(R.string.home_category_empty);
-        binding.refresh.setColorSchemeColors(requireContext().getColor(R.color.brand_dark));
-        binding.refresh.setOnRefreshListener(viewModel::load);
-        SearchBox.bind(binding.search, getString(R.string.home_search_category_hint), viewModel.getQuery(), q -> {
-            String lower = q.toLowerCase(Locale.getDefault());
-            SearchBox.setText(binding.search, lower);
-            viewModel.setQuery(lower);
-        }, () -> viewModel.setQuery(""));
-
-        viewModel.getState().observe(getViewLifecycleOwner(), res -> {
-            if (res == null) {
-                return;
-            }
-            if (!res.isLoading()) {
-                binding.refresh.setRefreshing(false);
-                binding.progress.setVisibility(View.GONE);
-                binding.body.setVisibility(View.VISIBLE);
-            }
-        });
-        viewModel.getFiltered().observe(getViewLifecycleOwner(), list -> {
-            adapter.submitList(list);
-            boolean has = list != null && !list.isEmpty();
-            binding.empty.getRoot().setVisibility(has ? View.GONE : View.VISIBLE);
-        });
-        if (viewModel.getState().getValue() == null) {
-            viewModel.load();
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        composeScreen {
+            val state by viewModel.categories.state.collectAsStateWithLifecycle()
+            val query by viewModel.query.collectAsStateWithLifecycle()
+            AllCategoriesScreen(
+                state,
+                query,
+                onSearch = viewModel::search,
+                onOpen = { HomeNav.openCategory(this, it) },
+                onRefresh = viewModel.categories::refresh,
+                onBack = { findNavController().navigateUp() },
+            )
         }
-    }
-
-    private void open(AppContainer c, ProductCategory category) {
-        if (opening) {
-            return;
-        }
-        opening = true;
-        HomeNav.openCategory(this, c, category, () -> opening = false);
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
-    }
 }

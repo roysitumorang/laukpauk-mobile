@@ -66,7 +66,6 @@ import id.laukpauk.ui.common.Images
 import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.OnScrolledToEnd
 import id.laukpauk.ui.home.BannerPager
-import id.laukpauk.ui.home.ContentSection
 import id.laukpauk.ui.home.PreviewPrices
 import id.laukpauk.ui.home.PriceSource
 import id.laukpauk.ui.home.ProductSection
@@ -80,7 +79,7 @@ import java.util.Locale
 data class SearchBrowse(
     val history: List<SearchHistory> = emptyList(),
     val products: List<HomeProduct>? = null,
-    val sections: List<ContentSection> = emptyList(),
+    val sections: List<Content> = emptyList(),
 )
 
 /** The search field above either [browse] or, once the field is focused or has text, what was found. */
@@ -295,14 +294,14 @@ private fun History(
 
 /** A section of the search screen: product rows or banners. */
 @Composable
-private fun Section(section: ContentSection, onOpen: (String?) -> Unit, onBanner: (Content, ContentItem) -> Unit) {
+private fun Section(section: Content, onOpen: (String?) -> Unit, onBanner: (Content, ContentItem) -> Unit) {
     Column(Modifier.padding(bottom = 15.dp)) {
-        SectionTitle(section.content.divisionName.orEmpty())
-        val items = section.items.orEmpty()
+        SectionTitle(section.divisionName.orEmpty())
+        val items = section.items
         when {
             items.isEmpty() -> Unit
-            section.content.isProduct -> items.forEach { ProductLine(it, onOpen = { onOpen(it.id) }) }
-            else -> BannerPager(items, { onBanner(section.content, it) })
+            section.isProduct -> items.forEach { ProductLine(it, onOpen = { onOpen(it.id) }) }
+            else -> BannerPager(items, { onBanner(section, it) })
         }
     }
 }

@@ -138,4 +138,20 @@ class HomeScreensTest : ScreenTest() {
         assertEquals("productListFragment", screen)
         assertTexts("Apel")
     }
+
+    @Test
+    fun `the gifts valid now show once per launch`() {
+        signIn()
+        backend.answer("GET buyer/gifts", """{"data":[{"id":"g","name":"Tas belanja","minimum_purchase":100000},{"id":"h","name":"Payung"}]}""")
+        container.giftRepository.wasAlerted = false
+        open(R.id.homePageFragment)
+        assertNoTexts("Tas belanja")
+        repeat(4) { idle() }
+        assertTexts("2 hadiah untukmu", "Tas belanja", "Belanja minimal Rp. 100.000")
+        tap("Tutup")
+        assertNoTexts("Tas belanja")
+        open(R.id.homePageFragment)
+        repeat(5) { idle() }
+        assertNoTexts("Tas belanja")
+    }
 }

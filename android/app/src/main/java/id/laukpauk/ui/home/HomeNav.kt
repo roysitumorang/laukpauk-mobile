@@ -1,97 +1,85 @@
-package id.laukpauk.ui.home;
+package id.laukpauk.ui.home
 
-import android.os.Bundle;
-import android.widget.Toast;
+import android.os.Bundle
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
+import com.squareup.moshi.Types
+import id.laukpauk.R
+import id.laukpauk.data.model.home.Content
+import id.laukpauk.data.model.home.ContentItem
+import id.laukpauk.data.model.home.HomeProduct
+import id.laukpauk.data.model.home.ProductCategory
+import id.laukpauk.di.AppContainer
+import id.laukpauk.ui.common.Messages
+import id.laukpauk.ui.startup.MainRouter
+import java.util.Locale
 
-import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
+/** Navigation shared by the home page, the category list and the search screen. */
+object HomeNav {
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-
-import id.laukpauk.R;
-import id.laukpauk.data.model.home.HomeProduct;
-import id.laukpauk.data.model.home.ProductCategory;
-import id.laukpauk.data.model.home.Content;
-import id.laukpauk.data.model.home.ContentItem;
-import id.laukpauk.data.repository.HomeRepository;
-import id.laukpauk.databinding.ViewHomeProductBinding;
-import id.laukpauk.di.AppContainer;
-import id.laukpauk.ui.common.Messages;
-import id.laukpauk.ui.startup.MainRouter;
-
-/** Navigation shared by the home page and the search screen. */
-public final class HomeNav {
-    private HomeNav() {}
-
-    /** The "Produk" block (search screen). */
-    public static void bindProductSection(Fragment f, ViewHomeProductBinding b, ProductSectionViewModel vm) {
-        new ProductSection(f, b, vm);
-    }
+    /** True while a category's products load (a second tap waits). */
+    private var isOpeningCategory = false
 
     /** The page with every product. */
-    public static void openAllProducts(Fragment f) {
-        NavHostFragment.findNavController(f).navigate(R.id.allProductsFragment);
-    }
+    fun openAllProducts(fragment: Fragment) = fragment.findNavController().navigate(R.id.allProductsFragment)
 
-    /** productListFragment with the products as JSON text. */
     /**
      * Opens a category's products: loads them, then the product list, or a message when there are none or loading
-     * failed. {@code done} runs once the answer is in (to let the screen open another category).
+     * failed.
      */
-    public static void openCategory(Fragment f, AppContainer c, ProductCategory category, Runnable done) {
-        c.homeRepository.getProductInThisCategory(category.id, result -> {
-            done.run();
-            if (!f.isAdded()) {
-                return;
+    fun openCategory(fragment: Fragment, category: ProductCategory) {
+        if (isOpeningCategory) {
+            return
+        }
+        isOpeningCategory = true
+        AppContainer.from(fragment.requireContext()).homeRepository.getProductInThisCategory(category.id) { result ->
+            isOpeningCategory = false
+            val products = result.data
+            if (!fragment.isAdded) {
+                return@getProductInThisCategory
             }
-            if (result.data == null || result.data.isEmpty()) {
-                Messages.snack(f, f.getString(result.isSuccess() ? R.string.home_category_empty
-                        : R.string.home_category_failed));
-                return;
+            if (products.isNullOrEmpty()) {
+                val message = if (result.isSuccess) R.string.home_category_empty else R.string.home_category_failed
+                Messages.snack(fragment, fragment.getString(message))
+                return@getProductInThisCategory
             }
-            String name = category.name == null ? "" : category.name.toUpperCase(Locale.getDefault());
-            openProductList(f, f.getString(R.string.home_list_title),
-                    f.getString(R.string.home_list_subtitle_category, name), result.data);
-        });
-    }
-
-    public static void openProductList(Fragment f, String title, String subTitle, List<? extends HomeProduct> product) {
-        Bundle args = new Bundle();
-        args.putString("title", title);
-        args.putString("subTitle", subTitle);
-        args.putString("products", AppContainer.from(f.requireContext()).apiClient.toJson(product,
-                com.squareup.moshi.Types.newParameterizedType(List.class, HomeProduct.class)));
-        args.putBoolean("isReadyToShow", true);
-        NavHostFragment.findNavController(f).navigate(R.id.productListFragment, args);
+            openProductList(fragment, fragment.getString(R.string.home_list_title), products)
+        }
     }
 
     /** A section's "Lihat Semua": fetch every item, then the list screen. */
-    public static void openContentAll(Fragment f, Content content) {
-        HomeRepository home = AppContainer.from(f.requireContext()).homeRepository;
-        home.getContentItems(content.id, result -> {
-            if (!f.isAdded()) {
-                return;
+    fun openSection(fragment: Fragment, section: Content) {
+        AppContainer.from(fragment.requireContext()).homeRepository.getContentItems(section.id) { result ->
+            val items = result.data
+            if (!fragment.isAdded) {
+                return@getContentItems
             }
-            String name = content.divisionName == null ? "" : content.divisionName.toUpperCase(Locale.getDefault());
-            List<ContentItem> items = result.data;
             if (items == null) {
-                Toast.makeText(f.requireContext(), R.string.home_content_empty, Toast.LENGTH_SHORT).show();
-                return;
+                Toast.makeText(fragment.requireContext(), R.string.home_content_empty, Toast.LENGTH_SHORT).show()
+                return@getContentItems
             }
-            openProductList(f, name, f.getString(R.string.home_list_subtitle_content, name), items);
-        });
+            openProductList(fragment, section.divisionName.orEmpty().uppercase(Locale.getDefault()), items)
+        }
+    }
+
+    /** `productListFragment` with the products as JSON text. */
+    private fun openProductList(fragment: Fragment, title: String, products: List<HomeProduct>) {
+        val api = AppContainer.from(fragment.requireContext()).apiClient
+        val args = Bundle().apply {
+            putString("title", title)
+            putString("products", api.toJson(products, PRODUCTS))
+        }
+        fragment.findNavController().navigate(R.id.productListFragment, args)
     }
 
     /** A banner tap: the section's route with the banner's target as its ID. */
-    public static void openBanner(Fragment f, Content content, ContentItem item) {
-        if (content == null || item == null || content.route == null || item.choice == null) {
-            return;
-        }
-        Map<String, String> args = new HashMap<>();
-        args.put(MainRouter.ARG_ID, item.choice);
-        MainRouter.route(NavHostFragment.findNavController(f), "/" + content.route, args);
+    fun openBanner(fragment: Fragment, section: Content, banner: ContentItem) {
+        val route = section.route ?: return
+        val target = banner.choice ?: return
+        MainRouter.route(fragment.findNavController(), "/$route", mapOf(MainRouter.ARG_ID to target))
     }
+
+    /** The type of the `products` argument of the product list. */
+    internal val PRODUCTS = Types.newParameterizedType(List::class.java, HomeProduct::class.java)
 }

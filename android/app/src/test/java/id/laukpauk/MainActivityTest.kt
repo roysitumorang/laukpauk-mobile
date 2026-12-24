@@ -2,6 +2,7 @@ package id.laukpauk
 
 import android.os.Bundle
 import android.os.Looper
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.navigation.NavController
 import id.laukpauk.di.AppContainer
 import org.junit.After
@@ -9,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.BeforeClass
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -23,6 +25,9 @@ import org.robolectric.annotation.Config
 @Config(application = LaukpaukApp::class)
 class MainActivityTest {
 
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
     private lateinit var controller: ActivityController<MainActivity>
     private val nav: NavController get() = controller.get().navController
     private val screen: String get() = nav.currentDestination!!.label()
@@ -31,6 +36,7 @@ class MainActivityTest {
 
     @Before
     fun open() {
+        compose.mainClock.autoAdvance = false // spinners never stop turning
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         idle()
     }
@@ -40,7 +46,12 @@ class MainActivityTest {
         controller.pause().stop().destroy()
     }
 
-    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    private fun idle() {
+        shadowOf(Looper.getMainLooper()).idle()
+        // not waitForIdle(), which waits 2 seconds for a Compose screen on an XML one
+        compose.mainClock.advanceTimeBy(100)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
 
     private fun go(destination: Int) {
         nav.navigate(destination, Bundle().apply {

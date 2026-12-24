@@ -5,7 +5,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,22 +38,18 @@ class SearchFragment : Fragment() {
     }
     private val sections: HomeViewModel by viewModels {
         val c = container
-        ViewModelFactory.of { HomeViewModel(c.homeRepository, HomeRepository.SCREEN_SEARCH, null) }
+        ViewModelFactory.of { HomeViewModel(c.homeRepository, HomeRepository.SCREEN_SEARCH, itemLimit = null) }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         composeScreen {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val history by viewModel.history.collectAsStateWithLifecycle()
-            val product by products.product.observeAsState()
-            val content by sections.content.observeAsState()
+            val product by products.products.state.collectAsStateWithLifecycle()
+            val content by sections.content.state.collectAsStateWithLifecycle()
             SearchScreen(
                 state,
-                SearchBrowse(
-                    history,
-                    product?.takeIf { !it.isLoading }?.let { it.data.orEmpty() },
-                    content?.data.orEmpty(),
-                ),
+                SearchBrowse(history, product.result?.let { it.data.orEmpty() }, content.data.orEmpty()),
                 prices = this.container.homeRepository::getLowestPrice,
                 onTerm = viewModel::setTerm,
                 onSubmit = viewModel::addHistory,
@@ -70,8 +65,7 @@ class SearchFragment : Fragment() {
         }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        products.start()
-        sections.startContent()
+        sections.content.start()
     }
 
     override fun onResume() {

@@ -9,6 +9,9 @@ class GiftRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
     private val api: GiftApi = api(GiftApi::class.java)
 
+    /** The gift alert was due already: it shows at most once per launch of the app. */
+    var wasAlerted = false
+
     /** The gifts valid now; empty when signed out, while gifts are off, or when the request failed. */
     fun getGifts(callback: ResultCallback<List<Gift>>) {
         if (authToken().isEmpty()) {

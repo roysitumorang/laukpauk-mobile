@@ -1,114 +1,130 @@
-package id.laukpauk.ui.home;
+package id.laukpauk.ui.home
 
-import android.os.Handler;
-import android.os.Looper;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-
-import androidx.annotation.NonNull;
-import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.RecyclerView;
-import androidx.viewpager2.widget.ViewPager2;
-
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
-import java.util.List;
-
-import id.laukpauk.R;
-import id.laukpauk.data.model.gift.Gift;
-import id.laukpauk.databinding.ItemGiftAlertBinding;
-import id.laukpauk.di.AppContainer;
-import id.laukpauk.ui.common.Images;
-import id.laukpauk.util.Currency;
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import id.laukpauk.R
+import id.laukpauk.data.model.gift.Gift
+import id.laukpauk.data.repository.GiftRepository
+import id.laukpauk.ui.common.NetworkImage
+import id.laukpauk.ui.theme.LaukpaukTheme
+import id.laukpauk.util.Currency
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
- * The home page's gift alert: once per app launch, 3 s after the home
- * page shows, the gifts valid now as pages to swipe, closed with "Tutup". None when signed out, while gifts are off or
- * when there are none.
+ * The home page's gift alert: once per app launch, 3 seconds after the home page shows, the gifts valid now. None when
+ * signed out, while gifts are off or when there are none.
  */
-final class GiftAlert {
-    private static final long DELAY_MILLIS = 3000;
-    /** True at every launch: the alert shows once per launch. */
-    private static boolean shown;
+class GiftAlertViewModel(private val repository: GiftRepository) : ViewModel() {
 
-    private GiftAlert() {
-    }
+    private val _gifts = MutableStateFlow<List<Gift>>(emptyList())
 
-    static void maybeShow(Fragment fragment) {
-        if (shown) {
-            return;
-        }
-        shown = true;
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            if (!fragment.isAdded()) {
-                return;
-            }
-            AppContainer.from(fragment.requireContext()).giftRepository.getGifts(result -> {
-                if (!fragment.isAdded() || !result.isSuccess() || result.data == null || result.data.isEmpty()) {
-                    return;
-                }
-                show(fragment, result.data);
-            });
-        }, DELAY_MILLIS);
-    }
+    /** Empty: no alert. */
+    val gifts: StateFlow<List<Gift>> = _gifts.asStateFlow()
 
-    private static void show(Fragment fragment, List<Gift> gifts) {
-        ViewPager2 pager = new ViewPager2(fragment.requireContext());
-        int height = Math.round(fragment.getResources().getDisplayMetrics().density * 300);
-        pager.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
-        pager.setAdapter(new Adapter(gifts));
-        new MaterialAlertDialogBuilder(fragment.requireContext())
-                .setTitle(gifts.size() > 1 ? fragment.getString(R.string.home_gift_alert_title_many, gifts.size())
-                        : fragment.getString(R.string.home_gift_alert_title))
-                .setView(pager)
-                .setPositiveButton(R.string.home_gift_alert_close, null)
-                .show();
-    }
-
-    private static final class Adapter extends RecyclerView.Adapter<Adapter.Holder> {
-        private final List<Gift> gifts;
-
-        Adapter(List<Gift> gifts) {
-            this.gifts = gifts;
-        }
-
-        @NonNull
-        @Override
-        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            ItemGiftAlertBinding b = ItemGiftAlertBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
-            b.getRoot().setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT));
-            return new Holder(b);
-        }
-
-        @Override
-        public void onBindViewHolder(@NonNull Holder h, int position) {
-            Gift g = gifts.get(position);
-            h.b.name.setText(g.name);
-            h.b.description.setText(g.description);
-            h.b.description.setVisibility(g.description == null || g.description.isEmpty() ? View.GONE : View.VISIBLE);
-            h.b.minimum.setText(h.b.getRoot().getContext().getString(R.string.home_gift_alert_minimum,
-                    Currency.formatRupiah(g.minimumPurchase, 0)));
-            if (g.photo != null && !g.photo.isEmpty()) {
-                Images.url(h.b.photo, g.photo);
-            } else {
-                h.b.photo.setImageResource(R.drawable.ic_gift);
-            }
-        }
-
-        @Override
-        public int getItemCount() {
-            return gifts.size();
-        }
-
-        static final class Holder extends RecyclerView.ViewHolder {
-            final ItemGiftAlertBinding b;
-
-            Holder(ItemGiftAlertBinding b) {
-                super(b.getRoot());
-                this.b = b;
+    init {
+        if (!repository.wasAlerted) {
+            repository.wasAlerted = true
+            viewModelScope.launch {
+                delay(DELAY_MS)
+                repository.getGifts { _gifts.value = it.data.orEmpty() }
             }
         }
     }
+
+    fun close() {
+        _gifts.value = emptyList()
+    }
+
+    private companion object {
+        const val DELAY_MS = 3000L
+    }
+}
+
+/** The gifts as pages to swipe, closed with "Tutup". */
+@Composable
+fun GiftAlert(gifts: List<Gift>, onClose: () -> Unit) {
+    AlertDialog(
+        onClose,
+        { TextButton(onClose) { Text(stringResource(R.string.home_gift_alert_close)) } },
+        title = {
+            Text(
+                if (gifts.size > 1) {
+                    stringResource(R.string.home_gift_alert_title_many, gifts.size)
+                } else {
+                    stringResource(R.string.home_gift_alert_title)
+                },
+            )
+        },
+        text = {
+            HorizontalPager(rememberPagerState { gifts.size }, Modifier.height(300.dp)) { GiftPage(gifts[it]) }
+        },
+    )
+}
+
+@Composable
+private fun GiftPage(gift: Gift) {
+    Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (gift.photo.isNullOrEmpty()) {
+            Image(painterResource(R.drawable.ic_gift), null, Modifier.size(160.dp))
+        } else {
+            NetworkImage(gift.photo, null, Modifier.size(160.dp))
+        }
+        Text(
+            gift.name.orEmpty(),
+            Modifier.padding(top = 12.dp),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        if (!gift.description.isNullOrEmpty()) {
+            Text(
+                gift.description.orEmpty(), Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+            )
+        }
+        Text(
+            stringResource(R.string.home_gift_alert_minimum, Currency.formatRupiah(gift.minimumPurchase, 0)),
+            Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun GiftAlertPreview() = LaukpaukTheme {
+    val gift = Gift().apply {
+        name = "Tas belanja"
+        minimumPurchase = 100000
+    }
+    GiftAlert(listOf(gift), {})
 }
