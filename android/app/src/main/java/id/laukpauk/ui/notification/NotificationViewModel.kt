@@ -1,73 +1,116 @@
-package id.laukpauk.ui.notification;
+package id.laukpauk.ui.notification
 
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MediatorLiveData;
-import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.asFlow
+import androidx.lifecycle.viewModelScope
+import id.laukpauk.data.model.notification.BuyerNotification
+import id.laukpauk.data.repository.NotificationRepository
+import id.laukpauk.data.repository.PagedList
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-import java.util.List;
+/** What the Notifikasi screen shows. [items] is null until the first page came. */
+data class NotificationUiState(
+    val items: List<BuyerNotification>? = null,
+    val isLoading: Boolean = true,
+    /** Loading because the buyer pulled the list down, which shows its own spinner. */
+    val isRefreshing: Boolean = false,
+    val isMarkingAllRead: Boolean = false,
+) {
+    val hasUnread: Boolean
+        get() = items.orEmpty().any { !it.isRead }
+}
 
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.notification.BuyerNotification;
-import id.laukpauk.data.repository.PagedList;
-import id.laukpauk.data.repository.BaseRepository;
-import id.laukpauk.data.repository.NotificationRepository;
+/** Something the screen does once; kept until the screen is visible, and not repeated after rotation. */
+sealed interface NotificationEvent {
+    data class Open(val notification: BuyerNotification) : NotificationEvent
+    data object StatusChangeFailed : NotificationEvent
+}
 
 /** State of the Notifikasi screen: the buyer's notifications. Survives rotation. */
-public class NotificationViewModel extends ViewModel {
+class NotificationViewModel(private val repository: NotificationRepository) : ViewModel() {
 
-    private final NotificationRepository repository;
-    private final MediatorLiveData<Resource<List<BuyerNotification>>> notifications = new MediatorLiveData<>();
-    private PagedList<BuyerNotification> source;
+    private val _state = MutableStateFlow(NotificationUiState())
+    val state: StateFlow<NotificationUiState> = _state.asStateFlow()
 
-    public NotificationViewModel(NotificationRepository repository) {
-        this.repository = repository;
-    }
+    private val _events = Channel<NotificationEvent>(Channel.BUFFERED)
+    val events: Flow<NotificationEvent> = _events.receiveAsFlow()
 
-    public LiveData<Resource<List<BuyerNotification>>> getNotifications() {
-        return notifications;
-    }
+    private var source: PagedList<BuyerNotification>? = null
+    private var rows: Job? = null
 
-    /** Loads the list (first open, pull-to-refresh, after reading) and the unread counter. */
-    public void load() {
-        repository.refreshUnreadCount();
-        if (source != null) {
-            notifications.removeSource(source.rows());
+    /** Loads the list the first time the screen is shown (to a signed-in user). */
+    fun start() {
+        if (source == null) {
+            load()
         }
-        source = repository.getNotifications();
-        notifications.addSource(source.rows(), notifications::setValue);
+    }
+
+    /** Pull-to-refresh. */
+    fun refresh() {
+        _state.update { it.copy(isRefreshing = true) }
+        load()
+    }
+
+    /** Loads the list and the unread counter. The rows already shown stay until the new ones come. */
+    private fun load() {
+        repository.refreshUnreadCount()
+        rows?.cancel()
+        val source = repository.getNotifications().also { source = it }
+        rows = viewModelScope.launch {
+            source.rows().asFlow().collect { rows ->
+                _state.update {
+                    it.copy(
+                        items = if (rows.isSuccess) rows.data.orEmpty() else it.items,
+                        isLoading = rows.isLoading,
+                        isRefreshing = it.isRefreshing && rows.isLoading,
+                    )
+                }
+            }
+        }
     }
 
     /**
      * Tapping a notification: an unread one is opened on the backend first (which marks it read), then the list and
-     * the badge are reloaded. {@code callback} gets the result; the screen then opens its link or its detail.
+     * the badge are reloaded. The screen then opens its link or its detail.
      */
-    public void open(BuyerNotification item, BaseRepository.ResultCallback<BuyerNotification> callback) {
-        if (item.isRead()) {
-            callback.onResult(Resource.success(item));
-            return;
+    fun open(notification: BuyerNotification) {
+        if (notification.isRead) {
+            _events.trySend(NotificationEvent.Open(notification))
+            return
         }
-        repository.open(item.id, result -> {
-            if (result.isSuccess()) {
-                load();
+        repository.open(notification.id) { result ->
+            if (result.isSuccess) {
+                load()
+                _events.trySend(NotificationEvent.Open(notification))
+            } else {
+                _events.trySend(NotificationEvent.StatusChangeFailed)
             }
-            callback.onResult(result);
-        });
+        }
     }
 
     /** "Tandai semua dibaca": marks all read, then reloads the list and the badge. */
-    public void readAll(BaseRepository.ResultCallback<Long> callback) {
-        repository.readAll(result -> {
-            if (result.isSuccess()) {
-                load();
+    fun readAll() {
+        _state.update { it.copy(isMarkingAllRead = true) }
+        repository.readAll { result ->
+            _state.update { it.copy(isMarkingAllRead = false) }
+            if (result.isSuccess) {
+                load()
+            } else {
+                _events.trySend(NotificationEvent.StatusChangeFailed)
             }
-            callback.onResult(result);
-        });
+        }
     }
 
     /** The next page, when the buyer scrolls to the end of the list. */
-    public void loadMore() {
-        if (source != null) {
-            source.loadMore();
-        }
+    fun loadMore() {
+        source?.loadMore()
     }
 }

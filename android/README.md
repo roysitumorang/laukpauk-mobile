@@ -100,8 +100,9 @@ viewModel = ViewModelProvider(this, ViewModelFactory.of { NotificationViewModel(
     .get(NotificationViewModel::class.java)
 ```
 
-`ui/notification` is the reference implementation of a feature (repository, API, DTOs, ViewModel, Fragment,
-adapters, layouts).
+`ui/notification` is the reference implementation of a feature in Compose: `NotificationViewModel` exposes one
+`StateFlow` of `NotificationUiState` and one-time events, `NotificationScreen` draws a state and has previews, and
+`NotificationFragment` connects them and navigates.
 
 ### Compose
 

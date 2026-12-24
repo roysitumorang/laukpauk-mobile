@@ -16,6 +16,7 @@ import id.laukpauk.R;
 import id.laukpauk.data.model.account.BuyerWallet;
 import id.laukpauk.databinding.ItemAccountWalletHistoryBinding;
 import id.laukpauk.util.Currency;
+import id.laukpauk.util.Dates;
 
 /** One row of the wallet history. */
 public class WalletHistoryAdapter extends ListAdapter<BuyerWallet, WalletHistoryAdapter.Holder> {
@@ -63,7 +64,7 @@ public class WalletHistoryAdapter extends ListAdapter<BuyerWallet, WalletHistory
             b.remarks.setTextColor(muted);
             b.remarks.setTypeface(null, Typeface.BOLD_ITALIC);
         }
-        b.date.setText("Pada " + date(item.createdAt));
+        b.date.setText("Pada " + Dates.dateTime(item.createdAt));
         b.value.setText(Currency.formatRupiah(item.amount, 0));
         b.value.setTextColor(ContextCompat.getColor(b.getRoot().getContext(),
                 item.amount >= 0 ? R.color.brand_dark : R.color.text_danger));
@@ -84,20 +85,6 @@ public class WalletHistoryAdapter extends ListAdapter<BuyerWallet, WalletHistory
                 return R.string.account_wallet_type_payout_rejected;
             default:
                 return R.string.account_wallet_without_type;
-        }
-    }
-
-    /** {@code created_at} (RFC 3339) as "d MMMM yyyy HH:mm" in Indonesian; as is when unreadable. */
-    public static String date(String value) {
-        if (value == null) {
-            return "";
-        }
-        try {
-            java.text.SimpleDateFormat in = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US);
-            return new java.text.SimpleDateFormat("d MMMM yyyy HH:mm", new Locale("id", "ID"))
-                    .format(in.parse(value.replaceFirst("\\.\\d+", "")));
-        } catch (java.text.ParseException | IllegalArgumentException e) {
-            return value;
         }
     }
 
