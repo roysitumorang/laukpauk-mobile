@@ -149,7 +149,10 @@ abstract class ScreenTest {
             is EditText -> into += Node(
                 view.text.toString().ifEmpty { view.hint?.toString() },
                 { view.performClick() },
-                { view.setText(it) },
+                {
+                    view.requestFocus()
+                    view.setText(it)
+                },
                 { view.onEditorAction(view.imeOptions) },
             )
             is TextView -> into += Node(view.text.toString(), { tap(view) })
@@ -185,7 +188,12 @@ abstract class ScreenTest {
             into += Node(
                 text,
                 { tap(node) },
-                config.getOrNull(SemanticsActions.SetText)?.action?.let { set -> { t -> set(AnnotatedString(t)) } },
+                config.getOrNull(SemanticsActions.SetText)?.action?.let { set ->
+                    { t ->
+                        config.getOrNull(SemanticsActions.RequestFocus)?.action?.invoke()
+                        set(AnnotatedString(t))
+                    }
+                },
                 config.getOrNull(SemanticsActions.OnImeAction)?.action?.let { act -> { act() } },
             )
         }
