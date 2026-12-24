@@ -1,13 +1,14 @@
 package id.laukpauk.data.repository
 
-import androidx.lifecycle.LiveData
 import id.laukpauk.data.Paged
 import id.laukpauk.data.Resource
+import id.laukpauk.data.model.cart.BuyerCart
 import id.laukpauk.data.model.product.BuyerProductVariant
 import id.laukpauk.data.model.recipe.BuyerRecipe
 import id.laukpauk.data.model.recipe.BuyerRecipeResponses
 import id.laukpauk.data.remote.ProductApi
 import id.laukpauk.data.remote.RecipeApi
+import kotlinx.coroutines.flow.filterNotNull
 
 /**
  * Recipes (`GET buyer/recipes`, `GET buyer/recipes/:id` with guides and items), the variants of an ingredient's
@@ -18,38 +19,27 @@ class RecipeRepository(deps: RepositoryDeps, private val cart: CartRepository) :
     private val api: RecipeApi = api(RecipeApi::class.java)
     private val productApi: ProductApi = api(ProductApi::class.java)
 
-    /** `GET buyer/recipes`: the first page; [q] (the name searched) or null. */
-    fun getBuyerRecipes(q: String?, callback: ResultCallback<Paged<BuyerRecipe>>) {
-        enqueue(api.buyerRecipes(PAGE_LIMIT, q?.trim()?.takeIf { it.isNotEmpty() }), { page(it) }, callback)
-    }
-
-    /** The page at [next] (`data.links.next` of the previous page). */
-    fun getBuyerRecipesPage(next: String, callback: ResultCallback<Paged<BuyerRecipe>>) {
-        enqueue(api.buyerRecipesPage(next), { page(it) }, callback)
-    }
+    /**
+     * `GET buyer/recipes`: the page at [next] (`data.links.next` of the previous page), null for the first; [q] (the
+     * name searched) or null.
+     */
+    suspend fun getBuyerRecipes(q: String?, next: String? = null): Resource<Paged<BuyerRecipe>> = load({
+        if (next == null) api.buyerRecipes(PAGE_LIMIT, q?.trim()?.takeIf { it.isNotEmpty() }) else api.buyerRecipesPage(next)
+    }) { page(it) }
 
     /** `GET buyer/recipes/:id`: the recipe with its guides and items; ERROR 404 when it is not there. */
-    fun getBuyerRecipe(recipeId: String?): LiveData<Resource<BuyerRecipe>> =
-        load(api.buyerRecipe(recipeId.orEmpty())) { it?.data }
+    suspend fun getBuyerRecipe(recipeId: String?): Resource<BuyerRecipe> =
+        load({ api.buyerRecipe(recipeId.orEmpty()) }) { it?.data }
 
     /** The variants of an ingredient's product (`GET buyer/products/:id`); empty when it has none. */
-    fun getProductVariants(productId: String?, callback: ResultCallback<List<BuyerProductVariant>>) {
-        enqueue(
-            productApi.buyerProduct(productId.orEmpty()),
-            { it?.data?.variants.orEmpty().filterNotNull() },
-            callback,
-        )
-    }
+    suspend fun getProductVariants(productId: String?): Resource<List<BuyerProductVariant>> =
+        load({ productApi.buyerProduct(productId.orEmpty()) }) { it?.data?.variants.orEmpty().filterNotNull() }
 
     /**
-     * "Belanja Resep": adds the picked variants and quantities to the buyer's cart in one `POST buyer/cart`;
-     * SUCCESS(true) when it was saved.
+     * "Belanja Resep": adds the picked variants and quantities to the buyer's cart in one `POST buyer/cart`,
+     * and answers the saved cart.
      */
-    fun shopRecipe(quantities: Map<String, Long>, callback: ResultCallback<Boolean>) {
-        cart.addVariants(quantities) { r ->
-            callback.onResult(if (r.isSuccess) Resource.success(true) else Resource.error(r.message, r.code))
-        }
-    }
+    suspend fun shopRecipe(quantities: Map<String, Long>): Resource<BuyerCart> = cart.addVariants(quantities)
 
     companion object {
         /** Recipes per page of `GET buyer/recipes`. */

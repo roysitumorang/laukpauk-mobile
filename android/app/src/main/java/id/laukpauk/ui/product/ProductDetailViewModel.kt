@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 /** What the product detail does once. */
 sealed interface ProductDetailEvent {
@@ -76,7 +77,8 @@ class ProductDetailViewModel(
             return
         }
         _isAdding.value = true
-        cart.addVariant(variantId, 1) { result ->
+        viewModelScope.launch {
+            val result = cart.addVariant(variantId, 1)
             _isAdding.value = false
             _events.trySend(
                 if (result.isSuccess) {

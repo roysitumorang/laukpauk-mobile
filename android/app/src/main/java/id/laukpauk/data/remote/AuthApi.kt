@@ -1,6 +1,6 @@
 package id.laukpauk.data.remote
 
-import retrofit2.Call
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.POST
 
@@ -16,7 +16,7 @@ interface AuthApi {
      * or inside the backend's `data` envelope. Wrong credentials answer a 4xx status.
      */
     @POST("buyer/users/sign_in")
-    fun signIn(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<Map<String, Any?>>
+    suspend fun signIn(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Map<String, Any?>>
 
     /**
      * Buyer registration. Body: `name`, `username`, `mobile_phone`, `password`
@@ -25,7 +25,7 @@ interface AuthApi {
      * A 4xx status carries the reason in `message`.
      */
     @POST("buyer/users")
-    fun signUp(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<Map<String, Any?>>
+    suspend fun signUp(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Map<String, Any?>>
 
     /**
      * Polled after sign-in answered 202 with a code (no JWT). Body: `login` (as for sign-in) and
@@ -34,7 +34,7 @@ interface AuthApi {
      * expired", 422 "login otp failed" for a challenge that isn't the account's current one.
      */
     @POST("buyer/users/sign_in/whatsapp")
-    fun signInWhatsapp(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<Map<String, Any?>>
+    suspend fun signInWhatsapp(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Map<String, Any?>>
 
     /**
      * Asks for a code for the signed-in buyer to send from their WhatsApp to confirm the mobile phone (JWT required,
@@ -42,7 +42,7 @@ interface AuthApi {
      * confirmed" without data.
      */
     @POST("buyer/users/mobile_phone/confirmation")
-    fun requestMobilePhoneConfirmation(): Call<Map<String, Any?>>
+    suspend fun requestMobilePhoneConfirmation(): Response<Map<String, Any?>>
 
     /**
      * Polled after mobile_phone/confirmation (JWT required). Body: `challenge`. Answers 202 "waiting for the
@@ -50,7 +50,7 @@ interface AuthApi {
      * without data); 410 "code expired", 422 "mobile phone confirmation failed" for a stale challenge.
      */
     @POST("buyer/users/mobile_phone/confirm")
-    fun confirmMobilePhone(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<Map<String, Any?>>
+    suspend fun confirmMobilePhone(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Map<String, Any?>>
 
     /**
      * Asks for a code to send from the account's WhatsApp to unlock an account locked after too many failed sign-ins
@@ -58,7 +58,7 @@ interface AuthApi {
      * login or an account that isn't locked gets a code that never confirms, so the answer looks the same.
      */
     @POST("buyer/users/unlock/request")
-    fun requestUnlock(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<Map<String, Any?>>
+    suspend fun requestUnlock(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Map<String, Any?>>
 
     /**
      * Polled after unlock/request (no JWT). Body: `login` and `challenge`. Answers 202 "waiting for the
@@ -66,7 +66,7 @@ interface AuthApi {
      * successfully"; 410 "code expired".
      */
     @POST("buyer/users/unlock")
-    fun unlock(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<Map<String, Any?>>
+    suspend fun unlock(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Map<String, Any?>>
 
     /**
      * Asks for a code to send from the account's WhatsApp to reset a forgotten password (no JWT). Body:
@@ -74,7 +74,7 @@ interface AuthApi {
      * code that never confirms.
      */
     @POST("buyer/users/password_reset")
-    fun requestPasswordReset(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<Map<String, Any?>>
+    suspend fun requestPasswordReset(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Map<String, Any?>>
 
     /**
      * Polled after password_reset with the new password (no JWT). Body: `login`, `challenge` and
@@ -83,6 +83,6 @@ interface AuthApi {
      * unlocks the account and signs it out everywhere; 410 "code expired"; 400 for a short password.
      */
     @POST("buyer/users/password_reset/confirm")
-    fun resetPassword(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<Map<String, Any?>>
+    suspend fun resetPassword(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Map<String, Any?>>
 
 }

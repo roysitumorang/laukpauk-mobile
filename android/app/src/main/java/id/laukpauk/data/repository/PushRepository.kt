@@ -6,6 +6,9 @@ import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 import id.laukpauk.BuildConfig
 import id.laukpauk.data.remote.PushApi
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
+import kotlinx.coroutines.launch
 
 /**
  * Push notification registration with Firebase Cloud Messaging, by Firebase Installation ID (FID):
@@ -49,35 +52,24 @@ class PushRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
     /** FirebaseMessagingService.onRegistered: FCM registered this app instance by its (possibly new) FID. */
     fun onRegistered(fid: String?) {
-        save(fid)
+        scope.launch { save(fid) }
     }
 
     /**
      * Before the session is cleared on sign-out: removes this device's FID from the buyer's notification targets
      * (needs the auth token, so call it first). When that fails, deletes the FID on the device, so the backend's
      * notifications to it no longer reach this device, and registers again with a new FID for the broadcast topic.
-     * [done] always runs (main thread).
      */
-    fun onSigningOut(done: () -> Unit) {
+    suspend fun onSigningOut() {
         if (!isEnabled || authToken().isEmpty()) {
-            done()
             return
         }
-        FirebaseInstallations.getInstance().id
-            .addOnSuccessListener { fid ->
-                enqueue(api.deleteNotificationTarget(fid), { true }, ResultCallback<Boolean> { r ->
-                    if (!r.isSuccess) {
-                        Log.w(TAG, "deleteNotificationTarget failed: ${r.message}")
-                        deleteInstallation()
-                    }
-                    done()
-                })
-            }
-            .addOnFailureListener { e ->
-                Log.w(TAG, "getId", e)
-                deleteInstallation()
-                done()
-            }
+        val fid = currentFid()
+        val removed = fid?.let { send({ api.deleteNotificationTarget(it) }) { } }
+        if (removed?.isSuccess != true) {
+            Log.w(TAG, "the notification target was not deleted: ${removed?.message}")
+            deleteInstallation()
+        }
     }
 
     /**
@@ -106,20 +98,27 @@ class PushRepository(deps: RepositoryDeps) : BaseRepository(deps) {
     }
 
     private fun saveCurrentFid() {
-        FirebaseInstallations.getInstance().id
-            .addOnSuccessListener { save(it) }
-            .addOnFailureListener { e -> Log.w(TAG, "getId", e) }
+        scope.launch { save(currentFid()) }
     }
 
-    private fun save(fid: String?) {
+    private suspend fun save(fid: String?) {
         if (fid.isNullOrEmpty() || authToken().isEmpty()) {
             return
         }
-        enqueue(api.saveNotificationTarget(body("fid", fid)), { it?.data != null }, ResultCallback<Boolean> { r ->
-            if (!r.isSuccess) {
-                Log.w(TAG, "saveNotificationTarget failed: ${r.message}")
+        val saved = send({ api.saveNotificationTarget(body("fid", fid)) }) { }
+        if (!saved.isSuccess) {
+            Log.w(TAG, "saveNotificationTarget failed: ${saved.message}")
+        }
+    }
+
+    /** The app's Firebase Installation ID; null when Firebase can't tell it. */
+    private suspend fun currentFid(): String? = suspendCoroutine { waiting ->
+        FirebaseInstallations.getInstance().id
+            .addOnSuccessListener { waiting.resume(it) }
+            .addOnFailureListener { e ->
+                Log.w(TAG, "getId", e)
+                waiting.resume(null)
             }
-        })
     }
 
     private companion object {

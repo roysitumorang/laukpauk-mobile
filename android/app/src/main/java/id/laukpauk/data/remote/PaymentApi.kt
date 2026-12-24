@@ -2,7 +2,7 @@ package id.laukpauk.data.remote
 
 import id.laukpauk.data.model.orders.BuyerTransactionResponses
 import id.laukpauk.data.model.payment.PaymentChannelsResponse
-import retrofit2.Call
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -16,12 +16,14 @@ interface PaymentApi {
      * and maximum amount allow it.
      */
     @GET("buyer/payment_channels")
-    fun buyerPaymentChannels(@Query("amount") amount: Long): Call<PaymentChannelsResponse>
+    suspend fun buyerPaymentChannels(@Query("amount") amount: Long): Response<PaymentChannelsResponse>
 
     /**
      * Places the order (buyer JWT required): 201 with the transaction in `data`; 422 with the reason in
      * `message`. See [id.laukpauk.data.repository.PaymentRepository.transactionBody].
      */
     @POST("buyer/transactions")
-    fun createTransaction(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<BuyerTransactionResponses.One>
+    suspend fun createTransaction(
+        @Body body: Map<String, @JvmSuppressWildcards Any?>,
+    ): Response<BuyerTransactionResponses.One>
 }

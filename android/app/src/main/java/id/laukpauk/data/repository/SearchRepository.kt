@@ -11,6 +11,7 @@ import id.laukpauk.data.remote.ProductApi
 import id.laukpauk.data.remote.SearchApi
 import java.lang.reflect.Type
 import java.util.Calendar
+import kotlinx.coroutines.flow.filterNotNull
 
 /**
  * Product search (`GET buyer/products?q=`) and the search history: a signed-in buyer's on the server
@@ -25,62 +26,54 @@ class SearchRepository(deps: RepositoryDeps) : BaseRepository(deps) {
     private fun signedIn(): Boolean = authToken().isNotEmpty()
 
     /** The history, last first: the server's when signed in, else the phone's. */
-    fun loadHistory(callback: ResultCallback<List<SearchHistory>>) {
-        if (signedIn()) {
-            enqueue(searchApi.histories(), { histories(it) }, callback)
-        } else {
-            callback.onResult(Resource.success(localHistory()))
-        }
-    }
+    suspend fun loadHistory(): Resource<List<SearchHistory>> =
+        if (signedIn()) load({ searchApi.histories() }) { histories(it) } else Resource.success(localHistory())
 
     /** Keeps a submitted search, then answers the history. */
-    fun addHistory(search: String, callback: ResultCallback<List<SearchHistory>>) {
+    suspend fun addHistory(search: String): Resource<List<SearchHistory>> {
         if (signedIn()) {
-            enqueue(searchApi.keep(body("keyword", search.trim())), { histories(it) }, callback)
-            return
+            return send({ searchApi.keep(body("keyword", search.trim())) }) { histories(it) }
         }
         addSearchHistory(search)
-        callback.onResult(Resource.success(localHistory()))
+        return loadHistory()
     }
 
     /** Forgets one search, then answers the history. */
-    fun removeHistory(item: SearchHistory, callback: ResultCallback<List<SearchHistory>>) {
+    suspend fun removeHistory(item: SearchHistory): Resource<List<SearchHistory>> {
         val id = item.id
         if (id != null) {
-            enqueue(searchApi.remove(id), { null }, ResultCallback<Unit> { loadHistory(callback) })
-            return
+            send({ searchApi.remove(id) }) { }
+        } else {
+            val list = getSearchHistory()
+            val at = list.indexOfLast { it.title == item.title && it.onTime == item.onTime }
+            if (at >= 0) {
+                list.removeAt(at)
+            }
+            store(list)
         }
-        val list = getSearchHistory()
-        val at = list.indexOfLast { it.title == item.title && it.onTime == item.onTime }
-        if (at >= 0) {
-            list.removeAt(at)
-        }
-        store(list)
-        callback.onResult(Resource.success(localHistory()))
+        return loadHistory()
     }
 
     /** Forgets every search, then answers the (empty, unless it failed) history. */
-    fun clearHistory(callback: ResultCallback<List<SearchHistory>>) {
+    suspend fun clearHistory(): Resource<List<SearchHistory>> {
         if (signedIn()) {
-            enqueue(searchApi.clear(), { null }, ResultCallback<Unit> { loadHistory(callback) })
-            return
+            send({ searchApi.clear() }) { }
+        } else {
+            store(emptyList())
         }
-        store(emptyList())
-        callback.onResult(Resource.success(localHistory()))
+        return loadHistory()
     }
 
     /** The phone's history, last first, at most [HISTORY_LIMIT]. */
     private fun localHistory(): List<SearchHistory> = getSearchHistory().asReversed().take(HISTORY_LIMIT)
 
     /** The first page of products matching [term] (`GET buyer/products?q=`). */
-    fun search(term: String, callback: ResultCallback<Paged<SearchSuggestion>>) {
-        enqueue(api.buyerProducts(ProductRepository.DEFAULT_LIMIT, term.trim()), { suggestions(it) }, callback)
-    }
+    suspend fun search(term: String): Resource<Paged<SearchSuggestion>> =
+        load({ api.buyerProducts(ProductRepository.DEFAULT_LIMIT, term.trim()) }) { suggestions(it) }
 
     /** The next page of a search: [next] is `data.next` of the previous page. */
-    fun searchPage(next: String, callback: ResultCallback<Paged<SearchSuggestion>>) {
-        enqueue(api.buyerProductsPage(next), { suggestions(it) }, callback)
-    }
+    suspend fun searchPage(next: String): Resource<Paged<SearchSuggestion>> =
+        load({ api.buyerProductsPage(next) }) { suggestions(it) }
 
     /** The phone's saved searches, oldest first. */
     fun getSearchHistory(): MutableList<SearchHistory> {

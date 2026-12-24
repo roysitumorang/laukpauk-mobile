@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -31,6 +32,9 @@ class ScreenHost(
     private val messages: Messages,
 ) {
     val container = AppContainer.from(activity)
+
+    /** Ends with the activity, not with the screen: check [isShown] after waiting. */
+    val scope = activity.lifecycleScope
 
     /** False once the screen is closed or another one is over it: an answer that comes then does nothing. */
     val isShown get() = !activity.isDestroyed && nav.currentBackStackEntry?.id == entry.id

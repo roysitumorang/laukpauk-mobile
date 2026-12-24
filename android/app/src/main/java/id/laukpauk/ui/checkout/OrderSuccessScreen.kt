@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
 fun ScreenHost.OrderSuccessRoute() {
     val viewModel = viewModel {
         val order = container.apiClient.fromJson(entry.extra, BuyerTransaction::class.java) ?: BuyerTransaction()
-        container.cartRepository.clearTransactionSession {}
+        container.cartRepository.clearTransactionSession()
         OrderSuccessViewModel(order, container.transactionRepository)
     }
     val order by viewModel.order.collectAsStateWithLifecycle()

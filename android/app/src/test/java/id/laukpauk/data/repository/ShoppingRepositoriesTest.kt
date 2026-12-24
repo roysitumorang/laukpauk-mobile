@@ -1,12 +1,17 @@
 package id.laukpauk.data.repository
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import id.laukpauk.data.Resource
 import id.laukpauk.data.model.cart.BuyerCartItem
 import id.laukpauk.data.model.delivery.DeliverySelection
 import id.laukpauk.data.model.voucher.Voucher
 import id.laukpauk.util.Json
 import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -58,34 +63,34 @@ class ShoppingRepositoriesTest {
 
     @Test
     fun showsTheCart() {
-        assertNull("signed out", cart.buyerCart().value!!.data!!.id)
+        assertNull("signed out", resultOf { cart.buyerCart() }.data!!.id)
         backend.signIn()
         backend.answer("GET buyer/cart", twoItems)
-        assertEquals("c1", cart.buyerCart().value!!.data!!.id)
+        assertEquals("c1", resultOf { cart.buyerCart() }.data!!.id)
         assertEquals(3, cart.cartCount().value)
         backend.answer("GET buyer/cart", "{}", 500)
-        assertTrue(cart.buyerCart().value!!.isError)
+        assertTrue(resultOf { cart.buyerCart() }.isError)
         assertEquals("a failure keeps the badge", 3, cart.cartCount().value)
         backend.answer("GET buyer/cart", """{"data":null}""")
-        assertEquals(0, cart.buyerCart().value!!.data!!.total())
+        assertEquals(0, resultOf { cart.buyerCart() }.data!!.total())
     }
 
     @Test
     fun everyChangeSendsTheWholeCart() {
         backend.answer("GET buyer/cart", twoItems)
         backend.answer("POST buyer/cart", """{"data":{"id":"c1","quantity":9}}""")
-        assertTrue(resultOf { cart.addVariant("v3", 1, it) }.isSuccess)
+        assertTrue(resultOf { cart.addVariant("v3", 1) }.isSuccess)
         assertEquals(listOf(row("v1", 1, "segar"), row("v2", 2, ""), row("v3", 1, "")), sentItems())
         assertEquals("c1", Json.obj(backend.requests.last().body)["id"])
         assertEquals(9, cart.cartCount().value)
-        resultOf { cart.addVariants(mapOf("v2" to 2L), it) }
+        resultOf { cart.addVariants(mapOf("v2" to 2L)) }
         assertEquals(listOf(row("v1", 1, "segar"), row("v2", 4, "")), sentItems())
-        resultOf { cart.addAvailableVariants(mapOf("v2" to 1L, "v4" to 1L), mapOf("v2" to "iris", "v4" to "utuh"), it) }
+        resultOf { cart.addAvailableVariants(mapOf("v2" to 1L, "v4" to 1L), mapOf("v2" to "iris", "v4" to "utuh")) }
         assertEquals(listOf(row("v1", 1, "segar"), row("v2", 3, "iris"), row("v4", 1, "utuh")), sentItems())
         assertEquals(true, Json.obj(backend.requests.last().body)["skip_unavailable"])
-        resultOf { cart.setVariantQuantity("v1", 0, it) }
+        resultOf { cart.setVariantQuantity("v1", 0) }
         assertEquals(listOf(row("v2", 2, "")), sentItems())
-        resultOf { cart.setVariantNote("v2", " potong ", it) }
+        resultOf { cart.setVariantNote("v2", " potong ") }
         assertEquals(listOf(row("v1", 1, "segar"), row("v2", 2, "potong")), sentItems())
         resultOf(cart::clearBuyerCart)
         assertEquals(emptyList<Any>(), sentItems())
@@ -94,27 +99,59 @@ class ShoppingRepositoriesTest {
     @Test
     fun aCartThatCannotBeReadIsNotSaved() {
         backend.answer("GET buyer/cart", """{"message":"try again"}""", 503)
-        val r = resultOf { cart.addVariant("v1", 1, it) }
+        val r = resultOf { cart.addVariant("v1", 1) }
         assertEquals("try again", r.message)
         assertEquals(503, r.code)
         assertEquals(listOf("GET buyer/cart"), backend.lines)
         backend.answer("GET buyer/cart", twoItems)
         backend.answer("POST buyer/cart", """{"message":"out of stock"}""", 422)
-        assertEquals("out of stock", resultOf { cart.addVariant("v1", 1, it) }.message)
+        assertEquals("out of stock", resultOf { cart.addVariant("v1", 1) }.message)
         assertEquals(0, cart.cartCount().value)
+    }
+
+    /** The buyer leaves the screen while the cart is being saved. */
+    @Test
+    fun aChangeGoesOnWhenItsScreenIsClosed() {
+        backend.answer("GET buyer/cart", twoItems)
+        backend.answer("POST buyer/cart", """{"data":{"id":"c1","quantity":9}}""")
+        backend.isHeld = true
+        val screen = CoroutineScope(Dispatchers.Unconfined)
+        var isTold = false
+        screen.launch {
+            cart.addVariant("v3", 1)
+            isTold = true
+        }
+        screen.cancel()
+        backend.release()
+        assertEquals(listOf("GET buyer/cart", "POST buyer/cart"), backend.lines)
+        assertEquals(9, cart.cartCount().value)
+        assertFalse("nobody is there any more", isTold)
+    }
+
+    @Test
+    fun aQuestionStopsWhenItsScreenIsClosed() {
+        backend.answer("GET buyer/banners", """{"data":[]}""")
+        backend.isHeld = true
+        val screen = CoroutineScope(Dispatchers.Unconfined)
+        var answer: Resource<*>? = null
+        screen.launch { answer = home.getBanner() }
+        screen.cancel()
+        backend.release()
+        assertEquals(0, backend.requests.size)
+        assertNull("not an error either", answer)
     }
 
     // ------------------------------------------------------------------ delivery
 
-    private fun choose(time: String = inHours(2)) = resultOf<Boolean> {
+    private fun choose(time: String = inHours(2)): Boolean {
         val schedule = Json.of("code", time, "day", "Besok", "delivery_time", time)
-        delivery.save(true, "3.5", "98.6", time, "Jl. Melati 1", schedule, it)
+        return delivery.save(true, "3.5", "98.6", time, "Jl. Melati 1", schedule)
     }
 
     @Test
     fun aChosenDeliveryIsKept() {
         assertSame(DeliverySelection.NOT_SET, delivery.current())
-        assertEquals(true, choose("t1").data)
+        assertTrue(choose("t1"))
         val chosen = DeliveryRepository(backend.deps).current()
         assertTrue(chosen.isSet)
         assertEquals("3.5", chosen.latitude)
@@ -130,12 +167,12 @@ class ShoppingRepositoriesTest {
         choose("t1")
         delivery.clear()
         assertFalse(delivery.current().isSet)
-        assertEquals(true, resultOf<Boolean> { delivery.save(false, null, null, null, null, null, it) }.data)
+        assertTrue(delivery.save(false, null, null, null, null, null))
         assertEquals("t1", delivery.current().deliveryScheduleCode)
         assertEquals("Jl. Melati 1", delivery.current().address)
         delivery.clear()
         delivery.clearCopied()
-        assertEquals(false, resultOf<Boolean> { delivery.save(false, "1", "2", "c", "a", null, it) }.data)
+        assertFalse(delivery.save(false, "1", "2", "c", "a", null))
         assertSame(DeliverySelection.NOT_SET, delivery.current())
     }
 
@@ -149,34 +186,34 @@ class ShoppingRepositoriesTest {
         assertTrue(resultOf(delivery::loadSchedule).isError)
 
         backend.answer("GET buyer/geocode?latitude=3.5&longitude=98.6", """{"data":{"address":"Medan"}}""")
-        assertEquals("Medan", resultOf { delivery.reverseGeocode("3.5", "98.6", it) }.data)
+        assertEquals("Medan", resultOf { delivery.reverseGeocode("3.5", "98.6") }.data)
         backend.answer("GET buyer/geocode?latitude=3.5&longitude=98.6", """{"data":{"address":""}}""")
-        assertEquals("Alamat Tidak diketahui", resultOf { delivery.reverseGeocode("3.5", "98.6", it) }.data)
+        assertEquals("Alamat Tidak diketahui", resultOf { delivery.reverseGeocode("3.5", "98.6") }.data)
 
         backend.answer(
             "GET buyer/places?q=medan",
             """{"data":[{"name":"Medan","latitude":"3.5","longitude":98.6},{"latitude":"x","longitude":"1"},{},null]}""",
         )
-        val place = resultOf { delivery.searchPlaces("medan", it) }.data!!.single()
+        val place = resultOf { delivery.searchPlaces("medan") }.data!!.single()
         assertEquals("Medan", place.name)
         assertEquals("", place.formattedAddress)
         assertEquals(98.6, place.lng, 0.0)
-        assertEquals(0, resultOf { delivery.searchPlaces("", it) }.data!!.size)
-        assertEquals(0, resultOf { delivery.searchPlaces(null, it) }.data!!.size)
+        assertEquals(0, resultOf { delivery.searchPlaces("") }.data!!.size)
+        assertEquals(0, resultOf { delivery.searchPlaces(null) }.data!!.size)
     }
 
     @Test
     fun anOrderClearsItsChoices() {
         choose()
         backend.session.usedVoucher = "v1"
-        assertEquals(true, resultOf(cart::clearTransactionSession).data)
+        cart.clearTransactionSession()
         assertNull(backend.session.usedVoucher)
         assertEquals(setOf("isDeliveryAddressAndScheduleSet"), backend.stored.values.keys)
     }
 
     // ------------------------------------------------------------------ checkout
 
-    private fun step(): Int? = resultOf(checkout::checkPrerequisites).data
+    private fun step(): Int = resultOf(checkout::checkPrerequisites)
 
     @Test
     fun whatComesBeforeCheckout() {
@@ -218,7 +255,7 @@ class ShoppingRepositoriesTest {
     @Test
     fun checkoutAddsUpTheCheckedItems() {
         answerCheckout()
-        val d = resultOf(checkout::loadInit).data!!
+        val d = resultOf(checkout::loadInit)
         assertTrue(d.enough)
         assertTrue(d.complete)
         assertEquals(39000, d.shoppingTotal)
@@ -236,13 +273,13 @@ class ShoppingRepositoriesTest {
             "Ongkir dihitung dari jarak pengantaran 4 KM dengan tarif Rp. 2.500 per km.", d.shippingFeeExplanation,
         )
         checkout.setOrdered("v1", false)
-        assertEquals(9000, resultOf(checkout::loadInit).data!!.shoppingTotal)
+        assertEquals(9000, resultOf(checkout::loadInit).shoppingTotal)
         checkout.setOrdered("v1", true)
         checkout.setOrdered("v2", false)
         checkout.setOrdered(null, false)
-        assertEquals(30000, resultOf(checkout::loadInit).data!!.shoppingTotal)
+        assertEquals(30000, resultOf(checkout::loadInit).shoppingTotal)
         checkout.resetOrdered()
-        assertEquals(39000, resultOf(checkout::loadInit).data!!.shoppingTotal)
+        assertEquals(39000, resultOf(checkout::loadInit).shoppingTotal)
     }
 
     @Test
@@ -250,7 +287,7 @@ class ShoppingRepositoriesTest {
         answerCheckout()
         backend.offline("GET buyer/users/me")
         backend.offline("GET buyer/setting")
-        val d = resultOf(checkout::loadInit).data!!
+        val d = resultOf(checkout::loadInit)
         assertTrue(d.enough)
         assertFalse("no delivery cost", d.complete)
         assertEquals(0, d.totalShippingFee)
@@ -258,7 +295,7 @@ class ShoppingRepositoriesTest {
         assertEquals("", d.name)
         backend.requests.clear()
         backend.offline("GET buyer/cart")
-        assertFalse(resultOf(checkout::loadInit).data!!.enough)
+        assertFalse(resultOf(checkout::loadInit).enough)
         assertEquals(listOf("GET buyer/cart"), backend.lines)
     }
 
@@ -278,15 +315,15 @@ class ShoppingRepositoriesTest {
     @Test
     fun checkoutVouchersAndPromoCodes() {
         backend.answer("GET buyer/vouchers?purchase=0", """{"data":[{"id":"v1"}]}""")
-        assertEquals("v1", checkout.getVouchers(-1).value!!.data!!.single().id)
+        assertEquals("v1", resultOf { checkout.getVouchers(-1) }.data!!.single().id)
         checkout.selectVoucher(Voucher().apply { id = "v1" })
         assertEquals("v1", backend.session.usedVoucher)
         checkout.clearUsedVoucher()
         assertNull(backend.session.usedVoucher)
         backend.answer("GET buyer/promotions/HEMAT", """{"data":{"id":"p1"}}""")
-        assertEquals("p1", resultOf { checkout.getBuyerPromotion("HEMAT", it) }.data!!.id)
+        assertEquals("p1", resultOf { checkout.getBuyerPromotion("HEMAT") }.data!!.id)
         backend.answer("GET buyer/promotions/HEMAT", "{}", 404)
-        assertEquals(404, resultOf { checkout.getBuyerPromotion("HEMAT", it) }.code)
+        assertEquals(404, resultOf { checkout.getBuyerPromotion("HEMAT") }.code)
     }
 
     // ------------------------------------------------------------------ home
@@ -294,7 +331,7 @@ class ShoppingRepositoriesTest {
     @Test
     fun hiddenBannersAreLeftOut() {
         backend.answer("GET buyer/banners", """{"data":[{"id":"b1"},{"id":"b2","visible":false},null]}""")
-        assertEquals(listOf("b1"), home.getBanner().value!!.data!!.map { it.id })
+        assertEquals(listOf("b1"), resultOf { home.getBanner() }.data!!.map { it.id })
     }
 
     @Test
@@ -302,18 +339,18 @@ class ShoppingRepositoriesTest {
         backend.answer("GET buyer/users/me", """{"data":{"wallet":5000,"points":70}}""")
         backend.answer("GET buyer/cart", """{"data":{}}""")
         backend.answer("GET buyer/vouchers?purchase=0", """{"data":[{},{}]}""")
-        val w = home.getWallet().value!!.data!!
+        val w = resultOf { home.getWallet() }.data!!
         assertEquals(5000, w.walletTotal)
         assertEquals(2, w.voucherCount)
         assertEquals(70, w.points)
         backend.offline("GET buyer/users/me")
         backend.offline("GET buyer/cart")
-        val none = home.getWallet().value!!
+        val none = resultOf { home.getWallet() }
         assertTrue(none.isSuccess)
         assertEquals(0, none.data!!.voucherCount)
     }
 
-    private fun price(id: String): Long? = resultOf { home.getLowestPrice(id, it) }.data?.netPrice
+    private fun price(id: String): Long? = resultOf { home.getLowestPrice(id) }.data?.netPrice
 
     @Test
     fun tilesBringTheirPrices() {
@@ -321,7 +358,7 @@ class ShoppingRepositoriesTest {
             "GET buyer/products?limit=10",
             """{"data":{"rows":[{"id":"p1","lowest_selling_price":9000},{"id":"p2"}]}}""",
         )
-        assertEquals(listOf("p1", "p2"), home.getProduct().value!!.data!!.map { it.id })
+        assertEquals(listOf("p1", "p2"), resultOf { home.getProduct() }.data!!.map { it.id })
         backend.requests.clear()
         assertEquals(9000L, price("p1"))
         assertNull(price("p2"))
@@ -337,14 +374,14 @@ class ShoppingRepositoriesTest {
     fun rowsForSignedInBuyers() {
         val rows = listOf(home::getRecentlyViewed, home::getBuyAgain, home::getForYou)
         for (row in rows) {
-            assertEquals(0, row().value!!.data!!.size)
+            assertEquals(0, resultOf(row).data!!.size)
         }
         assertEquals(0, backend.requests.size)
         backend.signIn()
         for (path in listOf("recently_viewed", "buy_again", "for_you")) {
             backend.answer("GET buyer/products/$path?limit=10", """{"data":{"rows":[{"id":"$path"}]}}""")
         }
-        assertEquals(listOf("recently_viewed", "buy_again", "for_you"), rows.map { it().value!!.data!!.single().id })
+        assertEquals(listOf("recently_viewed", "buy_again", "for_you"), rows.map { resultOf(it).data!!.single().id })
         backend.answer("DELETE buyer/products/recently_viewed", "", 204)
         assertTrue(resultOf(home::clearRecentlyViewed).isSuccess)
     }
@@ -355,12 +392,12 @@ class ShoppingRepositoriesTest {
         backend.answer("GET buyer/contents?screen=0&limit=8", """{"data":[$section]}""")
         backend.answer("GET buyer/contents?screen=1&limit=100", """{"data":null}""")
         backend.answer("GET buyer/contents/s1", """{"data":$section}""")
-        assertEquals("Terlaris", home.getContents(0, 8).value!!.data!!.single().divisionName)
-        assertEquals(0, home.getContents(1, null).value!!.data!!.size)
-        assertEquals("p1", resultOf { home.getContentItems("s1", it) }.data!!.single().id)
+        assertEquals("Terlaris", resultOf { home.getContents(0, 8) }.data!!.single().divisionName)
+        assertEquals(0, resultOf { home.getContents(1, null) }.data!!.size)
+        assertEquals("p1", resultOf { home.getContentItems("s1") }.data!!.single().id)
         assertEquals(9000L, price("p1"))
         backend.answer("GET buyer/contents/s1", """{"data":null}""")
-        assertEquals(0, resultOf { home.getContentItems("s1", it) }.data!!.size)
+        assertEquals(0, resultOf { home.getContentItems("s1") }.data!!.size)
     }
 
     @Test
@@ -370,18 +407,18 @@ class ShoppingRepositoriesTest {
             """{"data":{"rows":[{"id":"k1"},null],"links":{"next":"${backend.base}k2"}}}""",
         )
         backend.answer("GET k2", """{"data":{"rows":[{"id":"k2"}],"links":{"next":""}}}""")
-        assertEquals(listOf("k1", "k2"), home.getProductCategory().value!!.data!!.map { it.id })
+        assertEquals(listOf("k1", "k2"), resultOf { home.getProductCategory() }.data!!.map { it.id })
         backend.offline("GET k2")
-        assertTrue(home.getProductCategory().value!!.isError)
+        assertTrue(resultOf { home.getProductCategory() }.isError)
 
         backend.answer(
             "GET buyer/products?limit=100&product_category_id=k1",
             """{"data":{"rows":[{"id":"p1"}],"next":"${backend.base}p2"}}""",
         )
         backend.answer("GET p2", """{"data":{"rows":[{"id":"p2"}],"next":""}}""")
-        assertEquals(listOf("p1", "p2"), resultOf { home.getProductInThisCategory("k1", it) }.data!!.map { it.id })
+        assertEquals(listOf("p1", "p2"), resultOf { home.getProductInThisCategory("k1") }.data!!.map { it.id })
         backend.offline("GET p2")
-        assertTrue(resultOf { home.getProductInThisCategory("k1", it) }.isError)
+        assertTrue(resultOf { home.getProductInThisCategory("k1") }.isError)
     }
 
     // ------------------------------------------------------------------ recipes
@@ -393,20 +430,20 @@ class ShoppingRepositoriesTest {
         backend.answer("GET buyer/recipes?limit=25", page)
         backend.answer("GET buyer/recipes?limit=25&q=soto", page)
         backend.answer("GET r2", """{"data":null}""")
-        assertEquals("r1", resultOf { recipes.getBuyerRecipes(" ", it) }.data!!.items.single().id)
-        val found = resultOf { recipes.getBuyerRecipes(" soto ", it) }.data!!
-        assertEquals(0, resultOf { recipes.getBuyerRecipesPage(found.next!!, it) }.data!!.items.size)
+        assertEquals("r1", resultOf { recipes.getBuyerRecipes(" ") }.data!!.items.single().id)
+        val found = resultOf { recipes.getBuyerRecipes(" soto ") }.data!!
+        assertEquals(0, resultOf { recipes.getBuyerRecipes(null, found.next!!) }.data!!.items.size)
         backend.answer("GET buyer/recipes/r1", """{"data":{"id":"r1"}}""")
-        assertEquals("r1", recipes.getBuyerRecipe("r1").value!!.data!!.id)
+        assertEquals("r1", resultOf { recipes.getBuyerRecipe("r1") }.data!!.id)
         backend.answer("GET buyer/products/p1", """{"data":{"variants":[{"id":"v1"}]}}""")
-        assertEquals("v1", resultOf { recipes.getProductVariants("p1", it) }.data!!.single().id)
+        assertEquals("v1", resultOf { recipes.getProductVariants("p1") }.data!!.single().id)
         backend.answer("GET buyer/products/p1", """{"data":{}}""")
-        assertEquals(0, resultOf { recipes.getProductVariants("p1", it) }.data!!.size)
+        assertEquals(0, resultOf { recipes.getProductVariants("p1") }.data!!.size)
         backend.answer("GET buyer/cart", """{"data":null}""")
         backend.answer("POST buyer/cart", """{"data":{}}""")
-        assertEquals(true, resultOf { recipes.shopRecipe(mapOf("v1" to 2L), it) }.data)
+        assertTrue(resultOf { recipes.shopRecipe(mapOf("v1" to 2L)) }.isSuccess)
         assertEquals(listOf(row("v1", 2, "")), sentItems())
         backend.answer("POST buyer/cart", """{"message":"out of stock"}""", 422)
-        assertEquals("out of stock", resultOf { recipes.shopRecipe(mapOf("v1" to 2L), it) }.message)
+        assertEquals("out of stock", resultOf { recipes.shopRecipe(mapOf("v1" to 2L)) }.message)
     }
 }

@@ -24,7 +24,8 @@ class LoginViewModel(private val repository: AuthRepository, client: OkHttpClien
     /** Signs in; a 202 shows the code to send from the account's WhatsApp. */
     fun signIn(login: String, password: String) {
         this.login = login
-        request({ repository.login(login, password, it) }) { answer ->
+        whileBusy {
+            val answer = repository.login(login, password)
             val result = answer.data
             when {
                 !answer.isSuccess || result == null -> tell(AuthEvent.ConnectionFailed)
@@ -36,7 +37,7 @@ class LoginViewModel(private val repository: AuthRepository, client: OkHttpClien
 
     private fun waitForCode(login: String, code: WhatsappCode) {
         _isCodeStep.value = true
-        codes.watch<LoginResult>(code, { repository.signInWhatsapp(login, code.challenge, it) }) { result ->
+        codes.watch(code, { repository.signInWhatsapp(login, code.challenge) }) { result ->
             when (result) {
                 is CodeResult.Done -> tell(AuthEvent.SignedIn(result.value?.phoneConfirmed ?: true))
                 CodeResult.Expired -> tell(AuthEvent.CodeExpired)

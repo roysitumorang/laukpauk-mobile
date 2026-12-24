@@ -5,17 +5,19 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asFlow
 import androidx.lifecycle.viewModelScope
-import id.laukpauk.data.Resource
 import id.laukpauk.data.model.checkout.CheckoutInit
-import id.laukpauk.data.model.payment.PaymentChannel
 import id.laukpauk.data.model.checkout.ShippingSchedule
 import id.laukpauk.data.model.orders.BuyerTransaction
+import id.laukpauk.data.model.payment.PaymentChannel
 import id.laukpauk.data.model.promotion.BuyerPromotion
 import id.laukpauk.data.model.voucher.Voucher
 import id.laukpauk.data.repository.CheckoutRepository
 import id.laukpauk.data.repository.DeliveryRepository
 import id.laukpauk.data.repository.PaymentRepository
 import id.laukpauk.ui.common.Reloader
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What the buyer can type. */
 class CheckoutFields {
@@ -119,12 +122,12 @@ class CheckoutViewModel(
     fun load() {
         isStarted = true
         _state.update { it.copy(isLoading = true, init = null) }
-        checkout.checkPrerequisites { result ->
-            when (result.data) {
+        viewModelScope.launch {
+            when (checkout.checkPrerequisites()) {
                 CheckoutRepository.STEP_NOT_VERIFIED -> stopFor(CheckoutEvent.ConfirmPhone)
                 CheckoutRepository.STEP_OTP_NOT_COMPLETED -> stopFor(CheckoutEvent.PhoneNotConfirmed)
                 CheckoutRepository.STEP_SCHEDULE_CLOSED -> stopFor(CheckoutEvent.ScheduleClosed)
-                else -> checkout.loadInit(::take)
+                else -> take(checkout.loadInit())
             }
         }
     }
@@ -134,13 +137,12 @@ class CheckoutViewModel(
         _events.trySend(event)
     }
 
-    private fun take(answer: Resource<CheckoutInit>) {
-        val init = answer.data
-        if (init != null && !init.enough) {
+    private fun take(init: CheckoutInit) {
+        if (!init.enough) {
             stopFor(CheckoutEvent.NothingToOrder)
             return
         }
-        if (init == null || !init.complete) {
+        if (!init.complete) {
             _state.update { it.copy(isLoading = false) }
             return
         }
@@ -181,21 +183,27 @@ class CheckoutViewModel(
 
     // ------------------------------------------------------------------ promo code
 
+    private var promoCheck: Job? = null
+
     /** Each change of the field: `GET buyer/promotions/:promo_code` says whether the buyer can use the code. */
     fun checkPromoCode(typed: String) {
+        promoCheck?.cancel() // of the code typed before
         val code = typed.trim()
         if (!isPromoCodeFormat(code)) {
             setPromo(if (code.isEmpty()) PromoState.None else PromoState.Invalid())
             return
         }
         setPromo(PromoState.Checking)
-        checkout.getBuyerPromotion(code) { result ->
+        promoCheck = viewModelScope.launch {
+            val result = checkout.getBuyerPromotion(code)
             val promotion = result.data
-            when {
-                code != fields.promoCode.text.trim().toString() -> Unit // another code was typed meanwhile
-                result.isSuccess && promotion != null -> setPromo(PromoState.Valid(promotion))
-                else -> setPromo(PromoState.Invalid(result.message.takeIf { result.code != 404 }))
-            }
+            setPromo(
+                if (promotion != null) {
+                    PromoState.Valid(promotion)
+                } else {
+                    PromoState.Invalid(result.message.takeIf { result.code != 404 })
+                },
+            )
         }
     }
 
@@ -226,11 +234,14 @@ class CheckoutViewModel(
             paymentChannelId = channel.id
         }
         _state.update { it.copy(isOrdering = true) }
-        payment.createTransaction(order) { result ->
+        viewModelScope.launch {
+            val result = withContext(NonCancellable) {
+                // the items left in the cart are checked again
+                payment.createTransaction(order).also { if (it.data != null) checkout.resetOrdered() }
+            }
             _state.update { it.copy(isOrdering = false) }
             val transaction = result.data
-            if (result.isSuccess && transaction != null) {
-                checkout.resetOrdered() // the items left in the cart are checked again
+            if (transaction != null) {
                 _events.trySend(CheckoutEvent.Ordered(transaction))
             } else {
                 _events.trySend(CheckoutEvent.OrderFailed(result.message.orEmpty()))

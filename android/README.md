@@ -68,7 +68,7 @@ Data layer                                              data/repository/XxxRepos
 | `ui/<feature>` | screens and their ViewModels — one package per feature (auth, home, search, product, cart, checkout, orders, account, …) |
 | `ui/common` | shared UI: `BuyerHeader` (delivery address, search, cart and notification badges), `TopBar`, `SearchField`, buttons, fields, lists, `Messages`, `ImagePicker`, `PhoneNumberHint` (offers the SIM phone number on the login, register and forgot-password screens via the Phone Number Hint API), `NetworkImage` / `AssetImage` (Coil) |
 | `ui/delivery`, `ui/product/ProductActions` | cross-feature flows: choosing the delivery address + schedule, the "Beli" unit sheet + add to cart |
-| `data/repository` | one repository per domain (`CartRepository`, `DeliveryRepository`, `ProductRepository`, …). UI-free; network through Retrofit `enqueue`, results as `Resource<T>` (`LOADING` / `SUCCESS` / `ERROR`) |
+| `data/repository` | one repository per domain (`CartRepository`, `DeliveryRepository`, `ProductRepository`, …). UI-free; every request is a `suspend` function that returns a `Resource<T>` (`SUCCESS` / `ERROR`) and doesn't throw |
 | `data/remote` | Retrofit interfaces, `ApiClient` (OkHttp + Moshi; JSON bodies, and the `X-Version-Code`, `X-Request-Id` and `Authorization: Bearer` headers on every backend request), `LenientJsonAdapterFactory` (the backend sends `"1"`/`1`/`true`, `""`/`false` for missing objects) |
 | `data/model/<feature>` | typed JSON DTOs: public fields named like the JSON keys, `@Json(name = …)` where they differ. Genuinely dynamic payloads are untyped trees (`Map<String, Object>` / `List<Object>`, read with `util/Json`; whole numbers are `Long`, see `util/JsonTreeAdapter`). A DTO needs `@JsonClass(generateAdapter = true)` and nullable strings, objects and lists; `KotlinDtoTest` shows the pattern |
 | `data/local` | `Prefs` (the stored values; moves the first version's values over once, so its users stay signed in) and `SessionStore` |
@@ -90,7 +90,7 @@ list it in `AppNavHost` (`MainActivityTest` fails until it is in its list, too, 
 ### Dependency injection
 
 Manual constructor injection, no DI library. Each repository takes `RepositoryDeps` (Retrofit, session,
-prefs, executors) and may take other repositories (`CartRepository(deps, delivery)`).
+prefs, app-wide coroutine scope) and may take other repositories (`CartRepository(deps, delivery)`).
 `di/AppContainer` creates every repository once, in dependency order, and lives in `LaukpaukApp`. It is
 **generated** by `tools/gen_container.py` from the classes in `data/repository`:
 
@@ -108,6 +108,19 @@ val viewModel = viewModel { NotificationViewModel(container.notificationReposito
 `ui/notification` is the reference implementation of a feature: `NotificationViewModel` exposes one `StateFlow` of
 `NotificationUiState` and one-time events, `NotificationScreen` draws a state and has previews, and
 `NotificationRoute` connects them and opens other screens.
+
+### Requests
+
+```kotlin
+// data/remote                                                     data/repository
+@GET("vouchers") suspend fun vouchers(): Response<Vouchers>        suspend fun getVouchers() = load({ api.vouchers() }) { it?.data }
+```
+
+- `load` is for reading: it stops when the screen (its `viewModelScope`) is closed.
+- `send` is for changing something: the request finishes, and its answer is stored, also when the screen is closed
+  meanwhile. `toTheEnd { … }` does the same for several requests that belong together.
+- `scope.launch` in a repository is for what no screen waits for, such as `refreshCartCount()`.
+- A ViewModel loads what a screen shows with `Reloader`, or `PagedReloader` for a list that grows while scrolling.
 
 ### Compose
 

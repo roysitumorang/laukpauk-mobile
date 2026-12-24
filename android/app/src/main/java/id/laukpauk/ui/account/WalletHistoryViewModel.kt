@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** What is typed in "Tarik Dana". */
 data class PayoutRequest(
@@ -63,9 +64,11 @@ class WalletHistoryViewModel(
     initialTab: Int,
 ) : ViewModel() {
 
-    val history = History(viewModelScope, initialTab) { tab ->
-        loadPayout()
-        repository.getWallets(TAB_TYPES[tab])
+    val history = History(viewModelScope, initialTab) { tab, next ->
+        if (next == null) {
+            loadPayout()
+        }
+        repository.getWallets(TAB_TYPES[tab], next)
     }
 
     private val _payout = MutableStateFlow(PayoutState())
@@ -78,9 +81,15 @@ class WalletHistoryViewModel(
 
     /** The latest payout and the minimum, with each load of the history. */
     private fun loadPayout() {
-        repository.latestPayout { r -> if (r.isSuccess) _payout.update { it.copy(latest = r.data) } }
-        settings.getBuyerSetting { r ->
-            r.data?.let { setting -> _payout.update { it.copy(minimum = setting.minimumPayoutAmount) } }
+        viewModelScope.launch {
+            val answer = repository.latestPayout()
+            if (answer.isSuccess) {
+                _payout.update { it.copy(latest = answer.data) }
+            }
+        }
+        viewModelScope.launch {
+            val setting = settings.buyerSetting().data ?: return@launch
+            _payout.update { it.copy(minimum = setting.minimumPayoutAmount) }
         }
     }
 
@@ -97,8 +106,8 @@ class WalletHistoryViewModel(
         )
         _payout.update { it.copy(form = form.copy(isSending = form.isValid)) }
         if (form.isValid) {
-            with(request) {
-                repository.requestPayout(amount, bankName, accountNumber, accountHolder, note, ::take)
+            viewModelScope.launch {
+                take(with(request) { repository.requestPayout(amount, bankName, accountNumber, accountHolder, note) })
             }
         }
     }

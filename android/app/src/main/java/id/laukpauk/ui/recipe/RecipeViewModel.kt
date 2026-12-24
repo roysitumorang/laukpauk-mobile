@@ -2,10 +2,8 @@ package id.laukpauk.ui.recipe
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import id.laukpauk.data.model.recipe.BuyerRecipe
-import id.laukpauk.data.repository.PagedList
 import id.laukpauk.data.repository.RecipeRepository
-import id.laukpauk.ui.common.Reloader
+import id.laukpauk.ui.common.PagedReloader
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -14,9 +12,7 @@ import kotlinx.coroutines.launch
 /** State of the Resep screen (`GET buyer/recipes`): the name searched and the list, which grows page by page. */
 class RecipeViewModel(private val repository: RecipeRepository) : ViewModel() {
 
-    private var pages: PagedList<BuyerRecipe>? = null
-
-    val recipes = Reloader(viewModelScope) { firstPage().also { pages = it }.rows() }
+    val recipes = PagedReloader(viewModelScope) { next -> repository.getBuyerRecipes(query, next) }
 
     /** The name last searched for. */
     var query = ""
@@ -34,13 +30,6 @@ class RecipeViewModel(private val repository: RecipeRepository) : ViewModel() {
         }
     }
 
-    private fun firstPage(): PagedList<BuyerRecipe> {
-        val name = query
-        return PagedList { next, callback ->
-            if (next == null) repository.getBuyerRecipes(name, callback) else repository.getBuyerRecipesPage(next, callback)
-        }
-    }
-
     /** Searches the recipe names; "" lists all. */
     fun search(text: String) {
         query = text.trim()
@@ -48,7 +37,5 @@ class RecipeViewModel(private val repository: RecipeRepository) : ViewModel() {
     }
 
     /** The next page, when there is one and none is loading. */
-    fun loadMore() {
-        pages?.loadMore()
-    }
+    fun loadMore() = recipes.loadMore()
 }

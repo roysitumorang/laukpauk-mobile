@@ -13,11 +13,14 @@ import id.laukpauk.data.repository.CartRepository
 import id.laukpauk.data.repository.CheckoutRepository
 import id.laukpauk.data.repository.ProductRepository
 import id.laukpauk.ui.common.Reloader
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -60,6 +63,8 @@ class CartViewModel(
 
     private val cart = Reloader(viewModelScope, repository::buyerCart)
 
+    private var together: Job? = null
+
     private val _messages = Channel<CartMessage>(Channel.BUFFERED)
     val messages: Flow<CartMessage> = _messages.receiveAsFlow()
 
@@ -97,15 +102,14 @@ class CartViewModel(
     private fun lines(items: List<BuyerCartItem>) = items.map { CartLine(it, checkout.isOrdered(it)) }
 
     private fun loadTogether(productIds: List<String>) {
+        together?.cancel()
         if (productIds.isEmpty()) {
             _state.update { it.copy(together = emptyList()) }
             return
         }
-        products.getBoughtTogether(productIds) { result ->
-            _state.update { state ->
-                val isCurrent = state.lines.orEmpty().mapNotNull { it.item.productId }.distinct() == productIds
-                if (isCurrent) state.copy(together = result.data.orEmpty()) else state
-            }
+        together = viewModelScope.launch {
+            val products = products.getBoughtTogether(productIds).data.orEmpty()
+            _state.update { it.copy(together = products) }
         }
     }
 
@@ -124,19 +128,22 @@ class CartViewModel(
 
     /** 0 removes the line. */
     fun setQuantity(item: BuyerCartItem, quantity: Long) =
-        repository.setVariantQuantity(item.productVariantId, quantity, ::takeSaved)
+        save { repository.setVariantQuantity(item.productVariantId, quantity) }
 
     /** "" removes the note. */
-    fun setNote(item: BuyerCartItem, note: String) = repository.setVariantNote(item.productVariantId, note, ::takeSaved)
+    fun setNote(item: BuyerCartItem, note: String) = save { repository.setVariantNote(item.productVariantId, note) }
 
-    fun clear() = repository.clearBuyerCart(::takeSaved)
+    fun clear() = save { repository.clearBuyerCart() }
 
     /** The saved cart replaces the shown one; a failure shows the backend's reason. */
-    private fun takeSaved(answer: Resource<BuyerCart>) {
-        if (answer.isSuccess) {
-            show(answer.data)
-        } else {
-            _messages.trySend(CartMessage(R.string.cart_edit_failed, answer.message.orEmpty().trim()))
+    private fun save(change: suspend () -> Resource<BuyerCart>) {
+        viewModelScope.launch {
+            val answer = change()
+            if (answer.isSuccess) {
+                show(answer.data)
+            } else {
+                _messages.trySend(CartMessage(R.string.cart_edit_failed, answer.message.orEmpty().trim()))
+            }
         }
     }
 }

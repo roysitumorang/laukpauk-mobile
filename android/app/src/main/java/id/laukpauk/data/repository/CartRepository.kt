@@ -5,6 +5,8 @@ import androidx.lifecycle.MutableLiveData
 import id.laukpauk.data.Resource
 import id.laukpauk.data.model.cart.BuyerCart
 import id.laukpauk.data.remote.CartApi
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 /**
  * The shopping cart: its lines, the header's cart badge and the clean-up after an order. Used by the cart screens, the
@@ -20,11 +22,9 @@ class CartRepository(deps: RepositoryDeps, private val delivery: DeliveryReposit
 
     /** Reloads [cartCount]: the total quantity of `GET buyer/cart`; 0 when signed out or on failure. */
     fun refreshCartCount() {
-        if (authToken().isEmpty()) {
-            cartCount.value = 0
-            return
+        scope.launch {
+            setCount(if (authToken().isEmpty()) null else load({ api.buyerCart() }) { it?.data }.data)
         }
-        enqueue(api.buyerCart(), { it?.data }) { r -> setCount(r.data) }
     }
 
     private fun setCount(cart: BuyerCart?) {
@@ -35,19 +35,16 @@ class CartRepository(deps: RepositoryDeps, private val delivery: DeliveryReposit
      * The signed-in buyer's cart (`GET buyer/cart`) with each item's product and price; an empty cart when signed out
      * (buyers add to the cart only after logging in). Also updates the header badge.
      */
-    fun buyerCart(): LiveData<Resource<BuyerCart>> {
+    suspend fun buyerCart(): Resource<BuyerCart> {
         if (authToken().isEmpty()) {
-            cartCount.value = 0
-            return MutableLiveData(Resource.success(BuyerCart()))
+            setCount(null)
+            return Resource.success(BuyerCart())
         }
-        val live = MutableLiveData<Resource<BuyerCart>>(Resource.loading())
-        enqueue(api.buyerCart(), { it?.data }) { r ->
-            if (r.isSuccess) {
-                setCount(r.data)
-            }
-            live.value = if (r.isSuccess && r.data == null) Resource.success(BuyerCart()) else r
+        val answer = load({ api.buyerCart() }) { it?.data ?: BuyerCart() }
+        if (answer.isSuccess) {
+            setCount(answer.data)
         }
-        return live
+        return answer
     }
 
     /**
@@ -55,14 +52,12 @@ class CartRepository(deps: RepositoryDeps, private val delivery: DeliveryReposit
      * so the current cart is read first (`GET buyer/cart`) and sent back with the variant's quantity increased (or
      * the variant appended). On success the header badge shows the cart's total quantity.
      */
-    fun addVariant(variantId: String?, quantity: Long, callback: ResultCallback<BuyerCart>) {
-        updateCart(callback) { cart -> cartBody(cart, variantId, quantity) }
-    }
+    suspend fun addVariant(variantId: String?, quantity: Long): Resource<BuyerCart> =
+        updateCart { cart -> cartBody(cart, variantId, quantity) }
 
     /** Adds several variants at once (`variantId -> quantity`); one read-then-save. */
-    fun addVariants(quantities: Map<String, Long>, callback: ResultCallback<BuyerCart>) {
-        updateCart(callback) { cart -> cartBody(cart, quantities, null) }
-    }
+    suspend fun addVariants(quantities: Map<String, Long>): Resource<BuyerCart> =
+        updateCart { cart -> cartBody(cart, quantities, null) }
 
     /**
      * Same as [addVariants], and a variant not in the cart yet gets its note from [notes] (`variantId -> note`); one
@@ -70,56 +65,44 @@ class CartRepository(deps: RepositoryDeps, private val delivery: DeliveryReposit
      * variants that are gone or out of stock are left out and listed in the saved cart's
      * [BuyerCart.skippedProductVariantIds], instead of failing the save.
      */
-    fun addAvailableVariants(
-        quantities: Map<String, Long>,
-        notes: Map<String, String?>,
-        callback: ResultCallback<BuyerCart>,
-    ) {
-        updateCart(callback) { cart -> cartBody(cart, quantities, notes) + ("skip_unavailable" to true) }
-    }
+    suspend fun addAvailableVariants(quantities: Map<String, Long>, notes: Map<String, String?>): Resource<BuyerCart> =
+        updateCart { cart -> cartBody(cart, quantities, notes) + ("skip_unavailable" to true) }
 
     /** Sets a variant's quantity in the cart; 0 removes it. Same read-then-save as [addVariant]. */
-    fun setVariantQuantity(variantId: String?, quantity: Long, callback: ResultCallback<BuyerCart>) {
-        updateCart(callback) { cart -> quantityBody(cart, variantId, quantity) }
-    }
+    suspend fun setVariantQuantity(variantId: String?, quantity: Long): Resource<BuyerCart> =
+        updateCart { cart -> quantityBody(cart, variantId, quantity) }
 
     /** Sets an item's note ("Catatan Tambahan"); an empty note removes it. Same read-then-save. */
-    fun setVariantNote(variantId: String?, note: String?, callback: ResultCallback<BuyerCart>) {
-        updateCart(callback) { cart -> noteBody(cart, variantId, note) }
-    }
+    suspend fun setVariantNote(variantId: String?, note: String?): Resource<BuyerCart> =
+        updateCart { cart -> noteBody(cart, variantId, note) }
 
     /** Empties the buyer's cart (`POST buyer/cart` with no items). */
-    fun clearBuyerCart(callback: ResultCallback<BuyerCart>) {
-        updateCart(callback) { cart -> requestBody(cart, emptyList()) }
-    }
+    suspend fun clearBuyerCart(): Resource<BuyerCart> = updateCart { cart -> requestBody(cart, emptyList()) }
 
     /** `GET buyer/cart`, then `POST buyer/cart` with the changed items; updates the badge on success. */
-    private fun updateCart(callback: ResultCallback<BuyerCart>, change: (BuyerCart?) -> Map<String, Any?>) {
-        enqueue(api.buyerCart(), { it?.data }) { current ->
+    private suspend fun updateCart(change: (BuyerCart?) -> Map<String, Any?>): Resource<BuyerCart> =
+        toTheEnd {
+            val current = load({ api.buyerCart() }) { it?.data }
             if (!current.isSuccess) {
-                callback.onResult(current)
-                return@enqueue
+                return@toTheEnd current
             }
-            enqueue(api.saveBuyerCart(change(current.data)), { it?.data }) { saved ->
-                if (saved.isSuccess) {
-                    setCount(saved.data)
-                }
-                callback.onResult(saved)
+            val saved = send({ api.saveBuyerCart(change(current.data)) }) { it?.data }
+            if (saved.isSuccess) {
+                setCount(saved.data)
             }
+            saved
         }
-    }
 
     /**
      * After an order: clears the used voucher and the saved and copied delivery selection, and refreshes the cart
      * count. The buyer's cart is not touched here: creating a transaction empties it on the backend, and "Kosongkan
-     * keranjang" empties it with [clearBuyerCart]. SUCCESS(true) when done.
+     * keranjang" empties it with [clearBuyerCart].
      */
-    fun clearTransactionSession(callback: ResultCallback<Boolean>) {
+    fun clearTransactionSession() {
         session.clearUsedVoucher()
         delivery.clear()
         delivery.clearCopied()
         refreshCartCount()
-        callback.onResult(Resource.success(true))
     }
 
     /** An item of the cart as it is sent back. */

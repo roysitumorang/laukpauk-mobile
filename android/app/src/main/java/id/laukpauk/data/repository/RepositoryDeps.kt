@@ -4,7 +4,7 @@ import android.app.Application
 import id.laukpauk.data.local.Prefs
 import id.laukpauk.data.local.SessionStore
 import id.laukpauk.data.remote.ApiClient
-import id.laukpauk.util.AppExecutors
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * The infrastructure every repository is built with. One instance, created by [id.laukpauk.di.AppContainer];
@@ -16,5 +16,6 @@ class RepositoryDeps(
     val apiClient: ApiClient,
     val session: SessionStore,
     val prefs: Prefs,
-    val executors: AppExecutors,
+    /** Ends with the app, on the main thread. */
+    val scope: CoroutineScope,
 )

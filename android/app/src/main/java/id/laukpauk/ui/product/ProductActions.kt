@@ -1,6 +1,7 @@
 package id.laukpauk.ui.product
 
 import id.laukpauk.ui.nav.ScreenHost
+import kotlinx.coroutines.launch
 
 /** Guards against opening two sheets while a request is running. */
 private var isBusy = false
@@ -11,11 +12,14 @@ internal fun ScreenHost.buyProduct(productId: String?) {
         return
     }
     isBusy = true
-    container.productRepository.loadUnitSheetData(productId) { result ->
-        isBusy = false
-        val data = result.data
-        if (isShown && data != null) {
-            showUnitSheet(data.product)
+    scope.launch {
+        val product = try {
+            container.productRepository.getBuyerProduct(productId).data
+        } finally {
+            isBusy = false
+        }
+        if (isShown) {
+            showUnitSheet(product)
         }
     }
 }

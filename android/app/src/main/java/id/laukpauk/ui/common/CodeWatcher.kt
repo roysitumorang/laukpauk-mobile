@@ -3,22 +3,20 @@ package id.laukpauk.ui.common
 import android.net.Uri
 import id.laukpauk.data.Resource
 import id.laukpauk.data.remote.EventStream
-import id.laukpauk.data.repository.BaseRepository.ResultCallback
 import id.laukpauk.data.repository.CodeWait
 import id.laukpauk.data.repository.WhatsappCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import org.json.JSONException
 import org.json.JSONObject
-import kotlin.coroutines.resume
 
 /** What became of a code. */
 sealed interface CodeResult<out T> {
@@ -38,7 +36,7 @@ sealed interface CodeResult<out T> {
  * [STREAM_POLL_MS], in case an event is lost. A poll that fails to connect is simply asked again.
  *
  * The code usually comes while the user is still in WhatsApp or Telegram: send the result to the screen as an event
- * (see [collectWhileStarted]), which arrives once it is visible again.
+ * (see [OnEach]), which arrives once it is visible again.
  */
 class CodeWatcher(private val scope: CoroutineScope, private val client: OkHttpClient) {
 
@@ -50,7 +48,7 @@ class CodeWatcher(private val scope: CoroutineScope, private val client: OkHttpC
     private var job: Job? = null
 
     /** Shows [code] and asks [poll] where it stands until there is a result. */
-    fun <T> watch(code: WhatsappCode, poll: (ResultCallback<CodeWait<T>>) -> Unit, onResult: (CodeResult<T>) -> Unit) {
+    fun <T> watch(code: WhatsappCode, poll: suspend () -> Resource<CodeWait<T>>, onResult: (CodeResult<T>) -> Unit) {
         stop()
         _code.value = code
         job = scope.launch {
@@ -66,7 +64,7 @@ class CodeWatcher(private val scope: CoroutineScope, private val client: OkHttpC
         _code.value = null
     }
 
-    private suspend fun <T> waitFor(code: WhatsappCode, poll: (ResultCallback<CodeWait<T>>) -> Unit): CodeResult<T> {
+    private suspend fun <T> waitFor(code: WhatsappCode, poll: suspend () -> Resource<CodeWait<T>>): CodeResult<T> {
         val events = CodeEvents()
         val stream = EventStream.open(client, "events/codes/" + Uri.encode(code.challenge), events)
         try {
@@ -76,10 +74,7 @@ class CodeWatcher(private val scope: CoroutineScope, private val client: OkHttpC
                 if (System.currentTimeMillis() >= code.expiresAtMillis) {
                     return CodeResult.Expired
                 }
-                val answer = suspendCancellableCoroutine { waiting ->
-                    poll { if (waiting.isActive) waiting.resume(it) }
-                }
-                resultOf(answer)?.let { return it }
+                resultOf(poll())?.let { return it }
                 // not past the code's expiry, which is told at once
                 val untilExpiry = (code.expiresAtMillis - System.currentTimeMillis()).coerceAtLeast(0)
                 pause = minOf(if (events.isLive) STREAM_POLL_MS else POLL_MS, untilExpiry)

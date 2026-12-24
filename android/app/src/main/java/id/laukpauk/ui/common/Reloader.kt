@@ -1,10 +1,9 @@
 package id.laukpauk.ui.common
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.asFlow
 import id.laukpauk.data.Resource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +29,7 @@ data class LoadState<T>(
 }
 
 /** Loads with [fetch] into [state], in a ViewModel's [scope]. A newer load replaces one still running. */
-class Reloader<T>(private val scope: CoroutineScope, private val fetch: () -> LiveData<Resource<T>>) {
+class Reloader<T>(private val scope: CoroutineScope, private val fetch: suspend () -> Resource<T>) {
 
     private val _state = MutableStateFlow(LoadState<T>())
     val state: StateFlow<LoadState<T>> = _state.asStateFlow()
@@ -56,16 +55,17 @@ class Reloader<T>(private val scope: CoroutineScope, private val fetch: () -> Li
     /** [keepsResult]: the last answer stays while this one loads; false when it is about something else. */
     fun load(keepsResult: Boolean = true) {
         job?.cancel()
-        if (!keepsResult) {
-            _state.value = LoadState()
-        }
-        val source = fetch()
-        job = scope.launch {
-            source.asFlow().collect { answer ->
-                _state.update {
-                    if (answer.isLoading) it.copy(isLoading = true) else LoadState(answer, isLoading = false)
-                }
-            }
-        }
+        _state.update { if (keepsResult) it.copy(isLoading = true) else LoadState() }
+        job = scope.launch { show(fetch()) }
+    }
+
+    /** Stops loading and forgets the last answer. */
+    fun clear() {
+        job?.cancel()
+        _state.value = LoadState()
+    }
+
+    internal fun show(answer: Resource<T>) {
+        _state.value = LoadState(answer, isLoading = false)
     }
 }

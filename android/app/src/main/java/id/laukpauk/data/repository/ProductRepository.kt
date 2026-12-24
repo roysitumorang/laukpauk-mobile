@@ -1,12 +1,12 @@
 package id.laukpauk.data.repository
 
-import androidx.lifecycle.LiveData
 import id.laukpauk.data.Paged
 import id.laukpauk.data.Resource
 import id.laukpauk.data.model.product.BuyerProduct
 import id.laukpauk.data.model.product.ProductResponses
-import id.laukpauk.data.model.product.UnitSheetData
 import id.laukpauk.data.remote.ProductApi
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 /** Unit products: the list, detail, prices, "other products" and the data of the unit picker sheet. */
 class ProductRepository(deps: RepositoryDeps) : BaseRepository(deps) {
@@ -19,49 +19,31 @@ class ProductRepository(deps: RepositoryDeps) : BaseRepository(deps) {
      */
     fun recordView(productId: String) {
         if (authToken().isNotEmpty()) {
-            enqueue(api.view(productId), { null }, ResultCallback<Unit> { })
+            scope.launch { load({ api.view(productId) }) { } }
         }
     }
 
     /** "Sering dibeli bersamaan" of a cart: the products often bought with [productIds], best first. */
-    fun getBoughtTogether(productIds: List<String>, callback: ResultCallback<List<BuyerProduct>>) {
-        enqueue(api.boughtTogether(productIds.joinToString(",")), { page(it).items }, callback)
-    }
+    suspend fun getBoughtTogether(productIds: List<String>): Resource<List<BuyerProduct>> =
+        load({ api.boughtTogether(productIds.joinToString(",")) }) { page(it).items }
 
-    /** The first page of `GET buyer/products`; [q] (trimmed, null or blank = no filter) searches. */
-    fun getBuyerProducts(q: String?, limit: Int, callback: ResultCallback<Paged<BuyerProduct>>) {
-        getBuyerProducts(q, null, limit, callback)
-    }
-
-    /** As above, in the order [sortBy] (see [ProductApi]). */
-    fun getBuyerProducts(q: String?, sortBy: String?, limit: Int, callback: ResultCallback<Paged<BuyerProduct>>) {
-        val query = q?.trim()?.takeIf { it.isNotEmpty() }
-        enqueue(api.buyerProducts(limit, query, sortBy), { page(it) }, callback)
-    }
+    /**
+     * The first page of `GET buyer/products`; [q] (trimmed, null or blank = no filter) searches, [sortBy] orders (see
+     * [ProductApi]).
+     */
+    suspend fun getBuyerProducts(q: String?, limit: Int, sortBy: String? = null): Resource<Paged<BuyerProduct>> =
+        load({ api.buyerProducts(limit, q?.trim()?.takeIf { it.isNotEmpty() }, sortBy) }) { page(it) }
 
     /** The page at [next] (`data.next` of the previous page). */
-    fun getBuyerProductsPage(next: String, callback: ResultCallback<Paged<BuyerProduct>>) {
-        enqueue(api.buyerProductsPage(next), { page(it) }, callback)
-    }
+    suspend fun getBuyerProductsPage(next: String): Resource<Paged<BuyerProduct>> =
+        load({ api.buyerProductsPage(next) }) { page(it) }
 
     /**
      * `GET buyer/products/:id`: the product with its variants. SUCCESS with null data = an empty answer; a missing
      * product answers 404, i.e. ERROR.
      */
-    fun getBuyerProduct(productId: String?): LiveData<Resource<BuyerProduct>> =
-        load(api.buyerProduct(productId.orEmpty())) { it?.data }
-
-    /**
-     * What the "Pilihan Satuan" sheet shows: the product with its variants (`GET buyer/products/:id`). A failed
-     * request leaves the product null. Always SUCCESS.
-     */
-    fun loadUnitSheetData(productId: String?, callback: ResultCallback<UnitSheetData>) {
-        enqueue(api.buyerProduct(productId.orEmpty()), { it?.data }) { r ->
-            val data = UnitSheetData()
-            data.product = r.data
-            callback.onResult(Resource.success(data))
-        }
-    }
+    suspend fun getBuyerProduct(productId: String?): Resource<BuyerProduct> =
+        load({ api.buyerProduct(productId.orEmpty()) }) { it?.data }
 
     companion object {
         /** Products per page of `GET buyer/products` unless a screen asks for another count. */

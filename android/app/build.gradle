@@ -36,6 +36,8 @@ android {
         unitTests.all {
             // the shop's zone, wherever the tests run: the screens show times in the phone's zone
             systemProperty 'user.timezone', 'Asia/Jakarta'
+            // one background thread for coroutines, so that a test can wait for it (awaitFailures)
+            systemProperty 'kotlinx.coroutines.scheduler.core.pool.size', '1'
             testLogging {
                 events 'failed'
                 exceptionFormat = 'full'

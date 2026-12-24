@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 /** What "Masukkan ke keranjang" did. */
 sealed interface AddedToCart {
@@ -60,7 +62,8 @@ class RepeatOrderViewModel(
         val notes = variants.mapValues { (_, items) -> items.mapNotNull { it.buyerNote?.trim()?.ifEmpty { null } }.lastOrNull() }
             .filterValues { it != null }
         _isAdding.value = true
-        cart.addAvailableVariants(quantities, notes) { result ->
+        viewModelScope.launch {
+            val result = cart.addAvailableVariants(quantities, notes)
             _isAdding.value = false
             val skipped = result.data?.skippedProductVariantIds.orEmpty().mapNotNull { variants[it] }
             _added.trySend(

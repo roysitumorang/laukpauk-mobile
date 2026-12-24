@@ -12,6 +12,7 @@ import id.laukpauk.data.model.delivery.PlaceSuggestion
 import id.laukpauk.data.remote.DeliveryApi
 import id.laukpauk.util.Json
 import java.time.ZonedDateTime
+import kotlinx.coroutines.flow.filterNotNull
 
 /**
  * The buyer's delivery address + schedule, stored on the device. Observed by the header, the product buy flow, the
@@ -57,28 +58,23 @@ class DeliveryRepository(deps: RepositoryDeps) : BaseRepository(deps) {
      * The schedules the (signed-in) buyer can choose from: the delivery times of the current delivery plan,
      * `GET buyer/delivery_plans/now`; empty when no plan covers now (404).
      */
-    fun loadSchedule(callback: ResultCallback<List<DeliverySchedule>>) {
-        enqueue(api.deliveryPlanNow(), { DeliveryPlans.toSchedules(it?.data, ZonedDateTime.now()) }) { r ->
-            callback.onResult(if (r.code == 404) Resource.success(emptyList()) else r)
-        }
+    suspend fun loadSchedule(): Resource<List<DeliverySchedule>> {
+        val answer = load({ api.deliveryPlanNow() }) { DeliveryPlans.toSchedules(it?.data, ZonedDateTime.now()) }
+        return if (answer.code == 404) Resource.success(emptyList()) else answer
     }
 
     /** The address at the point, "Alamat Tidak diketahui" when there is none; ERROR when the request failed. */
-    fun reverseGeocode(latitude: String, longitude: String, callback: ResultCallback<String>) {
-        enqueue(
-            api.reverseGeocode(latitude, longitude),
-            { it?.data?.address.orEmpty().ifEmpty { "Alamat Tidak diketahui" } },
-            callback,
-        )
-    }
+    suspend fun reverseGeocode(latitude: String, longitude: String): Resource<String> =
+        load({ api.reverseGeocode(latitude, longitude) }) {
+            it?.data?.address.orEmpty().ifEmpty { "Alamat Tidak diketahui" }
+        }
 
     /** The backend's place search (empty list for an empty query). */
-    fun searchPlaces(query: String?, callback: ResultCallback<List<PlaceSuggestion>>) {
+    suspend fun searchPlaces(query: String?): Resource<List<PlaceSuggestion>> {
         if (query.isNullOrEmpty()) {
-            callback.onResult(Resource.success(emptyList()))
-            return
+            return Resource.success(emptyList())
         }
-        enqueue(api.searchPlaces(query), { it?.data.orEmpty().filterNotNull().mapNotNull(::suggestion) }, callback)
+        return load({ api.searchPlaces(query) }) { it?.data.orEmpty().filterNotNull().mapNotNull(::suggestion) }
     }
 
     /**
@@ -95,8 +91,8 @@ class DeliveryRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
     /**
      * [completed] = the buyer chose address + schedule: saves them and marks the selection set. Not completed:
-     * restores the copied selection when it is complete, otherwise leaves the selection unset. Calls [reload]; the
-     * callback (main thread) gets true when a selection is set afterwards.
+     * restores the copied selection when it is complete, otherwise leaves the selection unset. Calls [reload]; true
+     * when a selection is set afterwards.
      */
     fun save(
         completed: Boolean,
@@ -105,8 +101,7 @@ class DeliveryRepository(deps: RepositoryDeps) : BaseRepository(deps) {
         deliveryScheduleCode: String?,
         address: String?,
         deliveryScheduleMap: Map<String, *>?,
-        callback: ResultCallback<Boolean>,
-    ) {
+    ): Boolean {
         val copied = SAVED_TO_COPIED.mapValues { (_, copiedKey) -> prefs.getString(copiedKey) }
         val chosen = if (completed) {
             mapOf(
@@ -124,7 +119,7 @@ class DeliveryRepository(deps: RepositoryDeps) : BaseRepository(deps) {
             chosen.forEach { (key, value) -> setIfAny(key, value) }
         }
         reload()
-        callback.onResult(Resource.success(current().isSet))
+        return current().isSet
     }
 
     private fun setIfAny(key: String, value: String?) {

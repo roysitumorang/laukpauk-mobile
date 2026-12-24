@@ -1,14 +1,11 @@
 package id.laukpauk.data.repository
 
-import androidx.lifecycle.LiveData
 import id.laukpauk.data.Resource
-import id.laukpauk.data.model.address.BuyerAddress
 import id.laukpauk.data.model.cart.BuyerCartItem
 import id.laukpauk.data.model.checkout.CheckoutInit
 import id.laukpauk.data.model.checkout.ShippingSchedule
 import id.laukpauk.data.model.delivery.DeliveryPlans
 import id.laukpauk.data.model.promotion.BuyerPromotion
-import id.laukpauk.data.model.setting.BuyerSetting
 import id.laukpauk.data.model.voucher.Voucher
 import id.laukpauk.data.remote.CartApi
 import id.laukpauk.data.remote.CheckoutApi
@@ -17,6 +14,10 @@ import id.laukpauk.data.remote.UserApi
 import id.laukpauk.data.remote.VoucherApi
 import id.laukpauk.util.Currency
 import java.time.ZonedDateTime
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 /**
  * Checkout: the cart total, the buyer's details, wallet and points, the delivery cost, vouchers and promo codes. The
@@ -40,15 +41,6 @@ class CheckoutRepository(
      */
     private val uncheckedVariantIds = HashSet<String>()
 
-    /** Counts down finished requests; runs [done] after the last one. */
-    private class Join(private var left: Int, private val done: () -> Unit) {
-        fun step() {
-            if (--left == 0) {
-                done()
-            }
-        }
-    }
-
     /** The saved delivery schedule, or null. */
     fun savedSchedule(): ShippingSchedule? =
         deps.apiClient.fromTree(session.savedDeliveryScheduleMap(), ShippingSchedule::class.java)
@@ -58,12 +50,10 @@ class CheckoutRepository(
      * set by `POST buyer/users/mobile_phone/confirm`), then the schedule is still open. Result is one of the STEP_
      * constants.
      */
-    fun checkPrerequisites(callback: ResultCallback<Int>) {
-        if (session.isMobilePhoneConfirmed) {
-            checkScheduleOpened(callback)
-        } else {
-            callback.onResult(Resource.success(STEP_NOT_VERIFIED))
-        }
+    suspend fun checkPrerequisites(): Int = when {
+        !session.isMobilePhoneConfirmed -> STEP_NOT_VERIFIED
+        !isScheduleOpen() -> STEP_SCHEDULE_CLOSED
+        else -> STEP_OK
     }
 
     /**
@@ -71,18 +61,12 @@ class CheckoutRepository(
      * started yet; no plan covering now (404) closes it. When the plan can't be read (no connection), checkout goes on
      * and the backend checks the delivery time.
      */
-    private fun checkScheduleOpened(callback: ResultCallback<Int>) {
-        val schedule = savedSchedule()
-        if (schedule == null) {
-            callback.onResult(Resource.success(STEP_OK))
-            return
-        }
+    private suspend fun isScheduleOpen(): Boolean {
+        val schedule = savedSchedule() ?: return true
         val deliveryTime = schedule.deliveryTime?.takeIf { it.isNotBlank() } ?: schedule.code
-        enqueue(deliveryApi.deliveryPlanNow(), { it?.data }) { r ->
-            val unknown = !r.isSuccess && r.code != 404
-            val open = unknown || DeliveryPlans.isOpen(r.data, deliveryTime, ZonedDateTime.now())
-            callback.onResult(Resource.success(if (open) STEP_OK else STEP_SCHEDULE_CLOSED))
-        }
+        val plan = load({ deliveryApi.deliveryPlanNow() }) { it?.data }
+        val isUnknown = !plan.isSuccess && plan.code != 404
+        return isUnknown || DeliveryPlans.isOpen(plan.data, deliveryTime, ZonedDateTime.now())
     }
 
     // ------------------------------------------------------------------ what is ordered
@@ -105,81 +89,55 @@ class CheckoutRepository(
 
     // ------------------------------------------------------------------ the checkout screen's data
 
-    /** Totals, delivery cost, wallet, points, buyer details. Always SUCCESS. */
-    fun loadInit(callback: ResultCallback<CheckoutInit>) {
+    /** Totals, delivery cost, wallet, points, buyer details. What fails to load is left out. */
+    suspend fun loadInit(): CheckoutInit {
         val latitude = session.savedLatitude
         val longitude = session.savedLongitude
-        enqueue(cartApi.buyerCart(), { it?.data }) { r ->
-            val d = CheckoutInit()
-            // only the items checked on Keranjang are ordered; the rest stay in the cart
-            val ordered = r.data?.items.orEmpty().filterNotNull().filter { isOrdered(it) }
-            d.cartId = r.data?.id
-            d.cartItems = ordered
-            d.shoppingTotal = ordered.sumOf { it.lineTotal() }
-            // "Total Harga (N Barang)": the ordered items' total quantity
-            d.goodsCount = ordered.sumOf { it.quantity }
-            d.enough = hasPositiveTotal(d.shoppingTotal)
-            if (d.enough) {
-                loadRest(d, latitude, longitude, callback)
-            } else {
-                callback.onResult(Resource.success(d))
+        val cart = load({ cartApi.buyerCart() }) { it?.data }.data
+        val d = CheckoutInit()
+        // only the items checked on Keranjang are ordered; the rest stay in the cart
+        val ordered = cart?.items.orEmpty().filterNotNull().filter { isOrdered(it) }
+        d.cartId = cart?.id
+        d.cartItems = ordered
+        d.shoppingTotal = ordered.sumOf { it.lineTotal() }
+        // "Total Harga (N Barang)": the ordered items' total quantity
+        d.goodsCount = ordered.sumOf { it.quantity }
+        d.enough = hasPositiveTotal(d.shoppingTotal)
+        if (d.enough) {
+            coroutineScope {
+                launch { loadBuyer(d) }
+                launch { loadShipping(d, latitude, longitude) }
             }
         }
+        return d
     }
 
-    private fun loadRest(
-        d: CheckoutInit,
-        latitude: String?,
-        longitude: String?,
-        callback: ResultCallback<CheckoutInit>,
-    ) {
-        val all = Join(2) { callback.onResult(Resource.success(d)) }
-        // the buyer (GET buyer/users/me): name, phone, wallet and points
-        enqueue(userApi.me(), { it?.data }) { r ->
-            r.data?.let { user ->
-                d.name = user.name.orEmpty()
-                d.phoneNumber = user.phoneNumber.orEmpty()
-                d.myWalletTotal = user.walletOrZero()
-                d.point = user.pointsOrZero()
-            }
-            all.step()
-        }
-        loadShipping(d, latitude, longitude, all)
+    /** The buyer (`GET buyer/users/me`): name, phone, wallet and points. */
+    private suspend fun loadBuyer(d: CheckoutInit) {
+        val user = load({ userApi.me() }) { it?.data }.data ?: return
+        d.name = user.name.orEmpty()
+        d.phoneNumber = user.phoneNumber.orEmpty()
+        d.myWalletTotal = user.walletOrZero()
+        d.point = user.pointsOrZero()
     }
 
     /**
      * The delivery cost: `distance_km` of the delivery address (`GET buyer/delivery_addresses`, the address at the
      * saved point) times `delivery_cost_per_km` of `GET buyer/setting`. Without both, `complete` stays false.
      */
-    private fun loadShipping(d: CheckoutInit, latitude: String?, longitude: String?, all: Join) {
-        var address: BuyerAddress? = null
-        var setting: BuyerSetting? = null
-        val both = Join(2) {
-            address?.let {
-                // "Alamat Lengkap Penerima": street_address of the chosen delivery address
-                d.address = it.streetAddress.orEmpty()
-                d.deliveryAddressId = it.id
-            }
-            val at = address
-            val costs = setting
-            if (at != null && costs != null) {
-                d.distanceKm = at.distanceKm
-                d.deliveryCostPerKm = costs.deliveryCostPerKm
-                d.voucherEnabled = costs.voucherEnabled
-                d.totalShippingFee = deliveryCost(d.distanceKm, d.deliveryCostPerKm)
-                d.shippingFeeExplanation = explanation(d.distanceKm, d.deliveryCostPerKm)
-                d.complete = true
-            }
-            all.step()
-        }
-        addresses.list { r ->
-            address = AddressRepository.at(r.data, latitude, longitude)
-            both.step()
-        }
-        settings.getBuyerSetting { r ->
-            setting = r.data
-            both.step()
-        }
+    private suspend fun loadShipping(d: CheckoutInit, latitude: String?, longitude: String?) = coroutineScope {
+        val setting = async { settings.buyerSetting().data }
+        val address = AddressRepository.at(addresses.list().data, latitude, longitude) ?: return@coroutineScope
+        // "Alamat Lengkap Penerima": street_address of the chosen delivery address
+        d.address = address.streetAddress.orEmpty()
+        d.deliveryAddressId = address.id
+        val costs = setting.await() ?: return@coroutineScope
+        d.distanceKm = address.distanceKm
+        d.deliveryCostPerKm = costs.deliveryCostPerKm
+        d.voucherEnabled = costs.voucherEnabled
+        d.totalShippingFee = deliveryCost(d.distanceKm, d.deliveryCostPerKm)
+        d.shippingFeeExplanation = explanation(d.distanceKm, d.deliveryCostPerKm)
+        d.complete = true
     }
 
     // ------------------------------------------------------------------ vouchers and promo codes
@@ -188,8 +146,8 @@ class CheckoutRepository(
      * The buyer's vouchers usable for this cart grand total (`GET buyer/vouchers?purchase=...`): active, with
      * `minimum_purchase` at most the total.
      */
-    fun getVouchers(cartGrandTotal: Long): LiveData<Resource<List<Voucher>>> =
-        load(vouchers.buyerVouchers(cartGrandTotal.coerceAtLeast(0))) { VoucherRepository.rows(it) }
+    suspend fun getVouchers(cartGrandTotal: Long): Resource<List<Voucher>> =
+        load({ vouchers.buyerVouchers(cartGrandTotal.coerceAtLeast(0)) }) { VoucherRepository.rows(it) }
 
     /** Voucher chosen: remembers it as the used voucher. */
     fun selectVoucher(voucher: Voucher) {
@@ -204,9 +162,8 @@ class CheckoutRepository(
      * `GET buyer/promotions/:promo_code`: SUCCESS with the promotion when the buyer can use the code; ERROR 404 when
      * the code is not valid for them (unknown, inactive, out of its dates or over the buyer's quota).
      */
-    fun getBuyerPromotion(promoCode: String, callback: ResultCallback<BuyerPromotion>) {
-        enqueue(api.buyerPromotion(promoCode), { it?.data }, callback)
-    }
+    suspend fun getBuyerPromotion(promoCode: String): Resource<BuyerPromotion> =
+        load({ api.buyerPromotion(promoCode) }) { it?.data }
 
     companion object {
         /** [checkPrerequisites]: the account is not verified yet (OTP verification screen). */

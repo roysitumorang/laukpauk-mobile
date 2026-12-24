@@ -7,6 +7,8 @@ import id.laukpauk.data.Resource
 import id.laukpauk.data.model.notification.BuyerNotification
 import id.laukpauk.data.remote.NotificationApi
 import id.laukpauk.data.remote.UserApi
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 /**
  * The buyer's notifications (`buyer/notifications`): the list, one notification (which marks it read), marking all
@@ -18,44 +20,27 @@ class NotificationRepository(deps: RepositoryDeps) : BaseRepository(deps) {
     private val userApi: UserApi = api(UserApi::class.java)
     private val unreadCount = MutableLiveData(0)
 
-    /** The buyer's notifications, newest first, [PAGE_LIMIT] at a time. */
-    fun getNotifications(): PagedList<BuyerNotification> = PagedList { next, callback ->
-        enqueue(
-            if (next == null) api.notifications(PAGE_LIMIT) else api.notificationsPage(next),
-            { Paged(it?.data?.rows.orEmpty().filterNotNull(), it?.data?.links?.next) },
-            callback,
-        )
-    }
+    /** The buyer's notifications, newest first: the page at [next], null for the first [PAGE_LIMIT]. */
+    suspend fun getNotifications(next: String? = null): Resource<Paged<BuyerNotification>> =
+        load({ if (next == null) api.notifications(PAGE_LIMIT) else api.notificationsPage(next) }) {
+            Paged(it?.data?.rows.orEmpty().filterNotNull(), it?.data?.links?.next)
+        }
 
     /** One notification, marked read by the backend; the badge is reloaded. SUCCESS with null data: not found. */
-    fun open(id: String?, callback: ResultCallback<BuyerNotification>) {
+    suspend fun open(id: String?): Resource<BuyerNotification> {
         if (id.isNullOrEmpty()) {
-            callback.onResult(Resource.error(null, 0))
-            return
+            return Resource.error(null, 0)
         }
-        enqueue(api.notification(id), { it?.data }) { r ->
-            if (r.isSuccess) {
-                refreshUnreadCount()
-            }
-            callback.onResult(r)
+        return send({ api.notification(id) }) {
+            refreshUnreadCount()
+            it?.data
         }
-    }
-
-    /** One notification (marked read), as LiveData. */
-    fun getNotification(id: String?): LiveData<Resource<BuyerNotification>> {
-        val live = MutableLiveData<Resource<BuyerNotification>>(Resource.loading())
-        open(id) { live.value = it }
-        return live
     }
 
     /** Marks all notifications read; the badge is reloaded. The result is how many were marked. */
-    fun readAll(callback: ResultCallback<Long>) {
-        enqueue(api.readAll(), { it?.data?.read ?: 0L }) { r ->
-            if (r.isSuccess) {
-                refreshUnreadCount()
-            }
-            callback.onResult(r)
-        }
+    suspend fun readAll(): Resource<Long> = send({ api.readAll() }) {
+        refreshUnreadCount()
+        it?.data?.read ?: 0L
     }
 
     /** The unread notifications (0 when signed out). Observed by the header's bell badge. */
@@ -66,15 +51,15 @@ class NotificationRepository(deps: RepositoryDeps) : BaseRepository(deps) {
         unreadCount.postValue(count.coerceAtLeast(0))
     }
 
-    /** Reloads [unreadCount] from the profile's `unread_notifications`. Signed out: 0, no request. */
+    /** Reloads [unreadCount] from the profile (0 when signed out, without asking); safe from any thread. */
     fun refreshUnreadCount() {
-        if (authToken().isEmpty()) {
-            unreadCount.value = 0
-            return
-        }
-        enqueue(userApi.me(), { it?.data?.unreadNotifications ?: 0L }) { r ->
-            val count = r.data
-            if (r.isSuccess && count != null) {
+        scope.launch {
+            if (authToken().isEmpty()) {
+                unreadCount.value = 0
+                return@launch
+            }
+            val count = load({ userApi.me() }) { it?.data?.unreadNotifications ?: 0L }.data
+            if (count != null) {
                 unreadCount.value = count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
         }

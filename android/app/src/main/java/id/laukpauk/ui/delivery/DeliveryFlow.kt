@@ -35,7 +35,8 @@ internal fun ScreenHost.changeDelivery() {
         getString(R.string.delivery_change_subtitle).trim() + "\n\n" + address,
         AlertButton(getString(R.string.delivery_close)),
         AlertButton(getString(R.string.delivery_change_reset)) {
-            container.cartRepository.clearTransactionSession { container.deliveryRepository.reload() }
+            container.cartRepository.clearTransactionSession()
+            container.deliveryRepository.reload()
         },
         AlertButton(getString(R.string.delivery_change_edit)) {
             container.deliveryRepository.clear()

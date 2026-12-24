@@ -1,9 +1,10 @@
 package id.laukpauk.data.repository
 
 import id.laukpauk.data.Resource
-import id.laukpauk.data.model.address.AddressResponses
 import id.laukpauk.data.model.address.BuyerAddress
 import id.laukpauk.data.remote.AddressApi
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.update
 
 /** The signed-in buyer's delivery addresses (`buyer/delivery_addresses`). */
 class AddressRepository(deps: RepositoryDeps) : BaseRepository(deps) {
@@ -15,36 +16,30 @@ class AddressRepository(deps: RepositoryDeps) : BaseRepository(deps) {
         get() = authToken().isNotEmpty()
 
     /** All the buyer's addresses, the main one first (`data.links.next` pages are followed). */
-    fun list(callback: ResultCallback<List<BuyerAddress>>) {
-        val all = ArrayList<BuyerAddress>()
-        enqueue(api.list(LIMIT), { it?.data }) { collect(it, all, 1, callback) }
-    }
-
-    private fun collect(
-        r: Resource<AddressResponses.Page>,
-        all: MutableList<BuyerAddress>,
-        pages: Int,
-        callback: ResultCallback<List<BuyerAddress>>,
-    ) {
-        if (!r.isSuccess) {
-            callback.onResult(Resource.error(r.message, r.code))
-            return
+    suspend fun list(): Resource<List<BuyerAddress>> {
+        val all = mutableListOf<BuyerAddress>()
+        var next: String? = null
+        for (page in 1..MAX_PAGES) {
+            val at = next
+            val answer = load({ if (at == null) api.list(LIMIT) else api.page(at) }) { it?.data }
+            if (!answer.isSuccess) {
+                return Resource.error(answer.message, answer.code)
+            }
+            val rows = answer.data?.rows.orEmpty()
+            all += rows.filterNotNull().filter { it.id != null }
+            next = answer.data?.links?.next
+            if (next.isNullOrBlank() || rows.size < LIMIT) {
+                break
+            }
         }
-        val rows = r.data?.rows.orEmpty()
-        all += rows.filterNotNull().filter { it.id != null }
-        val next = r.data?.links?.next
-        if (next.isNullOrBlank() || pages >= MAX_PAGES || rows.size < LIMIT) {
-            callback.onResult(Resource.success(all))
-            return
-        }
-        enqueue(api.page(next), { it?.data }) { collect(it, all, pages + 1, callback) }
+        return Resource.success(all)
     }
 
     /** Creates (`address.id` null) or updates the address; answers the saved one. */
-    fun save(address: BuyerAddress, callback: ResultCallback<BuyerAddress>) {
+    suspend fun save(address: BuyerAddress): Resource<BuyerAddress> {
         val id = address.id
         val body = requestBody(address)
-        enqueue(if (id.isNullOrEmpty()) api.create(body) else api.update(id, body), { it?.data }, callback)
+        return send({ if (id.isNullOrEmpty()) api.create(body) else api.update(id, body) }) { it?.data }
     }
 
     companion object {

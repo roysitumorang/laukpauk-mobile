@@ -20,7 +20,7 @@ class SplashViewModel(startup: StartupRepository, cart: CartRepository, removesT
 
     init {
         if (removesTransactionSession) {
-            cart.clearTransactionSession {}
+            cart.clearTransactionSession()
         }
         viewModelScope.launch {
             delay(SPLASH_MILLIS)

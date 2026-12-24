@@ -1,7 +1,5 @@
 package id.laukpauk.data.repository
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import id.laukpauk.data.Paged
 import id.laukpauk.data.Resource
 import id.laukpauk.data.model.account.BuyerPayout
@@ -11,6 +9,7 @@ import id.laukpauk.data.model.account.UserDetail
 import id.laukpauk.data.remote.UserApi
 import id.laukpauk.util.Json
 import java.io.File
+import kotlinx.coroutines.flow.filterNotNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.asRequestBody
 
@@ -20,50 +19,37 @@ class UserRepository(deps: RepositoryDeps, private val vouchers: VoucherReposito
     private val api: UserApi = api(UserApi::class.java)
 
     /** The signed-in buyer (`GET buyer/users/me`); data is null on an empty answer. */
-    fun getDetailUser(): LiveData<Resource<UserDetail>> = load(api.me()) { it?.data }
+    suspend fun getDetailUser(): Resource<UserDetail> = load({ api.me() }) { it?.data }
 
     /** How many vouchers the buyer has for the cart grand total (see [VoucherRepository.countForCart]). */
-    fun getVoucherCount(): LiveData<Resource<Int>> {
-        val live = MutableLiveData<Resource<Int>>(Resource.loading())
-        vouchers.countForCart { r ->
-            live.value = if (r.isSuccess) Resource.success(r.data?.toInt() ?: 0) else Resource.error(r.message, r.code)
+    suspend fun getVoucherCount(): Resource<Long> = vouchers.countForCart()
+
+    /**
+     * The buyer's wallet history (`GET buyer/wallets`), newest first: the page at [next], null for the first
+     * [PAGE_LIMIT]; [types] filters it ([BuyerWallet.TYPE_PAYMENT], ...), null = all.
+     */
+    suspend fun getWallets(types: List<Int>?, next: String? = null): Resource<Paged<BuyerWallet>> =
+        load({ if (next == null) api.wallets(PAGE_LIMIT, types) else api.walletsPage(next) }) {
+            Paged(it?.data?.rows.orEmpty().filterNotNull(), it?.data?.links?.next)
         }
-        return live
-    }
 
     /**
-     * The buyer's wallet history (`GET buyer/wallets`), newest first, [PAGE_LIMIT] at a time; [types] filters it
-     * ([BuyerWallet.TYPE_PAYMENT], ...), null = all.
+     * The buyer's points history (`GET buyer/points`), newest first: the page at [next], null for the first
+     * [PAGE_LIMIT]; [pointType] filters it ([BuyerPoint.TYPE_REFERRAL], [BuyerPoint.TYPE_SHOPPING]), null = all.
      */
-    fun getWallets(types: List<Int>?): PagedList<BuyerWallet> = PagedList { next, callback ->
-        enqueue(
-            if (next == null) api.wallets(PAGE_LIMIT, types) else api.walletsPage(next),
-            { Paged(it?.data?.rows.orEmpty().filterNotNull(), it?.data?.links?.next) },
-            callback,
-        )
-    }
-
-    /**
-     * The buyer's points history (`GET buyer/points`), newest first, [PAGE_LIMIT] at a time; [pointType] filters it
-     * ([BuyerPoint.TYPE_REFERRAL], [BuyerPoint.TYPE_SHOPPING]), null = all.
-     */
-    fun getPoints(pointType: Int?): PagedList<BuyerPoint> = PagedList { next, callback ->
-        enqueue(
-            if (next == null) api.points(PAGE_LIMIT, pointType) else api.pointsPage(next),
-            { Paged(it?.data?.rows.orEmpty().filterNotNull(), it?.data?.links?.next) },
-            callback,
-        )
-    }
+    suspend fun getPoints(pointType: Int?, next: String? = null): Resource<Paged<BuyerPoint>> =
+        load({ if (next == null) api.points(PAGE_LIMIT, pointType) else api.pointsPage(next) }) {
+            Paged(it?.data?.rows.orEmpty().filterNotNull(), it?.data?.links?.next)
+        }
 
     /** "Tarik Dana" (`POST buyer/payouts`): the payout, or the backend's message. */
-    fun requestPayout(
+    suspend fun requestPayout(
         amount: Long,
         bankName: String,
         bankAccountNumber: String,
         bankAccountHolder: String,
         note: String,
-        callback: ResultCallback<BuyerPayout>,
-    ) {
+    ): Resource<BuyerPayout> {
         val body = body(
             "amount", amount,
             "bank_name", bankName.trim(),
@@ -71,38 +57,33 @@ class UserRepository(deps: RepositoryDeps, private val vouchers: VoucherReposito
             "bank_account_holder", bankAccountHolder.trim(),
             "note", note.trim(),
         )
-        enqueue(api.requestPayout(body), { it?.data }, callback)
+        return send({ api.requestPayout(body) }) { it?.data }
     }
 
     /** The buyer's latest payout (`GET buyer/payouts?limit=1`); null when there is none. */
-    fun latestPayout(callback: ResultCallback<BuyerPayout>) {
-        enqueue(api.payouts(1), { it?.data?.rows?.firstOrNull() }, callback)
-    }
+    suspend fun latestPayout(): Resource<BuyerPayout> = load({ api.payouts(1) }) { it?.data?.rows?.firstOrNull() }
 
     /** `PUT buyer/users/me` with the name and username; the photo stays. True when saved. */
-    fun updateProfile(name: String, username: String, callback: ResultCallback<Boolean>) {
-        enqueue(api.updateMe(body("name", name.trim(), "username", username.trim())), { it?.data != null }, callback)
-    }
+    suspend fun updateProfile(name: String, username: String): Resource<Boolean> =
+        send({ api.updateMe(body("name", name.trim(), "username", username.trim())) }) { it?.data != null }
 
     /**
      * A new profile photo: uploaded first (`POST buyer/photos/users`), then saved with the buyer's name and username
      * (`PUT buyer/users/me`). True when saved.
      */
-    fun updateProfilePhoto(image: File, name: String, username: String, callback: ResultCallback<Boolean>) {
-        val photo = image.asRequestBody("application/octet-stream".toMediaType())
-        enqueue(api.uploadPhoto(photo), { Json.str(Json.objectOrNull(it, "data"), "filename") }) { r ->
-            val filename = r.data
+    suspend fun updateProfilePhoto(image: File, name: String, username: String): Resource<Boolean> =
+        toTheEnd {
+            val photo = image.asRequestBody("application/octet-stream".toMediaType())
+            val uploaded = send({ api.uploadPhoto(photo) }) { Json.str(Json.objectOrNull(it, "data"), "filename") }
+            val filename = uploaded.data
             when {
-                !r.isSuccess -> callback.onResult(Resource.error(r.message, r.code))
-                filename.isNullOrEmpty() -> callback.onResult(Resource.error("photo: not saved", 0))
-                else -> enqueue(
-                    api.updateMe(body("name", name.trim(), "username", username.trim(), "photo", filename)),
-                    { it?.data != null },
-                    callback,
-                )
+                !uploaded.isSuccess -> Resource.error(uploaded.message, uploaded.code)
+                filename.isNullOrEmpty() -> Resource.error("photo: not saved", 0)
+                else -> send({
+                    api.updateMe(body("name", name.trim(), "username", username.trim(), "photo", filename))
+                }) { it?.data != null }
             }
         }
-    }
 
     companion object {
         /** Rows per page of the buyer's history lists. */

@@ -3,10 +3,10 @@ package id.laukpauk.ui.common
 import android.os.Looper
 import id.laukpauk.NoNetwork
 import id.laukpauk.data.Resource
-import id.laukpauk.data.repository.BaseRepository.ResultCallback
 import id.laukpauk.data.repository.CodeWait
 import id.laukpauk.data.repository.FakeBackend
 import id.laukpauk.data.repository.WhatsappCode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import okhttp3.OkHttpClient
@@ -29,21 +29,21 @@ class CodeWatcherTest {
     private val backend = FakeBackend().apply { strict = false }
     private val watcher = CodeWatcher(scope, OkHttpClient.Builder().apply(backend.http).build())
     private val told = mutableListOf<CodeResult<String>>()
-    private val asked = mutableListOf<ResultCallback<CodeWait<String>>>()
+    private val asked = mutableListOf<CompletableDeferred<Resource<CodeWait<String>>>>()
 
     @After
     fun stop() = scope.cancel()
 
     private fun watch(minutes: Long = 5): WhatsappCode {
         val code = WhatsappCode("123456", "ch1", WhatsappCode.CHANNEL_WHATSAPP, "", System.currentTimeMillis() + minutes * 60_000)
-        watcher.watch<String>(code, { asked += it }) { told += it }
+        watcher.watch(code, { CompletableDeferred<Resource<CodeWait<String>>>().also { asked += it }.await() }) { told += it }
         return code
     }
 
     private fun pass(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
 
     private fun answer(result: Resource<CodeWait<String>>) {
-        asked.last().onResult(result)
+        asked.last().complete(result)
         shadowOf(Looper.getMainLooper()).idle()
     }
 

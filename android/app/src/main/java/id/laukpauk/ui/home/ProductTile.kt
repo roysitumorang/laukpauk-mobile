@@ -58,9 +58,7 @@ import kotlin.math.ceil
 @Composable
 internal fun rememberLowestPrice(productId: String?, prices: PriceSource): Resource<LowestPrice>? {
     var price by remember(productId) { mutableStateOf<Resource<LowestPrice>?>(null) }
-    LaunchedEffect(productId) {
-        prices.load(productId) { if (!it.isLoading) price = it }
-    }
+    LaunchedEffect(productId) { price = prices.load(productId) }
     return price
 }
 
@@ -189,15 +187,13 @@ private fun Description(product: HomeProduct, price: LowestPrice?, onBuy: () -> 
     }
 }
 
-internal val PreviewPrices = PriceSource { _, callback ->
-    callback.onResult(
-        Resource.success(
-            LowestPrice().apply {
-                price = 50000
-                discount = 5000
-                netPrice = 45000
-            },
-        ),
+internal val PreviewPrices = PriceSource {
+    Resource.success(
+        LowestPrice().apply {
+            price = 50000
+            discount = 5000
+            netPrice = 45000
+        },
     )
 }
 

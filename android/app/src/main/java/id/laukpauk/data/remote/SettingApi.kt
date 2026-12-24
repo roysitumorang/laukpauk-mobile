@@ -1,7 +1,7 @@
 package id.laukpauk.data.remote
 
 import id.laukpauk.data.model.setting.SettingResponses
-import retrofit2.Call
+import retrofit2.Response
 import retrofit2.http.GET
 
 /** Server settings ("Pengaturan"). */
@@ -12,5 +12,5 @@ interface SettingApi {
      * account, the privacy policy URL, the referral points, ...
      */
     @GET("buyer/setting")
-    fun buyerSetting(): Call<SettingResponses.Buyer>
+    suspend fun buyerSetting(): Response<SettingResponses.Buyer>
 }

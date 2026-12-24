@@ -1,7 +1,7 @@
 package id.laukpauk.data.remote
 
 import id.laukpauk.data.model.search.SearchResponses
-import retrofit2.Call
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -13,17 +13,17 @@ interface SearchApi {
 
     /** The last 20 searches, last first (`data.rows`). */
     @GET("buyer/search_histories")
-    fun histories(): Call<SearchResponses.Histories>
+    suspend fun histories(): Response<SearchResponses.Histories>
 
     /** Keeps a submitted search (`{"keyword": ...}`) and answers the history like [histories]. */
     @POST("buyer/search_histories")
-    fun keep(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<SearchResponses.Histories>
+    suspend fun keep(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<SearchResponses.Histories>
 
     /** Forgets every search (204). */
     @DELETE("buyer/search_histories")
-    fun clear(): Call<Void>
+    suspend fun clear(): Response<Unit>
 
     /** Forgets one search (204; 404 when it isn't the buyer's). */
     @DELETE("buyer/search_histories/{id}")
-    fun remove(@Path("id") id: String): Call<Void>
+    suspend fun remove(@Path("id") id: String): Response<Unit>
 }

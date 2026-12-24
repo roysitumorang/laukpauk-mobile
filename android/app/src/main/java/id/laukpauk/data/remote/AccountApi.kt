@@ -1,6 +1,6 @@
 package id.laukpauk.data.remote
 
-import retrofit2.Call
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.HTTP
@@ -12,7 +12,7 @@ interface AccountApi {
 
     /** Sign-out: deletes the signed-in buyer's JWT on the backend; answers 204. */
     @DELETE("buyer/users/sign_out")
-    fun signOut(): Call<Void>
+    suspend fun signOut(): Response<Unit>
 
     /**
      * Deletes the signed-in buyer's account. Body: `password` (base64 of the UTF-8 password). Answers 204: the
@@ -21,7 +21,7 @@ interface AccountApi {
      * pending" or "wallet: not empty, request a payout first".
      */
     @HTTP(method = "DELETE", path = "buyer/users/me", hasBody = true)
-    fun deleteAccount(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<Void>
+    suspend fun deleteAccount(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Unit>
 
     /**
      * Changes the signed-in buyer's password. Body: `current_password` and `new_password` (base64 of
@@ -30,7 +30,7 @@ interface AccountApi {
      * current password reuse prohibited" for the same password, 400 for a missing or too short one.
      */
     @PUT("buyer/users/password")
-    fun changePassword(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<Void>
+    suspend fun changePassword(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Unit>
 
     /**
      * Asks to change the signed-in buyer's mobile phone. Body: `mobile_phone` (the new number) and
@@ -39,7 +39,7 @@ interface AccountApi {
      * "mobile_phone: is the current one" or "mobile_phone: already exists", 400 "mobile_phone: is invalid".
      */
     @POST("buyer/users/mobile_phone/change")
-    fun changeMobilePhone(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<Map<String, Any?>>
+    suspend fun changeMobilePhone(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Map<String, Any?>>
 
     /**
      * Polled after mobile_phone/change. Body: `challenge`. Answers 202 "waiting for the code from whatsapp", then
@@ -48,5 +48,5 @@ interface AccountApi {
      * took the number meanwhile.
      */
     @POST("buyer/users/mobile_phone/change/confirm")
-    fun confirmMobilePhoneChange(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<Map<String, Any?>>
+    suspend fun confirmMobilePhoneChange(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Map<String, Any?>>
 }

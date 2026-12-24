@@ -1,19 +1,21 @@
 package id.laukpauk.data.repository
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
+import id.laukpauk.R
 import id.laukpauk.data.Resource
 import id.laukpauk.data.local.Prefs
 import id.laukpauk.data.local.SessionStore
-import id.laukpauk.util.AppExecutors
 import id.laukpauk.util.Json
-import retrofit2.Call
-import retrofit2.Callback
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import retrofit2.Response
 
 /**
- * Common plumbing for repositories: creating Retrofit APIs and turning a [Call] into `LiveData<Resource<T>>` (or a
- * one-shot callback).
+ * Common plumbing for repositories: creating Retrofit APIs and turning an answer into
+ * a [Resource]. Every request is a `suspend` function, called on the main thread.
  *
  * A repository owns one feature's data: it talks to its Retrofit API, reads/writes the session in [SessionStore] /
  * [Prefs], and never touches the UI (no Context of an Activity, no dialogs, no navigation).
@@ -22,17 +24,9 @@ abstract class BaseRepository protected constructor(protected val deps: Reposito
 
     protected val session: SessionStore = deps.session
     protected val prefs: Prefs = deps.prefs
-    protected val executors: AppExecutors = deps.executors
 
-    /** Maps a successful response body to the value the UI needs. */
-    fun interface Mapper<T, R> {
-        fun map(body: T?): R?
-    }
-
-    /** One-shot result callback, always invoked on the main thread. */
-    fun interface ResultCallback<R> {
-        fun onResult(result: Resource<R>)
-    }
+    /** Ends with the app: for what no screen waits for. */
+    protected val scope: CoroutineScope = deps.scope
 
     /** `api(NotificationApi::class.java)`: the Retrofit implementation of a feature API. */
     protected fun <S> api(service: Class<S>): S = deps.apiClient.retrofit().create(service)
@@ -43,26 +37,30 @@ abstract class BaseRepository protected constructor(protected val deps: Reposito
      */
     protected fun authToken(): String = session.authToken
 
-    /** Enqueues the call and exposes LOADING, then SUCCESS (mapped body) or ERROR. */
-    protected fun <T, R> load(call: Call<T>, mapper: Mapper<T, R>): LiveData<Resource<R>> {
-        val live = MutableLiveData<Resource<R>>(Resource.loading())
-        enqueue(call, mapper) { live.value = it }
-        return live
+    /**
+     * Asks the backend something: SUCCESS with what [map] makes of the answer's body, or ERROR. Stops when the screen
+     * that asked is closed.
+     */
+    protected suspend fun <T, R> load(call: suspend () -> Response<T>, map: (T?) -> R?): Resource<R> = try {
+        resourceOf(call(), map)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Resource.error(e.message, 0)
     }
 
-    protected fun <T> load(call: Call<T>): LiveData<Resource<T>> = load(call) { it }
+    /**
+     * As [load], for a request that changes something: it ends, and [map] stores what it answered, also when the
+     * screen that asked is closed meanwhile.
+     */
+    protected suspend fun <T, R> send(call: suspend () -> Response<T>, map: (T?) -> R?): Resource<R> =
+        toTheEnd { load(call, map) }
 
-    /** Enqueues the call and reports the result once, on the main thread. */
-    protected fun <T, R> enqueue(call: Call<T>, mapper: Mapper<T, R>, callback: ResultCallback<R>) {
-        call.enqueue(object : Callback<T> {
-            override fun onResponse(call: Call<T>, response: Response<T>) {
-                callback.onResult(resourceOf(response, mapper))
-            }
-
-            override fun onFailure(call: Call<T>, t: Throwable) {
-                callback.onResult(Resource.error(t.message, 0))
-            }
-        })
+    /** Runs all of [block], also when the screen that asked is closed meanwhile; only the screen's part stops then. */
+    protected suspend fun <T> toTheEnd(block: suspend () -> T): T {
+        val result = withContext(NonCancellable) { block() }
+        currentCoroutineContext().ensureActive()
+        return result
     }
 
     companion object {
@@ -83,13 +81,13 @@ abstract class BaseRepository protected constructor(protected val deps: Reposito
             return map
         }
 
-        /** SUCCESS with the mapped body, or ERROR with the backend's reason (or the mapper's, when it throws). */
-        internal fun <T, R> resourceOf(response: Response<T>, mapper: Mapper<T, R>): Resource<R> {
+        /** SUCCESS with the mapped body, or ERROR with the backend's reason (or [map]'s, when it throws). */
+        internal fun <T, R> resourceOf(response: Response<T>, map: (T?) -> R?): Resource<R> {
             if (!response.isSuccessful) {
                 return Resource.error(errorMessage(response), response.code())
             }
             return try {
-                Resource.success(mapper.map(response.body()))
+                Resource.success(map(response.body()))
             } catch (e: RuntimeException) {
                 Resource.error(e.message, response.code())
             }

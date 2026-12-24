@@ -7,10 +7,10 @@ import id.laukpauk.data.local.SessionStore
 import id.laukpauk.data.model.delivery.DeliveryPlans
 import id.laukpauk.data.model.delivery.DeliverySchedule
 import id.laukpauk.data.repository.CartRepository
+import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.time.ZonedDateTime
 
 /** What the app tells over whichever screen is open: an update in the Play store, and the expired delivery schedule. */
 class AppViewModel(private val session: SessionStore, private val cart: CartRepository, updates: AppUpdateManager) :
@@ -46,7 +46,8 @@ class AppViewModel(private val session: SessionStore, private val cart: CartRepo
     fun checkSchedule() {
         val time = session.savedDeliveryScheduleMap()?.get(DeliverySchedule.KEY_DELIVERY_TIME) ?: return
         if (!isScheduleExpired.value && DeliveryPlans.isPast(time, ZonedDateTime.now())) {
-            cart.clearTransactionSession { _isScheduleExpired.value = true }
+            cart.clearTransactionSession()
+            _isScheduleExpired.value = true
         }
     }
 

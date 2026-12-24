@@ -2,9 +2,8 @@ package id.laukpauk.ui.notification
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import id.laukpauk.data.Resource
 import id.laukpauk.ui.nav.Screen
 import id.laukpauk.ui.nav.ScreenHost
 
@@ -14,7 +13,7 @@ import id.laukpauk.ui.nav.ScreenHost
 @Composable
 fun ScreenHost.NotificationDetailRoute(screen: Screen.NotificationDetail) {
     val viewModel = viewModel { GlobalNotificationDetailViewModel(container.notificationRepository, screen.id) }
-    val notification by viewModel.notification.observeAsState(Resource.loading())
+    val notification by viewModel.notification.collectAsStateWithLifecycle()
     NotificationDetailScreen(notification, onBack = this::back)
 }
 

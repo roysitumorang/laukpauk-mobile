@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.getSystemService
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.laukpauk.R
@@ -37,6 +38,7 @@ import id.laukpauk.util.ServerPath
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * An order's invoice (`GET buyer/transactions/:id/invoice`, an HTML page the request needs the session's token for, so
@@ -68,7 +70,7 @@ class InvoiceViewModel(repository: TransactionRepository, transactionId: String)
     val page: StateFlow<Resource<String>> = _page.asStateFlow()
 
     init {
-        repository.invoice(transactionId) { _page.value = it }
+        viewModelScope.launch { _page.value = repository.invoice(transactionId) }
     }
 }
 

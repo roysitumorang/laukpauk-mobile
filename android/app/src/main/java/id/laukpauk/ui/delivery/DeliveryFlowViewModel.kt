@@ -2,6 +2,7 @@ package id.laukpauk.ui.delivery
 
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 enum class DeliveryStep {
     IDLE, ADDRESS_LOADING, ADDRESSES, ADDRESS_FAILED,
@@ -88,9 +90,10 @@ class DeliveryFlowViewModel(
     /** `GET buyer/delivery_addresses`: the list, or straight to adding one when there is none. */
     private fun loadAddresses() {
         _state.value = DeliveryState(DeliveryStep.ADDRESS_LOADING)
-        addresses.list { r ->
+        viewModelScope.launch {
+            val r = addresses.list()
             if (step != DeliveryStep.ADDRESS_LOADING) {
-                return@list
+                return@launch
             }
             val rows = r.data.orEmpty()
             when {
@@ -128,13 +131,14 @@ class DeliveryFlowViewModel(
         address.destinationLatitude = place?.latitude
         address.destinationLongitude = place?.longitude
         _state.update { it.copy(step = DeliveryStep.FORM_SAVING, draft = address, error = null) }
-        addresses.save(address) { r ->
+        viewModelScope.launch {
+            val r = addresses.save(address)
             if (step != DeliveryStep.FORM_SAVING) {
-                return@save
+                return@launch
             }
             if (!r.isSuccess) {
                 _state.update { it.copy(step = DeliveryStep.FORM, error = r.message) }
-                return@save
+                return@launch
             }
             val saved = r.data
             askSchedule(
@@ -171,7 +175,8 @@ class DeliveryFlowViewModel(
             return
         }
         _state.update { it.copy(step = DeliveryStep.GEOCODE, place = Place(latitude, longitude)) }
-        delivery.reverseGeocode(latitude, longitude) { r ->
+        viewModelScope.launch {
+            val r = delivery.reverseGeocode(latitude, longitude)
             val address = r.data
             if (r.isSuccess && address != null) {
                 _state.update { it.copy(step = DeliveryStep.CONFIRM, place = Place(latitude, longitude, address)) }
@@ -222,7 +227,10 @@ class DeliveryFlowViewModel(
         _state.update {
             it.copy(step = DeliveryStep.SCHEDULE, place = place, schedules = Resource.loading(), selected = null)
         }
-        delivery.loadSchedule { r -> _state.update { it.copy(schedules = r) } }
+        viewModelScope.launch {
+            val schedules = delivery.loadSchedule()
+            _state.update { it.copy(schedules = schedules) }
+        }
     }
 
     fun select(schedule: DeliverySchedule) {
@@ -237,12 +245,11 @@ class DeliveryFlowViewModel(
         val place = state.value.place
         val isComplete = isChosen && schedule?.code != null
         goTo(DeliveryStep.SAVING)
-        delivery.save(isComplete, place?.latitude, place?.longitude, schedule?.code, place?.address, schedule?.raw) { r ->
-            if (isComplete) {
-                cart.refreshCartCount()
-            }
-            finish(isComplete && r.isSuccess)
+        delivery.save(isComplete, place?.latitude, place?.longitude, schedule?.code, place?.address, schedule?.raw)
+        if (isComplete) {
+            cart.refreshCartCount()
         }
+        finish(isComplete)
     }
 
     companion object {

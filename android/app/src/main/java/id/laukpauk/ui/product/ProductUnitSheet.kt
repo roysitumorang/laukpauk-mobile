@@ -47,6 +47,7 @@ import id.laukpauk.ui.nav.ScreenHost
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Currency
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 private const val MAX_QUANTITY = 10
 
@@ -63,7 +64,8 @@ internal fun ScreenHost.showUnitSheet(product: BuyerProduct?) = sheet { dismiss 
             return@ProductUnitSheetContent
         }
         isAdding = true
-        container.cartRepository.addVariant(variant.id, quantity) { result ->
+        scope.launch {
+            val result = container.cartRepository.addVariant(variant.id, quantity)
             dismiss()
             if (result.isSuccess) {
                 cartSnack(getString(R.string.product_cart_success))

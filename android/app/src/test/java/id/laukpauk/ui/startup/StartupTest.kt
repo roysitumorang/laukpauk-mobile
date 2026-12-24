@@ -135,7 +135,7 @@ class StartupTest : ScreenTest() {
         container.deliveryRepository.save(
             true, "3.5", "98.6", code, "Jl. Melati 1",
             mapOf(DeliverySchedule.KEY_CODE to code, DeliverySchedule.KEY_DELIVERY_TIME to code),
-        ) {}
+        )
     }
 
     @Test

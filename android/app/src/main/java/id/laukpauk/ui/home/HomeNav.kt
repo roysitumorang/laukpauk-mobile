@@ -11,6 +11,7 @@ import id.laukpauk.ui.nav.ScreenHost
 import id.laukpauk.ui.nav.openWith
 import id.laukpauk.ui.startup.MainRouter
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 // Navigation shared by the home page, the category list and the search screen.
 
@@ -23,8 +24,12 @@ internal fun ScreenHost.openCategory(category: ProductCategory) {
         return
     }
     isOpeningCategory = true
-    container.homeRepository.getProductInThisCategory(category.id) { result ->
-        isOpeningCategory = false
+    scope.launch {
+        val result = try {
+            container.homeRepository.getProductInThisCategory(category.id)
+        } finally {
+            isOpeningCategory = false
+        }
         val products = result.data
         when {
             !isShown -> Unit
@@ -37,8 +42,8 @@ internal fun ScreenHost.openCategory(category: ProductCategory) {
 
 /** A section's "Lihat Semua": fetch every item, then the list screen. */
 internal fun ScreenHost.openSection(section: Content) {
-    container.homeRepository.getContentItems(section.id) { result ->
-        val items = result.data
+    scope.launch {
+        val items = container.homeRepository.getContentItems(section.id).data
         when {
             !isShown -> Unit
             items == null -> toast(R.string.home_content_empty)

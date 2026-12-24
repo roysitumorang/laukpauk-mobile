@@ -63,12 +63,13 @@ class ConfirmPhoneViewModel(private val repository: AuthRepository, client: OkHt
         requestCode()
     }
 
-    fun requestCode() = request(repository::requestMobilePhoneConfirmation) { answer ->
+    fun requestCode() = whileBusy {
+        val answer = repository.requestMobilePhoneConfirmation()
         val code = answer.data
         when {
             !answer.isSuccess -> tell(AuthEvent.ConnectionFailed)
             code == null -> tell(AuthEvent.SignedIn(isPhoneConfirmed = true)) // confirmed already
-            else -> codes.watch<Boolean>(code, { repository.confirmMobilePhone(code.challenge, it) }) { tell(it.toEvent()) }
+            else -> codes.watch(code, { repository.confirmMobilePhone(code.challenge) }) { tell(it.toEvent()) }
         }
     }
 }

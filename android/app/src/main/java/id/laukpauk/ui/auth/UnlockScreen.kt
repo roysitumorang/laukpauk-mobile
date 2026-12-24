@@ -55,12 +55,13 @@ fun ScreenHost.UnlockRoute(screen: Screen.Unlock) {
 
 class UnlockViewModel(private val repository: AuthRepository, client: OkHttpClient) : CodeViewModel(client) {
 
-    fun requestCode(login: String) = request({ repository.requestUnlock(login, it) }) { answer ->
+    fun requestCode(login: String) = whileBusy {
+        val answer = repository.requestUnlock(login)
         val code = answer.data
         if (!answer.isSuccess || code == null) {
             tell(AuthEvent.ConnectionFailed)
         } else {
-            codes.watch<Boolean>(code, { repository.unlock(login, code.challenge, it) }) { tell(it.toEvent()) }
+            codes.watch(code, { repository.unlock(login, code.challenge) }) { tell(it.toEvent()) }
         }
     }
 }

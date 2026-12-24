@@ -2,14 +2,18 @@ package id.laukpauk.ui.product
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import id.laukpauk.R
 import id.laukpauk.data.Paged
 import id.laukpauk.data.model.product.BuyerProduct
 import id.laukpauk.data.repository.ProductRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** An order of the products: the backend's `sort_by` ([DEFAULT]: relevance, familiar products first). */
 enum class ProductSort(val sortBy: String?, @StringRes val label: Int) {
@@ -49,20 +53,19 @@ class AllProductsViewModel(private val repository: ProductRepository) : ViewMode
     /** The unfiltered list must load again once the search is cleared (the order changed while searching). */
     private var isAllStale = false
 
-    /** Answers of superseded requests are dropped. */
-    private var generation = 0
+    /** The list, search or page being loaded; a newer one replaces it. */
+    private var loading: Job? = null
 
     init {
         loadFirstPage()
     }
 
     private fun load(term: String?, take: (Paged<BuyerProduct>) -> Unit) {
-        val mine = ++generation
+        loading?.cancel()
         _state.update { it.copy(isLoadingMore = false) }
-        repository.getBuyerProducts(term, state.value.sort.sortBy, ProductRepository.DEFAULT_LIMIT) { result ->
-            if (mine == generation) {
-                take(result.data ?: Paged.empty())
-            }
+        loading = viewModelScope.launch {
+            val sortBy = state.value.sort.sortBy
+            take(repository.getBuyerProducts(term, ProductRepository.DEFAULT_LIMIT, sortBy).data ?: Paged.empty())
         }
     }
 
@@ -116,7 +119,7 @@ class AllProductsViewModel(private val repository: ProductRepository) : ViewMode
     }
 
     fun clearSearch() {
-        generation++
+        loading?.cancel()
         search = null
         _state.update { it.copy(products = all.items, isSearch = false, isRefreshing = false, isLoadingMore = false) }
         if (isAllStale || !state.value.isLoaded) {
@@ -132,14 +135,11 @@ class AllProductsViewModel(private val repository: ProductRepository) : ViewMode
         if (state.value.isLoadingMore) {
             return
         }
-        val mine = generation
         _state.update { it.copy(isLoadingMore = true) }
-        repository.getBuyerProductsPage(next) { result ->
-            if (mine != generation) {
-                return@getBuyerProductsPage
-            }
+        loading = viewModelScope.launch {
+            val result = repository.getBuyerProductsPage(next)
             _state.update { it.copy(isLoadingMore = false) }
-            val page = result.data ?: return@getBuyerProductsPage // keep the URL: the end of the grid asks again
+            val page = result.data ?: return@launch // keep the URL: the end of the grid asks again
             if (isSearch) {
                 searchNext = page.next
             } else {

@@ -15,69 +15,60 @@ class AccountRepository(
 
     private val api: AccountApi = api(AccountApi::class.java)
 
-    /** Forgets the stored session and what belongs to it, and resets the badges; then answers true. */
-    private fun forgetSession(callback: ResultCallback<Boolean>) {
+    /** Forgets the stored session and what belongs to it, and resets the badges. */
+    private fun forgetSession() {
         session.clearSignIn()
-        cart.clearTransactionSession {
-            notification.refreshUnreadCount()
-            callback.onResult(Resource.success(true))
-        }
+        cart.clearTransactionSession()
+        notification.refreshUnreadCount()
     }
 
     /**
      * Sign-out: the device's push target is removed first, then the JWT is deleted on the backend
      * (`DELETE buyer/users/sign_out`); both calls need the still-valid JWT. Then the stored session is cleared, the
-     * transaction session is removed and the badges reset, even when a call failed. Callback gets true when logged
-     * out.
+     * transaction session is removed and the badges reset, even when a call failed.
      */
-    fun logout(callback: ResultCallback<Boolean>) {
-        push.onSigningOut {
-            enqueue(api.signOut(), { true }, ResultCallback<Boolean> { signedOut ->
-                if (!signedOut.isSuccess) {
-                    Log.w(TAG, "signOut failed: ${signedOut.message}")
-                }
-                forgetSession(callback)
-            })
+    suspend fun logout() = toTheEnd {
+        push.onSigningOut()
+        val signedOut = send({ api.signOut() }) { }
+        if (!signedOut.isSuccess) {
+            Log.w(TAG, "signOut failed: ${signedOut.message}")
         }
+        forgetSession()
     }
 
     /**
      * `PUT buyer/users/password` with both passwords base64-encoded like sign-in's. The backend deletes every JWT of
      * the buyer on success, so the device's push target is removed first, while the JWT still works, and saved again
-     * when the change fails. On success the stored session is cleared like on sign-out and the callback gets true; a
+     * when the change fails. On success the stored session is cleared like on sign-out and the answer is true; a
      * failure carries the backend's message ([WRONG_CURRENT_PASSWORD], [REUSED_PASSWORD]).
      */
-    fun changePassword(currentPassword: String?, newPassword: String?, callback: ResultCallback<Boolean>) {
-        val request = body(
-            "current_password", AuthRepository.base64(currentPassword),
-            "new_password", AuthRepository.base64(newPassword),
-        )
-        push.onSigningOut {
-            enqueue(api.changePassword(request), { true }, ResultCallback<Boolean> { changed ->
-                if (changed.isSuccess) {
-                    forgetSession(callback)
-                } else {
-                    push.onSignedIn()
-                    callback.onResult(changed)
-                }
-            })
+    suspend fun changePassword(currentPassword: String?, newPassword: String?): Resource<Boolean> =
+        toTheEnd {
+            val request = body(
+                "current_password", AuthRepository.base64(currentPassword),
+                "new_password", AuthRepository.base64(newPassword),
+            )
+            push.onSigningOut()
+            val changed = send({ api.changePassword(request) }) { true }
+            if (changed.isSuccess) {
+                forgetSession()
+            } else {
+                push.onSignedIn()
+            }
+            changed
         }
-    }
 
     /**
      * `DELETE buyer/users/me` with the password (base64-encoded). The backend deletes every JWT of the account, and
-     * with them the device's push target. On success the stored session is cleared like on sign-out and the callback
-     * gets true; a refusal carries the backend's message ([DELETE_WRONG_PASSWORD], ...).
+     * with them the device's push target. On success the stored session is cleared like on sign-out and the answer
+     * is true; a refusal carries the backend's message ([DELETE_WRONG_PASSWORD], ...).
      */
-    fun deleteAccount(password: String?, callback: ResultCallback<Boolean>) {
+    suspend fun deleteAccount(password: String?): Resource<Boolean> {
         val request = body("password", AuthRepository.base64(password))
-        enqueue(api.deleteAccount(request), { true }, ResultCallback<Boolean> { deleted ->
-            if (deleted.isSuccess) {
-                forgetSession(callback)
-            } else {
-                callback.onResult(deleted)
-            }
-        })
+        return send({ api.deleteAccount(request) }) {
+            forgetSession()
+            true
+        }
     }
 
     /**
@@ -85,12 +76,12 @@ class AccountRepository(
      * send from the new number's WhatsApp. A refusal carries the backend's message ([WRONG_PASSWORD],
      * [INVALID_NUMBER], [SAME_NUMBER], [TAKEN_NUMBER]).
      */
-    fun changeMobilePhone(newNumber: String, currentPassword: String?, callback: ResultCallback<WhatsappCode>) {
+    suspend fun changeMobilePhone(newNumber: String, currentPassword: String?): Resource<WhatsappCode> {
         val request = body(
             "mobile_phone", newNumber.trim(),
             "current_password", AuthRepository.base64(currentPassword),
         )
-        enqueue(api.changeMobilePhone(request), { AuthRepository.codeOf(it) }, callback)
+        return send({ api.changeMobilePhone(request) }) { AuthRepository.codeOf(it) }
     }
 
     /**
@@ -98,19 +89,17 @@ class AccountRepository(
      * the new number (the returned user is stored), WAITING before, EXPIRED once it expired or was replaced, REFUSED
      * with [TAKEN_NUMBER] when another account took the number meanwhile.
      */
-    fun confirmMobilePhoneChange(challenge: String?, callback: ResultCallback<CodeWait<Boolean>>) {
-        enqueue(api.confirmMobilePhoneChange(body("challenge", challenge)), { body ->
+    suspend fun confirmMobilePhoneChange(challenge: String?): Resource<CodeWait<Boolean>> {
+        val answer = send({ api.confirmMobilePhoneChange(body("challenge", challenge)) }) { body ->
             if (AuthRepository.isWaiting(body)) {
-                return@enqueue CodeWait.waiting()
+                CodeWait.waiting()
+            } else {
+                Json.objectOrNull(body, "data")?.let { session.updateCurrentUser(it) }
+                CodeWait.done(true)
             }
-            Json.objectOrNull(body, "data")?.let { session.updateCurrentUser(it) }
-            CodeWait.done(true)
-        }) { r ->
-            val taken = r.code == 422 && r.message == TAKEN_NUMBER
-            callback.onResult(
-                if (taken) Resource.success(CodeWait.refused(TAKEN_NUMBER)) else AuthRepository.codeWaitError(r)
-            )
         }
+        val isTaken = answer.code == 422 && answer.message == TAKEN_NUMBER
+        return if (isTaken) Resource.success(CodeWait.refused(TAKEN_NUMBER)) else AuthRepository.codeWaitError(answer)
     }
 
     companion object {

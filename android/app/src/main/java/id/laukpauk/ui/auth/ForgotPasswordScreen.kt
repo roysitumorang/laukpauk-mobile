@@ -64,12 +64,13 @@ fun ScreenHost.ForgotPasswordRoute(screen: Screen.ResetPassword) {
 
 class ResetPasswordViewModel(private val repository: AuthRepository, client: OkHttpClient) : CodeViewModel(client) {
 
-    fun requestCode(login: String, password: String) = request({ repository.requestPasswordReset(login, it) }) { answer ->
+    fun requestCode(login: String, password: String) = whileBusy {
+        val answer = repository.requestPasswordReset(login)
         val code = answer.data
         if (!answer.isSuccess || code == null) {
             tell(AuthEvent.ConnectionFailed)
         } else {
-            codes.watch<Boolean>(code, { repository.resetPassword(login, code.challenge, password, it) }) { tell(it.toEvent()) }
+            codes.watch(code, { repository.resetPassword(login, code.challenge, password) }) { tell(it.toEvent()) }
         }
     }
 }

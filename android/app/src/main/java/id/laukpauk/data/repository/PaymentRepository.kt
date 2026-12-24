@@ -1,12 +1,12 @@
 package id.laukpauk.data.repository
 
-import androidx.lifecycle.LiveData
 import id.laukpauk.data.Resource
 import id.laukpauk.data.model.cart.BuyerCartItem
 import id.laukpauk.data.model.orders.BuyerTransaction
 import id.laukpauk.data.model.payment.PaymentChannel
 import id.laukpauk.data.model.payment.PaymentChannelsResponse
 import id.laukpauk.data.remote.PaymentApi
+import kotlinx.coroutines.flow.filterNotNull
 
 /** Payment channels and placing the order (`buyer/payment_channels`, `POST buyer/transactions`). */
 class PaymentRepository(deps: RepositoryDeps) : BaseRepository(deps) {
@@ -14,8 +14,8 @@ class PaymentRepository(deps: RepositoryDeps) : BaseRepository(deps) {
     private val api: PaymentApi = api(PaymentApi::class.java)
 
     /** The payment channels for the amount to pay (`GET buyer/payment_channels?amount=...`). */
-    fun getPaymentChannels(amount: Long): LiveData<Resource<List<PaymentChannel>>> =
-        load(api.buyerPaymentChannels(amount.coerceAtLeast(0))) { channels(it) }
+    suspend fun getPaymentChannels(amount: Long): Resource<List<PaymentChannel>> =
+        load({ api.buyerPaymentChannels(amount.coerceAtLeast(0)) }) { channels(it) }
 
     /** What the checkout sends with the order; see [transactionBody]. */
     class Order {
@@ -39,9 +39,8 @@ class PaymentRepository(deps: RepositoryDeps) : BaseRepository(deps) {
      * `POST buyer/transactions`: success carries the transaction; an error carries the backend's `message` (e.g.
      * "voucher_id: quota exceeded").
      */
-    fun createTransaction(order: Order, callback: ResultCallback<BuyerTransaction>) {
-        enqueue(api.createTransaction(transactionBody(order)), { it?.data }, callback)
-    }
+    suspend fun createTransaction(order: Order): Resource<BuyerTransaction> =
+        send({ api.createTransaction(transactionBody(order)) }) { it?.data }
 
     companion object {
 
