@@ -1,44 +1,37 @@
-package id.laukpauk.data.repository;
-
-import androidx.annotation.Nullable;
+package id.laukpauk.data.repository
 
 /** Where a poll for a code sent from the account's WhatsApp stands, with the flow's result once it came. */
-public final class CodeWait<T> {
-    public enum State {
+class CodeWait<T> private constructor(
+    @JvmField val state: State,
+    @JvmField val value: T?,
+    @JvmField val message: String,
+) {
+
+    enum class State {
         /** not received yet: poll again */
         WAITING,
-        /** received: {@link #value} is the flow's result */
+
+        /** received: [value] is the flow's result */
         DONE,
+
         /** expired or replaced by a newer code: ask for a new one */
         EXPIRED,
-        /** refused for another reason, e.g. the account locked: {@link #message} is the backend's */
-        REFUSED
+
+        /** refused for another reason, e.g. the account locked: [message] is the backend's */
+        REFUSED,
     }
 
-    public final State state;
-    @Nullable
-    public final T value;
-    public final String message;
+    companion object {
+        @JvmStatic
+        fun <T> waiting(): CodeWait<T> = CodeWait(State.WAITING, null, "")
 
-    private CodeWait(State state, @Nullable T value, String message) {
-        this.state = state;
-        this.value = value;
-        this.message = message == null ? "" : message;
-    }
+        @JvmStatic
+        fun <T> done(value: T?): CodeWait<T> = CodeWait(State.DONE, value, "")
 
-    public static <T> CodeWait<T> waiting() {
-        return new CodeWait<>(State.WAITING, null, "");
-    }
+        @JvmStatic
+        fun <T> expired(): CodeWait<T> = CodeWait(State.EXPIRED, null, "")
 
-    public static <T> CodeWait<T> done(@Nullable T value) {
-        return new CodeWait<>(State.DONE, value, "");
-    }
-
-    public static <T> CodeWait<T> expired() {
-        return new CodeWait<>(State.EXPIRED, null, "");
-    }
-
-    public static <T> CodeWait<T> refused(String message) {
-        return new CodeWait<>(State.REFUSED, null, message);
+        @JvmStatic
+        fun <T> refused(message: String?): CodeWait<T> = CodeWait(State.REFUSED, null, message ?: "")
     }
 }
