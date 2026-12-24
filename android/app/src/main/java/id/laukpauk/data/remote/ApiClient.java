@@ -11,7 +11,6 @@ import com.squareup.moshi.Moshi;
 
 import java.io.File;
 import java.lang.reflect.Type;
-import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -20,8 +19,6 @@ import id.laukpauk.util.ServerPath;
 import okhttp3.Cache;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 import retrofit2.Retrofit;
 import retrofit2.converter.moshi.MoshiConverterFactory;
 
@@ -44,11 +41,6 @@ import retrofit2.converter.moshi.MoshiConverterFactory;
  */
 public final class ApiClient {
 
-    public static final String HEADER_VERSION_CODE = "X-Version-Code";
-    public static final String HEADER_REQUEST_ID = "X-Request-Id";
-    public static final String HEADER_AUTHORIZATION = "Authorization";
-    private static final String HEADER_ACCEPT = "Accept";
-    private static final String JSON = "application/json";
 
     private final Moshi moshi;
     private final OkHttpClient okHttp;
@@ -61,42 +53,29 @@ public final class ApiClient {
 
     public ApiClient(Context context, SessionStore session) {
         moshi = createMoshi();
-        final String versionCode = session.getBuildNumber();
         final String base = ServerPath.apiBaseURL.endsWith("/") ? ServerPath.apiBaseURL : ServerPath.apiBaseURL + "/";
         final HttpUrl baseUrl = HttpUrl.parse(base);
-        final String apiHost = baseUrl == null ? null : baseUrl.host();
         okHttp = new OkHttpClient.Builder()
                 // GET answers are kept with their ETag: unchanged data comes back as an empty 304
                 .cache(new Cache(new File(context.getCacheDir(), "http"), HTTP_CACHE_BYTES))
                 .connectTimeout(20, TimeUnit.SECONDS)
                 .readTimeout(60, TimeUnit.SECONDS)
                 .writeTimeout(60, TimeUnit.SECONDS)
-                .addInterceptor(chain -> {
-                    Request request = chain.request();
-                    if (apiHost == null || !apiHost.equals(request.url().host())) {
-                        return chain.proceed(request);
-                    }
-                    Request.Builder builder = request.newBuilder()
-                            .header(HEADER_VERSION_CODE, versionCode)
-                            .header(HEADER_REQUEST_ID, UUID.randomUUID().toString());
-                    // JSON, unless the request asks for something else (an event stream)
-                    if (request.header(HEADER_ACCEPT) == null) {
-                        builder.header(HEADER_ACCEPT, JSON);
-                    }
-                    final boolean ownAuthorization = request.header(HEADER_AUTHORIZATION) != null;
-                    String token = session.getAuthToken();
-                    String sent = "";
-                    if (token != null && !token.isEmpty() && !ownAuthorization) {
-                        builder.header(HEADER_AUTHORIZATION, "Bearer " + token);
-                        sent = token;
-                    }
-                    Response response = chain.proceed(builder.build());
-                    if (response.code() == 401 && !ownAuthorization && session.expireSignIn(sent)) {
-                        sessionExpiredPending.set(true);
-                        sessionExpired.postValue(true);
-                    }
-                    return response;
-                })
+                .addInterceptor(new BackendInterceptor(baseUrl == null ? null : baseUrl.host(), session.getBuildNumber(),
+                        new BackendInterceptor.Session() {
+                            @Override
+                            public String token() {
+                                return session.getAuthToken();
+                            }
+
+                            @Override
+                            public boolean expire(String sentToken) {
+                                return session.expireSignIn(sentToken);
+                            }
+                        }, () -> {
+                            sessionExpiredPending.set(true);
+                            sessionExpired.postValue(true);
+                        }))
                 .build();
         retrofit = new Retrofit.Builder()
                 .baseUrl(base)
