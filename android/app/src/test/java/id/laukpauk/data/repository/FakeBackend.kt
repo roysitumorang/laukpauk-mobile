@@ -14,6 +14,7 @@ import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.TimeUnit
 import okhttp3.Dispatcher
 import okhttp3.Interceptor
+import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -24,6 +25,9 @@ import okio.Buffer
  * [deps] and look at its result and at [requests]. Everything runs at once, on the test's thread.
  */
 class FakeBackend {
+
+    /** A request without an answer fails the test; otherwise it is offline. */
+    var strict = true
 
     /** A request the app sent: `POST buyer/cart`, its body as an untyped tree (null when it had none). */
     data class Sent(val line: String, val body: Any?)
@@ -40,20 +44,22 @@ class FakeBackend {
     val session = SessionStore(prefs)
     private val answers = mutableMapOf<String, Pair<Int, String>?>()
 
-    private val client = ApiClient(session) {
+    /** Makes an HTTP client talk to this backend. */
+    val http: OkHttpClient.Builder.() -> Unit = {
         dispatcher(Dispatcher(SameThread()))
         addInterceptor(Interceptor { chain ->
             val request = chain.request()
             val line = request.method + " " + request.url.toString().removePrefix(chainBase(request.url.toString()))
             val text = request.body?.let { b -> Buffer().also { b.writeTo(it) }.readUtf8() }
             requests += Sent(line, Json.parse(text))
-            check(line in answers) { "no answer for $line" }
+            check(line in answers || !strict) { "no answer for $line" }
             val (code, json) = answers[line] ?: throw IOException("offline")
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code).message("HTTP $code")
                 .body(json.toResponseBody()).build()
         })
     }
 
+    private val client = ApiClient(session, http)
     val deps = RepositoryDeps(Application(), client, session, prefs, AppExecutors())
 
     /** The base as OkHttp writes it (its host in lower case). */

@@ -16,8 +16,13 @@ public class LaukpaukApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        appContainer = new AppContainer(this);
+        appContainer = createContainer();
         AppStartup.start(this, appContainer);
+    }
+
+    /** Tests replace it with one that has a backend in memory. */
+    protected AppContainer createContainer() {
+        return new AppContainer(this);
     }
 
     /** The app's dependency container. Screens use {@link AppContainer#from(android.content.Context)}. */

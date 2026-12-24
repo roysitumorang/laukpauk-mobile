@@ -1,0 +1,198 @@
+package id.laukpauk
+
+import android.os.Bundle
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.TextView
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.text.AnnotatedString
+import androidx.core.view.children
+import id.laukpauk.data.remote.ApiClient
+import id.laukpauk.data.repository.FakeBackend
+import id.laukpauk.di.AppContainer
+import org.junit.After
+import org.junit.Before
+import org.junit.BeforeClass
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import java.time.Duration
+
+/** The app with a backend in memory; what a test doesn't answer is offline. */
+class FakeBackendApp : LaukpaukApp() {
+    val backend = FakeBackend().apply { strict = false }
+
+    override fun createContainer() = AppContainer(this) { ApiClient(it, backend.http) }
+}
+
+/**
+ * Tests a screen in the running app: `answer(...)`, [open] it, then look at the [texts] on it and [tap] them. Works the
+ * same for screens in XML and in Compose, so that a test can be written before a screen is converted.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = FakeBackendApp::class)
+abstract class ScreenTest {
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    protected val app get() = RuntimeEnvironment.getApplication() as FakeBackendApp
+    protected val backend get() = app.backend
+    protected val container get() = app.appContainer()
+    protected lateinit var controller: ActivityController<MainActivity>
+    protected val activity: MainActivity get() = controller.get()
+
+    /** The current destination's name, e.g. `loginFragment`. */
+    protected val screen: String
+        get() = app.resources.getResourceEntryName(activity.navController.currentDestination!!.id)
+
+    /** An argument of the current destination. */
+    protected fun argument(name: String): String? =
+        activity.navController.currentBackStackEntry!!.arguments?.getString(name)
+
+    @Before
+    fun startApp() {
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        idle()
+        activity.navController.navigate(R.id.homePageFragment)
+        idle()
+    }
+
+    @After
+    fun stopApp() {
+        controller.pause().stop().destroy()
+    }
+
+    protected fun signIn() = container.session.saveSignIn("jwt", null, mapOf("id" to "u1"))
+
+    protected fun idle() {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(700))
+        compose.waitForIdle()
+    }
+
+    protected fun open(destination: Int, vararg args: Pair<String, String>) {
+        activity.navController.navigate(destination, Bundle().apply { args.forEach { (k, v) -> putString(k, v) } })
+        idle()
+    }
+
+    protected fun back() {
+        activity.onBackPressedDispatcher.onBackPressed()
+        idle()
+    }
+
+    protected fun rotate() {
+        controller.recreate()
+        idle()
+    }
+
+    /** The visible texts and content descriptions, from top to bottom; those of an open dialog when there is one. */
+    protected fun texts(): List<String> {
+        idle()
+        return nodes().mapNotNull { it.text }.filter { it.isNotEmpty() }
+    }
+
+    /** Taps the text, or the nearest thing around it that can be tapped. */
+    protected fun tap(text: String, index: Int = 0) {
+        idle()
+        val found = nodes().filter { it.text == text }
+        val node = found.getOrNull(index) ?: throw AssertionError("no \"$text\" in ${texts()}")
+        node.tap()
+        idle()
+    }
+
+    /** Types into the nth field of the screen. */
+    protected fun type(text: String, field: Int = 0) {
+        idle()
+        nodes().filter { it.type != null }[field].type!!(text)
+        idle()
+    }
+
+    /** The keyboard's action key (e.g. search) in the nth field. */
+    protected fun imeAction(field: Int = 0) {
+        nodes().filter { it.ime != null }[field].ime!!()
+        idle()
+    }
+
+    private class Node(
+        val text: String?,
+        val tap: () -> Unit,
+        val type: ((String) -> Unit)? = null,
+        val ime: (() -> Unit)? = null,
+    )
+
+    private fun nodes(): List<Node> {
+        val dialog = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
+        return mutableListOf<Node>().also { collect(dialog?.window?.decorView ?: activity.window.decorView, it) }
+    }
+
+    private fun collect(view: View, into: MutableList<Node>) {
+        if (view.visibility != View.VISIBLE) {
+            return
+        }
+        when (view) {
+            is RootForTest -> collect(view.semanticsOwner.unmergedRootSemanticsNode, into)
+            is EditText -> into += Node(
+                view.text.toString().ifEmpty { view.hint?.toString() },
+                { view.performClick() },
+                { view.setText(it) },
+                { view.onEditorAction(view.imeOptions) },
+            )
+            is TextView -> into += Node(view.text.toString(), { tap(view) })
+            else -> if (view.contentDescription != null) into += Node(view.contentDescription.toString(), { tap(view) })
+        }
+        if (view is ViewGroup) {
+            view.children.forEach { collect(it, into) }
+        }
+    }
+
+    private fun tap(view: View) {
+        val target = generateSequence(view) { it.parent as? View }.firstOrNull { it.hasOnClickListeners() }
+            ?: throw AssertionError("nothing to tap at $view")
+        if (target.isEnabled) {
+            target.performClick()
+        }
+    }
+
+    private fun collect(node: SemanticsNode, into: MutableList<Node>) {
+        val config = node.config
+        val field = config.getOrNull(SemanticsProperties.EditableText)
+        val text = field?.text ?: config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+            ?: config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("")
+        if (text != null || field != null) {
+            into += Node(
+                text,
+                { tap(node) },
+                config.getOrNull(SemanticsActions.SetText)?.action?.let { set -> { t -> set(AnnotatedString(t)) } },
+                config.getOrNull(SemanticsActions.OnImeAction)?.action?.let { act -> { act() } },
+            )
+        }
+        node.children.forEach { collect(it, into) }
+    }
+
+    private fun tap(node: SemanticsNode) {
+        val target = generateSequence(node) { it.parent }.firstOrNull { SemanticsActions.OnClick in it.config }
+            ?: throw AssertionError("nothing to tap at ${node.config}")
+        if (SemanticsProperties.Disabled !in target.config) {
+            target.config[SemanticsActions.OnClick].action!!()
+        }
+    }
+
+    companion object {
+        @BeforeClass
+        @JvmStatic
+        fun offline() = NoNetwork.install()
+    }
+}
