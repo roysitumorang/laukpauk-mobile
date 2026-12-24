@@ -1,111 +1,84 @@
-package id.laukpauk.ui.location;
+package id.laukpauk.ui.location
 
-import android.os.Handler;
-import android.os.Looper;
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import id.laukpauk.data.model.delivery.PlaceSuggestion
+import id.laukpauk.data.repository.DeliveryRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
-
-import java.util.List;
-
-import id.laukpauk.data.model.delivery.PlaceSuggestion;
-import id.laukpauk.data.repository.DeliveryRepository;
+/** A chosen place. */
+data class PinnedPosition(val address: String, val latitude: Double, val longitude: Double)
 
 /** State of the map picker: the selected position and the address search suggestions. */
-public class PinGMAPSViewModel extends ViewModel {
+class PinGMAPSViewModel(
+    private val repository: DeliveryRepository,
+    startLatitude: String,
+    startLongitude: String,
+) : ViewModel() {
 
-    /** A chosen position. */
-    public static final class Position {
-        public final String formattedAddress;
-        public final double lat;
-        public final double lng;
+    private val _position = MutableStateFlow<PinnedPosition?>(null)
+    val position: StateFlow<PinnedPosition?> = _position.asStateFlow()
 
-        Position(String formattedAddress, double lat, double lng) {
-            this.formattedAddress = formattedAddress;
-            this.lat = lat;
-            this.lng = lng;
+    private val _suggestions = MutableStateFlow<List<PlaceSuggestion>?>(null)
+
+    /** Null while the suggestions are hidden. */
+    val suggestions: StateFlow<List<PlaceSuggestion>?> = _suggestions.asStateFlow()
+
+    /** Bumped by every search and when the suggestions are hidden, so that a late answer is dropped. */
+    private var searches = 0
+    private var pendingSearch: Job? = null
+
+    init {
+        val latitude = startLatitude.trim().toDoubleOrNull()
+        val longitude = startLongitude.trim().toDoubleOrNull()
+        if (latitude != null && longitude != null) {
+            moveTo(latitude, longitude)
         }
     }
 
-    private static final long DEBOUNCE_MS = 300L;
-
-    private final DeliveryRepository repo;
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final MutableLiveData<Position> position = new MutableLiveData<>();
-    /** null = suggestions hidden. */
-    private final MutableLiveData<List<PlaceSuggestion>> suggestions = new MutableLiveData<>();
-    private int requestCounter;
-    private Runnable pendingQuery;
-    private boolean initialized;
-
-    public PinGMAPSViewModel(DeliveryRepository repo) {
-        this.repo = repo;
-    }
-
-    public LiveData<Position> position() {
-        return position;
-    }
-
-    public LiveData<List<PlaceSuggestion>> suggestions() {
-        return suggestions;
-    }
-
-    /** Geocode the given start position once and move there. */
-    public void init(String latText, String lngText) {
-        if (initialized) {
-            return;
-        }
-        initialized = true;
-        try {
-            double lat = Double.parseDouble(latText.trim());
-            double lng = Double.parseDouble(lngText.trim());
-            moveTo(lat, lng);
-        } catch (NumberFormatException | NullPointerException e) {
-            // double.parse throws inside an un-awaited future
+    /** A long press on the map, or the start position: looks up its address, then selects it. */
+    fun moveTo(latitude: Double, longitude: Double) {
+        repository.reverseGeocode(latitude.toString(), longitude.toString()) {
+            _position.value = PinnedPosition(it.data ?: UNKNOWN_ADDRESS, latitude, longitude)
         }
     }
 
-    /** Map long press / initial position: reverse geocode, then select. */
-    public void moveTo(double lat, double lng) {
-        repo.reverseGeocode(String.valueOf(lat), String.valueOf(lng), r -> {
-            String address = r.isSuccess() && r.data != null ? r.data : "Alamat Tidak Diketahui";
-            select(address, lat, lng);
-        });
+    fun select(place: PlaceSuggestion) {
+        hideSuggestions()
+        _position.value = PinnedPosition(place.formattedAddress, place.lat, place.lng)
     }
 
-    public void select(String formattedAddress, double lat, double lng) {
-        position.setValue(new Position(formattedAddress, lat, lng));
-    }
-
-    /** Debounced Places search. */
-    public void query(String pattern) {
-        if (pendingQuery != null) {
-            handler.removeCallbacks(pendingQuery);
+    /** Searches places a moment after the last letter. */
+    fun search(text: String) {
+        pendingSearch?.cancel()
+        pendingSearch = viewModelScope.launch {
+            delay(DEBOUNCE_MS)
+            searchNow(text)
         }
-        pendingQuery = () -> queryNow(pattern);
-        handler.postDelayed(pendingQuery, DEBOUNCE_MS);
     }
 
-    public void queryNow(String pattern) {
-        final int mine = ++requestCounter;
-        repo.searchPlaces(pattern, r -> {
-            if (mine == requestCounter) {
-                suggestions.setValue(r.data != null ? r.data : new java.util.ArrayList<PlaceSuggestion>());
+    fun searchNow(text: String) {
+        val mine = ++searches
+        repository.searchPlaces(text) {
+            if (mine == searches) {
+                _suggestions.value = it.data.orEmpty()
             }
-        });
-    }
-
-    public void hideSuggestions() {
-        requestCounter++;
-        if (pendingQuery != null) {
-            handler.removeCallbacks(pendingQuery);
         }
-        suggestions.setValue(null);
     }
 
-    @Override
-    protected void onCleared() {
-        handler.removeCallbacksAndMessages(null);
+    fun hideSuggestions() {
+        searches++
+        pendingSearch?.cancel()
+        _suggestions.value = null
+    }
+
+    private companion object {
+        const val DEBOUNCE_MS = 300L
+        const val UNKNOWN_ADDRESS = "Alamat Tidak Diketahui"
     }
 }

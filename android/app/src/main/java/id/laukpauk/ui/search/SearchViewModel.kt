@@ -1,143 +1,88 @@
-package id.laukpauk.ui.search;
+package id.laukpauk.ui.search
 
-import android.os.Handler;
-import android.os.Looper;
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.asFlow
+import androidx.lifecycle.viewModelScope
+import id.laukpauk.data.Resource
+import id.laukpauk.data.model.search.SearchHistory
+import id.laukpauk.data.model.search.SearchSuggestion
+import id.laukpauk.data.repository.PagedList
+import id.laukpauk.data.repository.SearchRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
+/** Product search (`GET buyer/products?q=`, half a second after the last letter, page by page) and the history. */
+class SearchViewModel(private val repository: SearchRepository) : ViewModel() {
 
-import java.util.ArrayList;
-import java.util.List;
+    private val _state = MutableStateFlow<SearchState>(SearchState.Prompt)
+    val state: StateFlow<SearchState> = _state.asStateFlow()
 
-import id.laukpauk.data.model.search.SearchHistory;
-import androidx.annotation.Nullable;
-import id.laukpauk.data.Paged;
-import id.laukpauk.data.model.search.SearchSuggestion;
-import id.laukpauk.data.repository.SearchRepository;
+    private val _history = MutableStateFlow<List<SearchHistory>>(emptyList())
+    val history: StateFlow<List<SearchHistory>> = _history.asStateFlow()
 
-/** Product search ({@code GET buyer/products?q=}, debounced 500 ms, more pages from {@code data.next}) and the history. */
-public class SearchViewModel extends ViewModel {
+    private var term = ""
+    private var search: Job? = null
+    private var pages: PagedList<SearchSuggestion>? = null
 
-    private static final long DEBOUNCE_MS = 500L;
-
-    private final SearchRepository repository;
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final MutableLiveData<SearchState> state =
-            new MutableLiveData<>(new SearchState(SearchState.Kind.PROMPT, "", null));
-    private final MutableLiveData<List<SearchHistory>> history = new MutableLiveData<>();
-    private Runnable pending;
-    private int generation;
-    private String term = "";
-    /** {@code data.next} of the last loaded result page (null = no more). */
-    @Nullable private String next;
-    private boolean loadingMore;
-
-    public SearchViewModel(SearchRepository repository) {
-        this.repository = repository;
-        loadHistory();
-    }
-
-    public LiveData<SearchState> getState() {
-        return state;
-    }
-
-    public LiveData<List<SearchHistory>> getHistory() {
-        return history;
-    }
-
-    public String getTerm() {
-        return term;
-    }
-
-    /** The field's text changed. A blank term shows the prompt; otherwise suggestions load after the debounce. */
-    public void setTerm(String value) {
-        String t = value == null ? "" : value;
-        if (t.equals(term)) {
-            return;
+    /** The field's text changed. A blank term shows the prompt; otherwise suggestions load after the pause. */
+    fun setTerm(value: String) {
+        if (value == term) {
+            return
         }
-        term = t;
-        final int mine = ++generation;
-        if (pending != null) {
-            handler.removeCallbacks(pending);
+        term = value
+        search?.cancel()
+        pages = null
+        if (value.isBlank()) {
+            _state.value = SearchState.Prompt
+            return
         }
-        if (t.trim().isEmpty()) {
-            state.setValue(new SearchState(SearchState.Kind.PROMPT, t, null));
-            return;
-        }
-        state.setValue(new SearchState(SearchState.Kind.LOADING, t, null));
-        next = null;
-        loadingMore = false;
-        pending = () -> repository.search(t, result -> {
-            if (mine != generation) {
-                return;
+        _state.value = SearchState.Loading
+        search = viewModelScope.launch {
+            delay(DEBOUNCE_MS)
+            val found = PagedList { next, callback ->
+                if (next == null) repository.search(value, callback) else repository.searchPage(next, callback)
             }
-            Paged<SearchSuggestion> page = result.isSuccess() && result.data != null ? result.data
-                    : Paged.<SearchSuggestion>empty();
-            next = page.next;
-            state.setValue(new SearchState(page.items.isEmpty() ? SearchState.Kind.EMPTY : SearchState.Kind.RESULTS,
-                    t, page.items));
-        });
-        handler.postDelayed(pending, DEBOUNCE_MS);
+            pages = found
+            found.rows().asFlow().collect { answer ->
+                if (!answer.isLoading) {
+                    val suggestions = answer.data.orEmpty()
+                    _state.value =
+                        if (suggestions.isEmpty()) SearchState.Empty(value) else SearchState.Results(suggestions)
+                }
+            }
+        }
     }
 
-    /** The result list reached its end: appends the page at {@code data.next}. */
-    public void loadMore() {
-        SearchState current = state.getValue();
-        if (loadingMore || next == null || current == null || current.kind != SearchState.Kind.RESULTS) {
-            return;
-        }
-        final int mine = generation;
-        final String url = next;
-        loadingMore = true;
-        repository.searchPage(url, result -> {
-            if (mine != generation) {
-                return;
-            }
-            loadingMore = false;
-            if (!result.isSuccess() || result.data == null) {
-                return; // keep the URL: scrolling to the end again retries
-            }
-            next = result.data.next;
-            SearchState now = state.getValue();
-            List<SearchSuggestion> merged = new ArrayList<>(now == null || now.list == null
-                    ? new ArrayList<SearchSuggestion>() : now.list);
-            merged.addAll(result.data.items);
-            state.setValue(new SearchState(SearchState.Kind.RESULTS, term, merged));
-        });
+    /** The result list reached its end. */
+    fun loadMore() {
+        pages?.loadMore()
     }
 
     /** A search was submitted: kept in the history (the server's when signed in). */
-    public void addHistory(String search) {
-        if (search.trim().isEmpty()) {
-            return;
+    fun addHistory(search: String) {
+        if (search.isNotBlank()) {
+            repository.addHistory(search, ::showHistory)
         }
-        repository.addHistory(search, this::showHistory);
     }
 
-    public void removeHistory(SearchHistory item) {
-        repository.removeHistory(item, this::showHistory);
-    }
+    fun removeHistory(item: SearchHistory) = repository.removeHistory(item, ::showHistory)
 
-    public void clearHistory() {
-        repository.clearHistory(this::showHistory);
-    }
+    fun clearHistory() = repository.clearHistory(::showHistory)
 
     /** Reloads the history (the screen shows again: signed in or out meanwhile). */
-    public void loadHistory() {
-        repository.loadHistory(this::showHistory);
-    }
+    fun loadHistory() = repository.loadHistory(::showHistory)
 
-    private void showHistory(id.laukpauk.data.Resource<List<SearchHistory>> result) {
-        if (result.isSuccess()) {
-            history.setValue(result.data == null ? new ArrayList<SearchHistory>() : result.data);
+    private fun showHistory(result: Resource<List<SearchHistory>>) {
+        if (result.isSuccess) {
+            _history.value = result.data.orEmpty()
         }
     }
 
-    @Override
-    protected void onCleared() {
-        if (pending != null) {
-            handler.removeCallbacks(pending);
-        }
+    private companion object {
+        const val DEBOUNCE_MS = 500L
     }
 }
