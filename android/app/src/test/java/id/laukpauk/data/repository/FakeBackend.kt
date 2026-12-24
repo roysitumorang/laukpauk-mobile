@@ -52,8 +52,10 @@ class FakeBackend {
             val line = request.method + " " + request.url.toString().removePrefix(chainBase(request.url.toString()))
             val text = request.body?.let { b -> Buffer().also { b.writeTo(it) }.readUtf8() }
             requests += Sent(line, Json.parse(text))
-            check(line in answers || !strict) { "no answer for $line" }
-            val (code, json) = answers[line] ?: throw IOException("offline")
+            val key = line.takeIf { it in answers }
+                ?: answers.keys.firstOrNull { it.endsWith("*") && line.startsWith(it.dropLast(1)) }
+            check(key != null || !strict) { "no answer for $line" }
+            val (code, json) = answers[key] ?: throw IOException("offline")
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code).message("HTTP $code")
                 .body(json.toResponseBody()).build()
         })
@@ -65,7 +67,7 @@ class FakeBackend {
     /** The base as OkHttp writes it (its host in lower case). */
     private fun chainBase(url: String): String = url.take(base.length).takeIf { it.equals(base, true) } ?: ""
 
-    /** Answers [line] (`GET buyer/cart?x=1`) with [json] from now on. */
+    /** Answers [line] (`GET buyer/cart?x=1`; one ending in `*` answers all that start so) with [json] from now on. */
     fun answer(line: String, json: String, code: Int = 200) {
         answers[line] = code to json
     }
