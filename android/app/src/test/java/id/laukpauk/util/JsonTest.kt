@@ -94,11 +94,11 @@ class JsonTest {
         val inner = o["o"]
         assertTrue(Json.isObject(inner))
         assertSame(inner, Json.obj(inner))
-        assertSame(inner, Json.`object`(o, "o"))
+        assertSame(inner, Json.objectOrEmpty(o, "o"))
         assertSame(inner, Json.objectOrNull(o, "o"))
         for (key in listOf("l", "no", "null", "missing")) {
             assertFalse(key, Json.isObject(o[key]))
-            assertTrue(key, Json.`object`(o, key).isEmpty())
+            assertTrue(key, Json.objectOrEmpty(o, key).isEmpty())
             assertNull(key, Json.objectOrNull(o, key))
         }
         assertNotSame(Json.newObject(), Json.newObject())

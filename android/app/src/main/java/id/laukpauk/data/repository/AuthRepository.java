@@ -83,7 +83,7 @@ public class AuthRepository extends BaseRepository {
     public void login(String login, String password, ResultCallback<LoginResult> callback) {
         enqueue(api.signIn(body("login", loginValue(login), "password", base64(password))), body -> {
             // The backend wraps the payload in "data"; a bare payload is accepted too.
-            Map<String, Object> payload = Json.isObject(Json.get(body, "data")) ? Json.object(body, "data") : body;
+            Map<String, Object> payload = Json.isObject(Json.get(body, "data")) ? Json.objectOrEmpty(body, "data") : body;
             String idToken = Json.str(payload, "id_token", "");
             Map<String, Object> user = Json.objectOrNull(payload, "user");
             if (idToken.isEmpty() || user == null) {
@@ -112,7 +112,7 @@ public class AuthRepository extends BaseRepository {
         enqueue(api.signUp(body("name", name, "username", username, "mobile_phone", mobilePhone,
                 "password", base64(password), "referral_code", referral)), body -> {
             // The backend wraps the user in "data"; a bare user object is accepted too.
-            Map<String, Object> user = Json.isObject(Json.get(body, "data")) ? Json.object(body, "data") : body;
+            Map<String, Object> user = Json.isObject(Json.get(body, "data")) ? Json.objectOrEmpty(body, "data") : body;
             String userId = Json.str(user, "id", "");
             if (userId.isEmpty()) {
                 return new RegisterResult(false, true, "");
@@ -138,7 +138,7 @@ public class AuthRepository extends BaseRepository {
             if (MESSAGE_CODE_WAITING.equals(Json.str(body, "message", ""))) {
                 return CodeWait.<LoginResult>waiting();
             }
-            Map<String, Object> payload = Json.isObject(Json.get(body, "data")) ? Json.object(body, "data") : body;
+            Map<String, Object> payload = Json.isObject(Json.get(body, "data")) ? Json.objectOrEmpty(body, "data") : body;
             String idToken = Json.str(payload, "id_token", "");
             Map<String, Object> user = Json.objectOrNull(payload, "user");
             if (idToken.isEmpty() || user == null) {
@@ -177,7 +177,7 @@ public class AuthRepository extends BaseRepository {
             if (MESSAGE_CODE_WAITING.equals(Json.str(body, "message", ""))) {
                 return CodeWait.<Boolean>waiting();
             }
-            Map<String, Object> user = Json.isObject(Json.get(body, "data")) ? Json.object(body, "data") : null;
+            Map<String, Object> user = Json.isObject(Json.get(body, "data")) ? Json.objectOrEmpty(body, "data") : null;
             if (user != null) {
                 session.updateCurrentUser(user);
             }

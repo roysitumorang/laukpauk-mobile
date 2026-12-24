@@ -1,16 +1,11 @@
-package id.laukpauk.util;
+package id.laukpauk.util
 
-import id.laukpauk.BuildConfig;
+import id.laukpauk.BuildConfig
 
-/** Value comes from ENVIRONMENT in laukpauk.properties. */
-public final class Environment {
-    private Environment() {}
-
-    /** "development", "testing" or "production". */
-    public static final String environment = BuildConfig.ENVIRONMENT;
+/** The build's environment, ENVIRONMENT in laukpauk.properties: "development", "testing" or "production". */
+object Environment {
 
     /** A development build: shows developer tools such as the payment simulation. */
-    public static boolean isDevelopment() {
-        return "development".equals(environment);
-    }
+    @JvmStatic
+    fun isDevelopment(): Boolean = BuildConfig.ENVIRONMENT == "development"
 }

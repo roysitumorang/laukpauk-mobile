@@ -1,74 +1,62 @@
-package id.laukpauk.util;
+package id.laukpauk.util
 
-import androidx.annotation.Nullable;
-
-import com.squareup.moshi.JsonAdapter;
-import com.squareup.moshi.JsonReader;
-import com.squareup.moshi.JsonWriter;
-
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import com.squareup.moshi.JsonAdapter
+import com.squareup.moshi.JsonReader
+import com.squareup.moshi.JsonWriter
 
 /**
- * Moshi adapter for untyped JSON ({@code Object}): objects become ordered {@code LinkedHashMap}s, arrays
- * {@code ArrayList}s. Unlike Moshi's built-in one, whole numbers are read as {@code Long} (and decimals as
- * {@code Double}), so ids and amounts written back as JSON or turned into text stay "1500", not "1500.0".
+ * Moshi adapter for untyped JSON (`Any`): objects become ordered `LinkedHashMap`s, arrays `ArrayList`s. Unlike
+ * Moshi's built-in one, whole numbers are read as `Long` (and decimals as `Double`), so ids and amounts written back
+ * as JSON or turned into text stay "1500", not "1500.0".
  */
-public final class JsonTreeAdapter extends JsonAdapter<Object> {
+class JsonTreeAdapter : JsonAdapter<Any>() {
 
-    @Nullable
-    @Override
-    public Object fromJson(JsonReader in) throws IOException {
-        switch (in.peek()) {
-            case BEGIN_OBJECT: {
-                Map<String, Object> map = new LinkedHashMap<>();
-                in.beginObject();
-                while (in.hasNext()) {
-                    String name = in.nextName();
-                    map.put(name, fromJson(in));
-                }
-                in.endObject();
-                return map;
+    override fun fromJson(reader: JsonReader): Any? = when (reader.peek()) {
+        JsonReader.Token.BEGIN_OBJECT -> {
+            val map = LinkedHashMap<String, Any?>()
+            reader.beginObject()
+            while (reader.hasNext()) {
+                val name = reader.nextName()
+                map[name] = fromJson(reader)
             }
-            case BEGIN_ARRAY: {
-                List<Object> list = new ArrayList<>();
-                in.beginArray();
-                while (in.hasNext()) {
-                    list.add(fromJson(in));
-                }
-                in.endArray();
-                return list;
+            reader.endObject()
+            map
+        }
+        JsonReader.Token.BEGIN_ARRAY -> {
+            val list = ArrayList<Any?>()
+            reader.beginArray()
+            while (reader.hasNext()) {
+                list.add(fromJson(reader))
             }
-            case STRING:
-                return in.nextString();
-            case NUMBER:
-                return number(in.nextString());
-            case BOOLEAN:
-                return in.nextBoolean();
-            case NULL:
-                return in.nextNull();
-            default:
-                in.skipValue();
-                return null;
+            reader.endArray()
+            list
+        }
+        JsonReader.Token.STRING -> reader.nextString()
+        JsonReader.Token.NUMBER -> number(reader.nextString())
+        JsonReader.Token.BOOLEAN -> reader.nextBoolean()
+        JsonReader.Token.NULL -> reader.nextNull<Any>()
+        else -> {
+            reader.skipValue()
+            null
         }
     }
 
-    @Override
-    public void toJson(JsonWriter out, @Nullable Object value) throws IOException {
-        out.jsonValue(value);
+    override fun toJson(writer: JsonWriter, value: Any?) {
+        writer.jsonValue(value)
     }
 
-    private static Number number(String s) {
-        if (s.matches("-?\\d{1,18}")) {
-            return Long.parseLong(s);
+    private fun number(s: String): Number {
+        if (WHOLE.matches(s)) {
+            return s.toLong()
         }
-        double d = Double.parseDouble(s);
-        if (d == Math.rint(d) && Math.abs(d) < 1e15 && !s.contains(".")) {
-            return (long) d; // 1e3
+        val d = s.toDouble()
+        if (d == Math.rint(d) && Math.abs(d) < 1e15 && '.' !in s) {
+            return d.toLong() // 1e3
         }
-        return d;
+        return d
+    }
+
+    private companion object {
+        val WHOLE = Regex("-?\\d{1,18}")
     }
 }

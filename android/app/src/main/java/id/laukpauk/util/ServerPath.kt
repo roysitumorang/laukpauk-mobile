@@ -1,24 +1,21 @@
-package id.laukpauk.util;
+package id.laukpauk.util
 
-import android.net.Uri;
-
-import id.laukpauk.BuildConfig;
+import android.net.Uri
+import id.laukpauk.BuildConfig
 
 /**
- * 
  * Values come from laukpauk.properties through BuildConfig - see laukpauk.properties.example.
  *
  * Image URLs come in full from the API.
  */
-public final class ServerPath {
-    private ServerPath() {}
+object ServerPath {
 
-    public static final String apiBaseURL = BuildConfig.API_BASE_URL;
+    const val apiBaseURL: String = BuildConfig.API_BASE_URL
 
-    /** The backend's site, the scheme and host of {@link #apiBaseURL} ({@code https://host}): its web pages. */
-    public static String baseURL() {
-        Uri api = Uri.parse(apiBaseURL);
-        return api.getScheme() + "://" + api.getEncodedAuthority();
+    /** The backend's site, the scheme and host of [apiBaseURL] (`https://host`): its web pages. */
+    @JvmStatic
+    fun baseURL(): String {
+        val api = Uri.parse(apiBaseURL)
+        return "${api.scheme}://${api.encodedAuthority}"
     }
-
 }
