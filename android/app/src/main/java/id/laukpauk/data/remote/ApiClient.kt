@@ -33,7 +33,12 @@ import retrofit2.converter.moshi.MoshiConverterFactory
  * When the backend answers `401` (its JWT check: "missing or invalid API key", "JWT is expired", ...) to a signed-in
  * request, the stored session is forgotten and [sessionExpired] tells MainActivity, which sends the buyer to Login.
  */
-class ApiClient(context: Context, session: SessionStore) {
+class ApiClient internal constructor(session: SessionStore, configure: OkHttpClient.Builder.() -> Unit) {
+
+    constructor(context: Context, session: SessionStore) : this(session, {
+        // GET answers are kept with their ETag: unchanged data comes back as an empty 304
+        cache(Cache(File(context.cacheDir, "http"), HTTP_CACHE_BYTES))
+    })
 
     private val moshi: Moshi = createMoshi()
     private val sessionExpiredPending = AtomicBoolean()
@@ -49,8 +54,6 @@ class ApiClient(context: Context, session: SessionStore) {
             override fun expire(sentToken: String): Boolean = session.expireSignIn(sentToken)
         }
         okHttp = OkHttpClient.Builder()
-            // GET answers are kept with their ETag: unchanged data comes back as an empty 304
-            .cache(Cache(File(context.cacheDir, "http"), HTTP_CACHE_BYTES))
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
@@ -60,6 +63,7 @@ class ApiClient(context: Context, session: SessionStore) {
                     sessionExpired.postValue(true)
                 }
             )
+            .apply(configure)
             .build()
         retrofit = Retrofit.Builder()
             .baseUrl(baseUrl)

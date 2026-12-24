@@ -27,6 +27,8 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     testOptions {
+        // Android's classes do nothing instead of throwing (FakeBackend needs an Application to exist)
+        unitTests.returnDefaultValues = true
         unitTests.all {
             testLogging {
                 events 'failed'
