@@ -1,122 +1,105 @@
-package id.laukpauk.ui.common;
+package id.laukpauk.ui.common
 
-import android.os.Handler;
-import android.os.Looper;
-
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.Lifecycle;
-import androidx.lifecycle.LifecycleEventObserver;
-import androidx.lifecycle.SavedStateHandle;
-import androidx.navigation.NavBackStackEntry;
-import androidx.navigation.NavController;
-import androidx.navigation.NavDestination;
-import androidx.navigation.NavOptions;
-import androidx.navigation.fragment.NavHostFragment;
-
-import id.laukpauk.R;
-import id.laukpauk.di.AppContainer;
+import android.os.Handler
+import android.os.Looper
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.navigation.NavController
+import androidx.navigation.NavOptions
+import androidx.navigation.fragment.findNavController
+import id.laukpauk.R
+import id.laukpauk.di.AppContainer
 
 /**
  * Screens that need a signed-in user.
  *
- * <pre>
+ * ```
  * // in the gated screen's onViewCreated:
- * AuthGate.require(this, this::loadContent);
- * </pre>
- * Signed in: {@code onAuthenticated} runs immediately. Otherwise the gated screen remembers, on its own
- * back-stack entry, that it sent the user to Login, and opens Login. Whenever the gated screen comes back
- * (its view is re-created) {@code require} runs again:
- * <ul>
- *   <li>signed in by then: {@code onAuthenticated} runs;</li>
- *   <li>still signed out and Login was already opened from here: the user left Login with Back, so the
- *       gated screen closes too. It never opens Login a second time, which is what made Back on the Login
- *       page appear to do nothing.</li>
- * </ul>
- * Opening Login and closing the screen both wait until the gated screen is resumed and the current fragment
- * transaction has finished; navigating from inside {@code onViewCreated} while Back is still being handled
- * is not reliable.
+ * AuthGate.require(this) { loadContent() }
+ * ```
+ * Signed in: `onAuthenticated` runs immediately. Otherwise the gated screen remembers, on its own back-stack entry, that
+ * it sent the user to Login, and opens Login. Whenever the gated screen comes back (its view is re-created) `require`
+ * runs again:
+ * - signed in by then: `onAuthenticated` runs;
+ * - still signed out and Login was already opened from here: the user left Login with Back, so the gated screen closes
+ *   too. It never opens Login a second time, which is what made Back on the Login page appear to do nothing.
  *
- * After a successful login AuthFlow.finish publishes {@code LOGIN_RESULT = true} to the screen below and pops
- * back; screens that open Login themselves (the cart, the account page) observe that result.
+ * Opening Login and closing the screen both wait until the gated screen is resumed and the current fragment
+ * transaction has finished; navigating from inside `onViewCreated` while Back is still being handled is not reliable.
+ *
+ * After a successful login AuthFlow.finish publishes `LOGIN_RESULT = true` to the screen below and pops back; screens
+ * that open Login themselves (the cart, the account page) observe that result.
  */
-public final class AuthGate {
-    private AuthGate() {}
+object AuthGate {
 
-    public static final String LOGIN_RESULT = "login_successful";
+    const val LOGIN_RESULT = "login_successful"
 
     /** Set on the gated screen's back-stack entry once it has sent the user to Login. */
-    private static final String SENT_TO_LOGIN = "auth_gate_sent_to_login";
+    private const val SENT_TO_LOGIN = "auth_gate_sent_to_login"
 
-    public static boolean isSignedIn(Fragment fragment) {
-        return !AppContainer.from(fragment.requireContext()).session.getAuthToken().isEmpty();
-    }
+    @JvmStatic
+    fun isSignedIn(fragment: Fragment): Boolean =
+        AppContainer.from(fragment.requireContext()).session.authToken.isNotEmpty()
 
-    public static void require(Fragment fragment, Runnable onAuthenticated) {
-        final NavController nav = NavHostFragment.findNavController(fragment);
-        NavBackStackEntry entry = nav.getCurrentBackStackEntry();
-        SavedStateHandle handle = entry == null ? null : entry.getSavedStateHandle();
+    @JvmStatic
+    fun require(fragment: Fragment, onAuthenticated: Runnable) {
+        val nav = fragment.findNavController()
+        val entry = nav.currentBackStackEntry
+        val handle = entry?.savedStateHandle
         if (isSignedIn(fragment)) {
-            if (handle != null) {
-                handle.remove(SENT_TO_LOGIN);
-                handle.remove(LOGIN_RESULT);
-            }
-            onAuthenticated.run();
-            return;
+            handle?.remove<Boolean>(SENT_TO_LOGIN)
+            handle?.remove<Boolean>(LOGIN_RESULT)
+            onAuthenticated.run()
+            return
         }
-        if (entry == null) {
-            return;
+        if (entry == null || handle == null) {
+            return
         }
-        final int gated = entry.getDestination().getId();
-        final boolean cameBack = Boolean.TRUE.equals(handle.get(SENT_TO_LOGIN));
+        val gated = entry.destination.id
+        val cameBack = handle.get<Boolean>(SENT_TO_LOGIN) == true
         if (cameBack) {
-            handle.remove(SENT_TO_LOGIN);
+            handle.remove<Boolean>(SENT_TO_LOGIN)
         } else {
-            handle.set(SENT_TO_LOGIN, Boolean.TRUE);
+            handle[SENT_TO_LOGIN] = true
         }
-        whenResumed(fragment, () -> {
-            NavDestination current = nav.getCurrentDestination();
-            if (current == null || current.getId() != gated) {
-                return; // something else already navigated away
+        whenResumed(fragment) {
+            when {
+                nav.currentDestination?.id != gated -> Unit // something else already navigated away
+                cameBack -> close(nav)
+                else -> nav.navigate(R.id.loginFragment)
             }
-            if (cameBack) {
-                close(nav);
-            } else {
-                nav.navigate(R.id.loginFragment);
-            }
-        });
+        }
     }
 
-    /** Runs {@code action} once, after the fragment's view is resumed and the running transaction is done. */
-    private static void whenResumed(Fragment fragment, Runnable action) {
-        final Handler main = new Handler(Looper.getMainLooper());
-        final Lifecycle lifecycle = fragment.getViewLifecycleOwner().getLifecycle();
-        lifecycle.addObserver(new LifecycleEventObserver() {
-            @Override
-            public void onStateChanged(androidx.lifecycle.LifecycleOwner source, Lifecycle.Event event) {
+    /** Runs [action] once, after the fragment's view is resumed and the running transaction is done. */
+    private fun whenResumed(fragment: Fragment, action: () -> Unit) {
+        val lifecycle = fragment.viewLifecycleOwner.lifecycle
+        lifecycle.addObserver(object : LifecycleEventObserver {
+            override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
                 if (event != Lifecycle.Event.ON_RESUME) {
-                    return;
+                    return
                 }
-                lifecycle.removeObserver(this);
-                main.post(() -> {
-                    if (fragment.isAdded() && fragment.getView() != null
-                            && lifecycle.getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
-                        action.run();
+                lifecycle.removeObserver(this)
+                Handler(Looper.getMainLooper()).post {
+                    if (fragment.isAdded && fragment.view != null &&
+                        lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+                    ) {
+                        action()
                     }
-                });
+                }
             }
-        });
+        })
     }
 
     /** Closes the gated screen: back to whatever is below it, or to Home when it is the first screen. */
-    private static void close(NavController nav) {
+    private fun close(nav: NavController) {
         if (nav.popBackStack()) {
-            return;
+            return
         }
-        NavDestination current = nav.getCurrentDestination();
-        NavOptions.Builder options = new NavOptions.Builder();
-        if (current != null) {
-            options.setPopUpTo(current.getId(), true);
-        }
-        nav.navigate(R.id.homePageFragment, null, options.build());
+        val options = NavOptions.Builder()
+        nav.currentDestination?.let { options.setPopUpTo(it.id, true) }
+        nav.navigate(R.id.homePageFragment, null, options.build())
     }
 }

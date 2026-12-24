@@ -1,123 +1,108 @@
-package id.laukpauk.ui.common;
+package id.laukpauk.ui.common
 
-import android.app.Activity;
-import android.os.Bundle;
-import android.text.TextUtils;
-import android.util.Log;
-import android.widget.EditText;
-
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.IntentSenderRequest;
-import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
-import androidx.fragment.app.Fragment;
-
-import com.google.android.gms.auth.api.identity.GetPhoneNumberHintIntentRequest;
-import com.google.android.gms.auth.api.identity.Identity;
+import android.app.Activity
+import android.os.Bundle
+import android.util.Log
+import android.widget.EditText
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.fragment.app.Fragment
+import com.google.android.gms.auth.api.identity.GetPhoneNumberHintIntentRequest
+import com.google.android.gms.auth.api.identity.Identity
 
 /**
- * Offers the device's phone number for a phone field with Google's Phone Number Hint API: when the
- * (empty) field gets focus for the first time, a system sheet lists the SIM numbers; picking one fills the
- * field in the local format the backend expects ({@code +62812...} → {@code 0812...}). Needs no permission;
- * does nothing when Play services can't offer a number (no SIM, emulator, user declined before).
+ * Offers the device's phone number for a phone field with Google's Phone Number Hint API: when the (empty) field gets
+ * focus for the first time, a system sheet lists the SIM numbers; picking one fills the field in the local format the
+ * backend expects (`+62812...` → `0812...`). Needs no permission; does nothing when Play services can't offer a number
+ * (no SIM, emulator, user declined before).
  *
- * <pre>
- * private final PhoneNumberHint phoneHint = new PhoneNumberHint(this);   // field: registers the launcher
+ * ```
+ * private val phoneHint = PhoneNumberHint(this)   // property: registers the launcher
  * ...
- * phoneHint.attach(binding.phoneNumber);                                      // in onViewCreated
- * </pre>
- * The sheet is offered at most once per screen (kept across rotation); tapping the field again doesn't
- * re-open it, so typing a different number is never interrupted.
+ * phoneHint.attach(binding.phoneNumber)           // in onViewCreated
+ * ```
+ * The sheet is offered at most once per screen (kept across rotation); tapping the field again doesn't re-open it, so
+ * typing a different number is never interrupted.
  */
-public final class PhoneNumberHint {
+class PhoneNumberHint(private val fragment: Fragment) {
 
-    private static final String TAG = "PhoneNumberHint";
-    private static final String STATE_KEY = "id.laukpauk.phoneNumberHint";
+    private val launcher =
+        fragment.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { onPicked(it) }
+    private var field: EditText? = null
+    private var offered = false
+    private var stateRegistered = false
 
-    private final Fragment fragment;
-    private final ActivityResultLauncher<IntentSenderRequest> launcher;
-    @Nullable private EditText field;
-    private boolean offered;
-    private boolean stateRegistered;
-
-    /** Create it as a field initializer (or in onCreate) of the fragment. */
-    public PhoneNumberHint(Fragment fragment) {
-        this.fragment = fragment;
-        this.launcher = fragment.registerForActivityResult(
-                new ActivityResultContracts.StartIntentSenderForResult(), result -> {
-                    if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null
-                            || field == null || !fragment.isAdded()) {
-                        return;
-                    }
-                    try {
-                        String number = Identity.getSignInClient(fragment.requireActivity())
-                                .getPhoneNumberFromIntent(result.getData());
-                        String local = toLocal(number);
-                        if (!local.isEmpty() && TextUtils.isEmpty(field.getText())) {
-                            field.setText(local);
-                            field.setSelection(local.length());
-                        }
-                    } catch (Exception e) {
-                        Log.w(TAG, "phone number hint result", e);
-                    }
-                });
+    private fun onPicked(result: ActivityResult) {
+        val data = result.data
+        val field = field
+        if (result.resultCode != Activity.RESULT_OK || data == null || field == null || !fragment.isAdded) {
+            return
+        }
+        try {
+            val number = Identity.getSignInClient(fragment.requireActivity()).getPhoneNumberFromIntent(data)
+            val local = toLocal(number)
+            if (local.isNotEmpty() && field.text.isNullOrEmpty()) {
+                field.setText(local)
+                field.setSelection(local.length)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "phone number hint result", e)
+        }
     }
 
     /** Binds the hint to the phone field of the current view (call in onViewCreated). */
-    public void attach(EditText phoneField) {
-        this.field = phoneField;
+    fun attach(phoneField: EditText) {
+        field = phoneField
         if (!stateRegistered) {
-            stateRegistered = true;
-            Bundle restored = fragment.getSavedStateRegistry().consumeRestoredStateForKey(STATE_KEY);
-            if (restored != null) {
-                offered = restored.getBoolean("offered");
-            }
-            fragment.getSavedStateRegistry().registerSavedStateProvider(STATE_KEY, () -> {
-                Bundle b = new Bundle();
-                b.putBoolean("offered", offered);
-                return b;
-            });
+            stateRegistered = true
+            val registry = fragment.savedStateRegistry
+            registry.consumeRestoredStateForKey(STATE_KEY)?.let { offered = it.getBoolean("offered") }
+            registry.registerSavedStateProvider(STATE_KEY) { Bundle().apply { putBoolean("offered", offered) } }
         }
-        phoneField.setOnFocusChangeListener((v, hasFocus) -> {
+        phoneField.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
-                offer();
+                offer()
             }
-        });
+        }
         if (phoneField.hasFocus()) {
-            offer();
+            offer()
         }
     }
 
-    private void offer() {
-        if (offered || field == null || !TextUtils.isEmpty(field.getText()) || !fragment.isAdded()) {
-            return;
+    private fun offer() {
+        val field = field
+        if (offered || field == null || !field.text.isNullOrEmpty() || !fragment.isAdded) {
+            return
         }
-        offered = true;
+        offered = true
         Identity.getSignInClient(fragment.requireActivity())
-                .getPhoneNumberHintIntent(GetPhoneNumberHintIntentRequest.builder().build())
-                .addOnSuccessListener(pendingIntent -> {
-                    if (fragment.isAdded()) {
-                        launcher.launch(new IntentSenderRequest.Builder(pendingIntent).build());
-                    }
-                })
-                .addOnFailureListener(e -> Log.i(TAG, "no phone number hint available: " + e.getMessage()));
+            .getPhoneNumberHintIntent(GetPhoneNumberHintIntentRequest.builder().build())
+            .addOnSuccessListener { pendingIntent ->
+                if (fragment.isAdded) {
+                    launcher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+                }
+            }
+            .addOnFailureListener { Log.i(TAG, "no phone number hint available: ${it.message}") }
     }
 
-    /**
-     * The picked number (E.164, e.g. {@code +6281234567890}) as the app's phone fields expect it: digits only,
-     * Indonesian numbers with the leading 0 ({@code 081234567890}).
-     */
-    @VisibleForTesting
-    public static String toLocal(@Nullable String number) {
-        if (number == null) {
-            return "";
+    internal companion object {
+        private const val TAG = "PhoneNumberHint"
+        private const val STATE_KEY = "id.laukpauk.phoneNumberHint"
+        private val NOT_DIGITS = Regex("[^0-9]")
+
+        /**
+         * The picked number (E.164, e.g. `+6281234567890`) as the app's phone fields expect it: digits only,
+         * Indonesian numbers with the leading 0 (`081234567890`).
+         */
+        fun toLocal(number: String?): String {
+            val international = number.orEmpty().trim().startsWith("+")
+            val digits = number.orEmpty().replace(NOT_DIGITS, "")
+            return if (digits.startsWith("62") && (international || digits.length >= 11)) {
+                "0" + digits.substring(2)
+            } else {
+                digits
+            }
         }
-        boolean international = number.trim().startsWith("+");
-        String digits = number.replaceAll("[^0-9]", "");
-        if (digits.startsWith("62") && (international || digits.length() >= 11)) {
-            return "0" + digits.substring(2);
-        }
-        return digits;
     }
 }

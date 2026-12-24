@@ -1,61 +1,47 @@
-package id.laukpauk.ui.common;
+package id.laukpauk.ui.common
 
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.view.View;
-
-import androidx.annotation.Nullable;
-
-import id.laukpauk.databinding.ViewSearchBoxBinding;
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
+import id.laukpauk.databinding.ViewSearchBoxBinding
 
 /**
- * Binds {@code layout/view_search_box.xml} (include it with an id, e.g. {@code binding.search}): the IME
- * search action and the search button call {@code onSearch}; the clear button (visible while there is text)
- * empties the field and calls {@code onClear}.
+ * Binds `layout/view_search_box.xml` (include it with an id, e.g. `binding.search`): the IME search action and the
+ * search button call `onSearch`; the clear button (visible while there is text) empties the field and calls `onClear`.
+ * [SearchField] is its Compose version.
  */
-public final class SearchBox {
-    private SearchBox() {}
+object SearchBox {
 
-    public interface OnSearch {
-        void onSearch(String query);
+    fun interface OnSearch {
+        fun onSearch(query: String)
     }
 
-    public static void bind(ViewSearchBoxBinding b, @Nullable CharSequence hint, @Nullable String initialText,
-                            OnSearch onSearch, @Nullable Runnable onClear) {
+    @JvmStatic
+    fun bind(
+        b: ViewSearchBoxBinding,
+        hint: CharSequence?,
+        initialText: String?,
+        onSearch: OnSearch,
+        onClear: Runnable?,
+    ) {
         if (hint != null) {
-            b.field.setHint(hint);
+            b.field.hint = hint
         }
-        b.field.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                b.clearButton.setVisibility(s.length() > 0 ? View.VISIBLE : View.GONE);
-            }
-        });
-        setText(b, initialText);
-        b.field.setOnEditorActionListener((v, actionId, event) -> {
-            onSearch.onSearch(b.field.getText().toString());
-            return true;
-        });
-        b.searchButton.setOnClickListener(v -> onSearch.onSearch(b.field.getText().toString()));
-        b.clearButton.setOnClickListener(v -> {
-            setText(b, "");
-            if (onClear != null) {
-                onClear.run();
-            }
-        });
+        b.field.doAfterTextChanged { b.clearButton.isVisible = !it.isNullOrEmpty() }
+        setText(b, initialText)
+        b.field.setOnEditorActionListener { _, _, _ ->
+            onSearch.onSearch(b.field.text.toString())
+            true
+        }
+        b.searchButton.setOnClickListener { onSearch.onSearch(b.field.text.toString()) }
+        b.clearButton.setOnClickListener {
+            setText(b, "")
+            onClear?.run()
+        }
     }
 
-    public static void setText(ViewSearchBoxBinding b, @Nullable String text) {
-        String t = text == null ? "" : text;
-        b.field.setText(t);
-        b.field.setSelection(t.length());
+    @JvmStatic
+    fun setText(b: ViewSearchBoxBinding, text: String?) {
+        b.field.setText(text.orEmpty())
+        b.field.setSelection(text.orEmpty().length)
     }
 }

@@ -1,167 +1,130 @@
-package id.laukpauk.ui.common;
+package id.laukpauk.ui.common
 
-import android.Manifest;
-import android.content.ContentResolver;
-import android.content.Context;
-import android.content.pm.PackageManager;
-import android.net.Uri;
-
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.PickVisualMediaRequest;
-import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.core.content.ContextCompat;
-import androidx.core.content.FileProvider;
-import androidx.fragment.app.Fragment;
-
-import com.google.android.material.bottomsheet.BottomSheetDialog;
-
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-
-import id.laukpauk.databinding.SheetAccountImageSourceBinding;
-import id.laukpauk.di.AppContainer;
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.view.LayoutInflater
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.fragment.app.Fragment
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import id.laukpauk.databinding.SheetAccountImageSourceBinding
+import id.laukpauk.di.AppContainer
+import java.io.File
+import java.io.IOException
 
 /**
- * Camera / gallery picker: a small sheet "Dari Kamera" / "Dari Galery Handphone", the
- * system photo picker (no storage permission) or the camera into the FileProvider cache dir with the CAMERA
- * permission. Create it in the fragment's {@code onCreate} (it registers activity-result launchers, which
- * must happen before the fragment is STARTED) and call {@link #show()} from a click.
+ * Camera / gallery picker: a small sheet "Dari Kamera" / "Dari Galery Handphone", the system photo picker (no storage
+ * permission) or the camera into the FileProvider cache dir with the CAMERA permission. Create it in the fragment's
+ * `onCreate` (it registers activity-result launchers, which must happen before the fragment is STARTED) and call
+ * [show] from a click.
  */
-public final class ImagePicker {
+class ImagePicker(private val fragment: Fragment, private val callback: Callback) {
 
-    public interface Callback {
+    fun interface Callback {
         /** The picked image as a file in the app cache (copied from the content URI). */
-        void onPicked(File image);
+        fun onPicked(image: File)
     }
-
-    private final Fragment fragment;
-    private final Callback callback;
-    private final ActivityResultLauncher<PickVisualMediaRequest> pickLauncher;
-    private final ActivityResultLauncher<Uri> takeLauncher;
-    private final ActivityResultLauncher<String> permissionLauncher;
 
     /** The file the camera is currently writing to. */
-    private File cameraTarget;
+    private var cameraTarget: File? = null
 
-    public ImagePicker(Fragment fragment, Callback callback) {
-        this.fragment = fragment;
-        this.callback = callback;
-        pickLauncher = fragment.registerForActivityResult(new ActivityResultContracts.PickVisualMedia(),
-                this::onGalleryResult);
-        takeLauncher = fragment.registerForActivityResult(new ActivityResultContracts.TakePicture(), ok -> {
-            File target = cameraTarget;
-            cameraTarget = null;
-            if (Boolean.TRUE.equals(ok) && target != null && target.exists() && target.length() > 0) {
-                callback.onPicked(target);
-            }
-        });
-        permissionLauncher = fragment.registerForActivityResult(new ActivityResultContracts.RequestPermission(),
-                granted -> {
-                    if (Boolean.TRUE.equals(granted)) {
-                        launchCamera();
-                    }
-                });
+    private val pickLauncher =
+        fragment.registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { onGalleryResult(it) }
+
+    private val takeLauncher = fragment.registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val target = cameraTarget
+        cameraTarget = null
+        if (ok && target != null && target.exists() && target.length() > 0) {
+            callback.onPicked(target)
+        }
     }
+
+    private val permissionLauncher =
+        fragment.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                launchCamera()
+            }
+        }
 
     /** Shows the source chooser. */
-    public void show() {
-        if (!fragment.isAdded()) {
-            return;
+    fun show() {
+        if (!fragment.isAdded) {
+            return
         }
-        final BottomSheetDialog dialog = new BottomSheetDialog(fragment.requireContext());
-        SheetAccountImageSourceBinding sheet = SheetAccountImageSourceBinding.inflate(android.view.LayoutInflater.from(fragment.requireContext()));
-        sheet.optionCamera.setOnClickListener(v -> {
-            dialog.dismiss();
-            openCamera();
-        });
-        sheet.optionGallery.setOnClickListener(v -> {
-            dialog.dismiss();
-            openGallery();
-        });
-        dialog.setContentView(sheet.getRoot());
-        dialog.show();
+        val dialog = BottomSheetDialog(fragment.requireContext())
+        val sheet = SheetAccountImageSourceBinding.inflate(LayoutInflater.from(fragment.requireContext()))
+        sheet.optionCamera.setOnClickListener {
+            dialog.dismiss()
+            openCamera()
+        }
+        sheet.optionGallery.setOnClickListener {
+            dialog.dismiss()
+            openGallery()
+        }
+        dialog.setContentView(sheet.root)
+        dialog.show()
     }
 
-    // ------------------------------------------------------------------ camera
-
-    private void openCamera() {
-        Context ctx = fragment.requireContext();
-        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            launchCamera();
+    private fun openCamera() {
+        val granted = ContextCompat.checkSelfPermission(fragment.requireContext(), Manifest.permission.CAMERA)
+        if (granted == PackageManager.PERMISSION_GRANTED) {
+            launchCamera()
         } else {
-            permissionLauncher.launch(Manifest.permission.CAMERA);
+            permissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
-    private void launchCamera() {
-        if (!fragment.isAdded()) {
-            return;
+    private fun launchCamera() {
+        if (!fragment.isAdded) {
+            return
         }
         try {
-            Context ctx = fragment.requireContext();
-            cameraTarget = new File(imagesDir(ctx), "IMG_" + System.currentTimeMillis() + ".jpg");
-            Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", cameraTarget);
-            takeLauncher.launch(uri);
-        } catch (RuntimeException e) {
-            cameraTarget = null;
+            val context = fragment.requireContext()
+            val target = File(imagesDir(context), "IMG_${System.currentTimeMillis()}.jpg")
+            cameraTarget = target
+            takeLauncher.launch(FileProvider.getUriForFile(context, context.packageName + ".fileprovider", target))
+        } catch (e: RuntimeException) {
+            cameraTarget = null
         }
     }
 
-    // ------------------------------------------------------------------ gallery
-
-    private void openGallery() {
-        pickLauncher.launch(new PickVisualMediaRequest.Builder()
-                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
-                .build());
+    private fun openGallery() {
+        pickLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
-    private void onGalleryResult(Uri uri) {
-        if (uri == null || !fragment.isAdded()) {
-            return;
+    private fun onGalleryResult(uri: Uri?) {
+        if (uri == null || !fragment.isAdded) {
+            return
         }
-        final Context ctx = fragment.requireContext().getApplicationContext();
-        final AppContainer container = AppContainer.from(ctx);
-        container.executors.diskIO().execute(() -> {
-            File copy;
-            try {
-                copy = copyToCache(ctx, uri);
-            } catch (IOException e) {
-                copy = null;
+        val context = fragment.requireContext().applicationContext
+        val executors = AppContainer.from(context).executors
+        executors.diskIO().execute {
+            val copy = try {
+                copyToCache(context, uri)
+            } catch (e: IOException) {
+                null
             }
-            final File result = copy;
-            if (result != null) {
-                container.executors.mainThread().execute(() -> callback.onPicked(result));
+            if (copy != null) {
+                executors.mainThread().execute { callback.onPicked(copy) }
             }
-        });
+        }
     }
 
-    private static File imagesDir(Context ctx) {
-        File dir = new File(ctx.getCacheDir(), "images");
-        if (!dir.exists()) {
-            dir.mkdirs();
-        }
-        return dir;
-    }
+    private companion object {
 
-    /** Copies the picked content Uri into cacheDir/images (uploads need a File). Runs on a background thread. */
-    private static File copyToCache(Context ctx, Uri uri) throws IOException {
-        ContentResolver resolver = ctx.getContentResolver();
-        String type = resolver.getType(uri);
-        String extension = "image/png".equals(type) ? ".png" : ".jpg";
-        File target = new File(imagesDir(ctx), "PICK_" + System.currentTimeMillis() + extension);
-        try (InputStream in = resolver.openInputStream(uri); OutputStream out = new FileOutputStream(target)) {
-            if (in == null) {
-                return null;
-            }
-            byte[] buffer = new byte[16 * 1024];
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-            }
+        fun imagesDir(context: Context): File = File(context.cacheDir, "images").apply { mkdirs() }
+
+        /** Copies the picked content Uri into cacheDir/images (uploads need a File). Runs on a background thread. */
+        fun copyToCache(context: Context, uri: Uri): File? {
+            val extension = if (context.contentResolver.getType(uri) == "image/png") ".png" else ".jpg"
+            val target = File(imagesDir(context), "PICK_${System.currentTimeMillis()}$extension")
+            val input = context.contentResolver.openInputStream(uri) ?: return null
+            input.use { from -> target.outputStream().use { to -> from.copyTo(to) } }
+            return target
         }
-        return target;
     }
 }

@@ -1,105 +1,89 @@
-package id.laukpauk.ui.common;
+package id.laukpauk.ui.common
 
-import android.widget.ImageView;
-
-import androidx.annotation.Nullable;
-
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.request.RequestOptions;
-
-import id.laukpauk.R;
+import android.widget.ImageView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.request.RequestOptions
+import id.laukpauk.R
 
 /**
- * Image loading with Glide. Bundled images live in {@code assets/img/}; server images are the full URLs the API
- * sends.
+ * Image loading with Glide, for the XML screens (Compose: [NetworkImage], [AssetImage]). Bundled images live in
+ * `assets/img/`; server images are the full URLs the API sends.
  */
-public final class Images {
-    private Images() {}
+object Images {
 
-    /** A bundled image, e.g. {@code Images.asset(iv, "notifications/order.png")}. */
-    public static void asset(ImageView view, String pathInAssetsImg) {
-        Glide.with(view).load("file:///android_asset/img/" + pathInAssetsImg).into(view);
+    /** A bundled image, e.g. `Images.asset(iv, "notifications/order.png")`. */
+    @JvmStatic
+    fun asset(view: ImageView, pathInAssetsImg: String?) {
+        Glide.with(view).load("file:///android_asset/img/$pathInAssetsImg").into(view)
     }
 
     /** A server image with the "no image" placeholder while loading and on error. */
-    public static void url(ImageView view, String url) {
-        Glide.with(view).load(url)
-                .apply(new RequestOptions().placeholder(R.drawable.no_image).error(R.drawable.no_image))
-                .into(view);
+    @JvmStatic
+    fun url(view: ImageView, url: String?) {
+        Glide.with(view).load(url).apply(orNoImage(RequestOptions())).into(view)
     }
 
-    /** Same as {@link #url}, cropped to a circle. */
-    public static void circle(ImageView view, String url) {
-        Glide.with(view).load(url)
-                .apply(RequestOptions.circleCropTransform().placeholder(R.drawable.no_image).error(R.drawable.no_image))
-                .into(view);
+    /** Same as [url], cropped to a circle. */
+    @JvmStatic
+    fun circle(view: ImageView, url: String?) {
+        Glide.with(view).load(url).apply(orNoImage(RequestOptions.circleCropTransform())).into(view)
     }
 
     /**
      * A server photo in a list or a tile: its small copy (400 px wide, made by the backend at upload), falling back to
      * the photo itself when there is none (photos stored before small copies existed).
      */
-    public static void small(ImageView view, String url) {
-        RequestOptions options = new RequestOptions().placeholder(R.drawable.no_image).error(R.drawable.no_image);
+    @JvmStatic
+    fun small(view: ImageView, url: String?) = small(view, url, orNoImage(RequestOptions()))
+
+    /** Same as [small], cropped to a circle. */
+    @JvmStatic
+    fun smallCircle(view: ImageView, url: String?) =
+        small(view, url, orNoImage(RequestOptions.circleCropTransform()))
+
+    private fun small(view: ImageView, url: String?, options: RequestOptions) {
         Glide.with(view).load(smallCopy(url))
-                .apply(options)
-                .error(Glide.with(view).load(url).apply(options))
-                .into(view);
+            .apply(options)
+            .error(Glide.with(view).load(url).apply(options))
+            .into(view)
     }
 
-    /** Same as {@link #small}, cropped to a circle. */
-    public static void smallCircle(ImageView view, String url) {
-        RequestOptions options = RequestOptions.circleCropTransform()
-                .placeholder(R.drawable.no_image).error(R.drawable.no_image);
-        Glide.with(view).load(smallCopy(url))
-                .apply(options)
-                .error(Glide.with(view).load(url).apply(options))
-                .into(view);
-    }
+    private fun orNoImage(options: RequestOptions): RequestOptions =
+        options.placeholder(R.drawable.no_image).error(R.drawable.no_image)
 
     /** A stored photo's small copy: .../0190...ab.webp -> .../0190...ab_thumb.webp; other URLs as they are. */
-    static String smallCopy(@Nullable String url) {
-        String u = url == null ? "" : url;
-        return u.endsWith(".webp") && !u.endsWith("_thumb.webp")
-                ? u.substring(0, u.length() - ".webp".length()) + "_thumb.webp" : u;
+    internal fun smallCopy(url: String?): String {
+        val u = url.orEmpty()
+        return if (u.endsWith(".webp") && !u.endsWith("_thumb.webp")) u.removeSuffix(".webp") + "_thumb.webp" else u
     }
 
-    /** A full image URL from the API, {@code http://} upgraded to {@code https://} (the app allows no cleartext). */
-    private static String https(@Nullable String photo) {
-        String p = photo == null ? "" : photo.trim();
-        if (p.regionMatches(true, 0, "http://", 0, 7)) {
-            return "https://" + p.substring(7);
-        }
-        return p;
+    /** A full image URL from the API, `http://` upgraded to `https://` (the app allows no cleartext). */
+    private fun https(photo: String?): String {
+        val p = photo.orEmpty().trim()
+        return if (p.startsWith("http://", ignoreCase = true)) "https://" + p.substring(7) else p
     }
 
-    /** A user photo: the full URL {@code GET buyer/users/me} sends. */
-    public static String user(@Nullable String photo) {
-        return https(photo);
-    }
+    /** A user photo: the full URL `GET buyer/users/me` sends. */
+    @JvmStatic
+    fun user(photo: String?): String = https(photo)
 
-    /** A hero banner picture: the full URL {@code GET buyer/banners} sends. */
-    public static String banner(@Nullable String photo) {
-        return https(photo);
-    }
+    /** A hero banner picture: the full URL `GET buyer/banners` sends. */
+    @JvmStatic
+    fun banner(photo: String?): String = https(photo)
 
-    /** A voucher picture: the full URL {@code GET buyer/vouchers} sends. */
-    public static String voucher(@Nullable String photo) {
-        return https(photo);
-    }
+    /** A voucher picture: the full URL `GET buyer/vouchers` sends. */
+    @JvmStatic
+    fun voucher(photo: String?): String = https(photo)
 
-    /** A recipe photo: the full URL {@code buyer/recipes} sends. */
-    public static String recipe(@Nullable String photo) {
-        return https(photo);
-    }
+    /** A recipe photo: the full URL `buyer/recipes` sends. */
+    @JvmStatic
+    fun recipe(photo: String?): String = https(photo)
 
-    /** A product category photo: the full URL {@code buyer/product_categories} sends. */
-    public static String productCategory(@Nullable String photo) {
-        return https(photo);
-    }
+    /** A product category photo: the full URL `buyer/product_categories` sends. */
+    @JvmStatic
+    fun productCategory(photo: String?): String = https(photo)
 
-    /** A product photo: the full URL {@code GET buyer/products} (and the sections, cart, ...) sends. */
-    public static String product(@Nullable String photo) {
-        return https(photo);
-    }
+    /** A product photo: the full URL `GET buyer/products` (and the sections, cart, ...) sends. */
+    @JvmStatic
+    fun product(photo: String?): String = https(photo)
 }
