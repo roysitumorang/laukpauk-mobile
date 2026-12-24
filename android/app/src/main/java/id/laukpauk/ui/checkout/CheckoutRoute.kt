@@ -7,6 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.laukpauk.R
 import id.laukpauk.data.model.orders.BuyerTransaction
+import id.laukpauk.ui.common.AlertButton
 import id.laukpauk.ui.delivery.askDelivery
 import id.laukpauk.ui.nav.OnEach
 import id.laukpauk.ui.nav.RequireSignIn
@@ -77,20 +78,21 @@ private fun ScreenHost.tellRejected(event: CheckoutEvent.VoucherRejected) {
 
 private fun ScreenHost.tellFailed(reason: String) {
     val message = reason.ifEmpty { getString(R.string.checkout_failed) }
-    alert(getString(R.string.checkout_failed_title), message, getString(R.string.checkout_try_again))
+    alert(getString(R.string.checkout_failed_title), message, AlertButton(getString(R.string.checkout_try_again)))
 }
 
 // ------------------------------------------------------------------ schedule
 
 private fun ScreenHost.tellScheduleClosed() = alert(
     getString(R.string.checkout_schedule_closed_title), getString(R.string.checkout_schedule_closed),
-    getString(R.string.checkout_choose_other_schedule), { chooseNewSchedule() },
-    getString(R.string.checkout_next_time), { restart() },
+    AlertButton(getString(R.string.checkout_next_time)) { restart() },
+    AlertButton(getString(R.string.checkout_choose_other_schedule)) { chooseNewSchedule() },
 )
 
 private fun ScreenHost.confirmNewSchedule() = alert(
     getString(R.string.checkout_edit_address_schedule), getString(R.string.checkout_edit_confirmation),
-    getString(R.string.checkout_continue), { chooseNewSchedule() }, no = getString(R.string.cancel), isCancelable = true,
+    AlertButton(getString(R.string.cancel)), AlertButton(getString(R.string.checkout_continue)) { chooseNewSchedule() },
+    isCancelable = true,
 )
 
 /** Forgets the address and schedule and asks again; then the app starts again from the splash. */

@@ -76,7 +76,7 @@ fun ScreenHost.rememberImagePicker(onPicked: (File) -> Unit): () -> Unit {
         }
     }
     return {
-        activity.showSheet { dismiss ->
+        sheet { dismiss ->
             ImageSources(
                 onCamera = {
                     dismiss()

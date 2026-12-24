@@ -6,10 +6,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +61,7 @@ import kotlinx.coroutines.launch
  * screen inside the system bars, the display cutout and above the keyboard. Back navigation, including the predictive
  * back gesture, is handled by the NavController.
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
 
     lateinit var navController: NavHostController
         private set
@@ -108,6 +108,7 @@ class MainActivity : AppCompatActivity() {
             }
             BottomBar(nav)
         }
+        messages.Dialogs()
         DeliveryFlowDialogs(DeliveryFlowViewModel.of(this), nav)
         AppDialogs(viewModel, onUpdate = { openUrl(PLAY_URL) })
         LaunchedEffect(nav) {

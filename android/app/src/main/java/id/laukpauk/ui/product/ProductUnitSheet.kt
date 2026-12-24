@@ -42,7 +42,6 @@ import id.laukpauk.ui.common.Images
 import id.laukpauk.ui.common.MenuText
 import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.SmallButton
-import id.laukpauk.ui.common.showSheet
 import id.laukpauk.ui.nav.Screen
 import id.laukpauk.ui.nav.ScreenHost
 import id.laukpauk.ui.theme.LaukpaukTheme
@@ -55,7 +54,7 @@ private const val MAX_QUANTITY = 10
  * The "Pilihan Satuan" bottom sheet: pick a variant (unit) of a product and a quantity, and add it to the cart
  * (`POST buyer/cart`). [product] is null when it could not be loaded.
  */
-internal fun ScreenHost.showUnitSheet(product: BuyerProduct?) = activity.showSheet { dismiss ->
+internal fun ScreenHost.showUnitSheet(product: BuyerProduct?) = sheet { dismiss ->
     var isAdding by remember { mutableStateOf(false) }
     ProductUnitSheetContent(product, isAdding) { variant, quantity ->
         if (!isSignedIn) {

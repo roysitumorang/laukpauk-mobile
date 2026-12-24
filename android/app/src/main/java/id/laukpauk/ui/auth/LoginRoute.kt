@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.laukpauk.R
+import id.laukpauk.ui.common.AlertButton
 import id.laukpauk.ui.common.sendCode
 import id.laukpauk.ui.nav.OnEach
 import id.laukpauk.ui.nav.Screen
@@ -60,7 +61,8 @@ private fun ScreenHost.refused(message: String, login: String) {
 }
 
 private fun ScreenHost.offer(message: String, @StringRes action: Int, screen: Screen) = alert(
-    getString(R.string.auth_login_heading), message, getString(action), { open(screen) }, no = getString(R.string.auth_close),
+    getString(R.string.auth_login_heading), message,
+    AlertButton(getString(R.string.auth_close)), AlertButton(getString(action)) { open(screen) },
 )
 
 /** Signed in: back to where the user came from, or first confirms the phone (it can be skipped there). */
