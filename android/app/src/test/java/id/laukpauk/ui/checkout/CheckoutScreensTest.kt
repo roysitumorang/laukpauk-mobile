@@ -87,11 +87,7 @@ class CheckoutScreensTest : ScreenTest() {
         assertTexts("Anda harus melengkapi terlebih dahulu data - data yang diperlukan")
     }
 
-    /** The checkbox beside "Gunakan Poin". */
-    private fun tapPoints() {
-        activity.findViewById<android.view.View>(R.id.cbPoint).performClick()
-        idle()
-    }
+    private fun tapPoints() = tap("Gunakan Poin")
 
     @Test
     fun `points and a voucher exclude each other`() {
@@ -148,7 +144,7 @@ class CheckoutScreensTest : ScreenTest() {
     }
 
     /** The promo code is the last field. */
-    private fun promo(code: String) = type(code, 4)
+    private fun promo(code: String) = type(code, 3)
 
     @Test
     fun `promo codes`() {
@@ -173,7 +169,7 @@ class CheckoutScreensTest : ScreenTest() {
     private fun openPayment() {
         openCheckout()
         backend.answer("GET buyer/payment_channels?amount=60000", """{"data":[{"id":"q1","name":"QRIS","channel_code":"QRIS"},{"id":"b1","name":"BCA Virtual Account","channel_code":"BCA"}]}""")
-        type("Pagar hijau", 3)
+        type("Pagar hijau", 2)
         tap("Bayar")
         assertTexts("Metode Pembayaran", "QRIS", "BCA Virtual Account")
         assertNoTexts("Buat Orderan")

@@ -3,7 +3,6 @@ package id.laukpauk.ui.orders
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.graphics.Bitmap
-import android.view.ViewGroup
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.getSystemService
 import androidx.core.graphics.createBitmap
-import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -39,7 +37,6 @@ import id.laukpauk.data.model.orders.BuyerTransaction
 import id.laukpauk.ui.common.Messages
 import id.laukpauk.ui.common.PrimaryButton
 import id.laukpauk.ui.common.SecondaryButton
-import id.laukpauk.ui.common.composeScreen
 import id.laukpauk.ui.common.openUrl
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Dates
@@ -127,21 +124,6 @@ internal fun Fragment.copyPaymentCode(code: String) {
 internal fun Fragment.openPaymentPage(url: String) {
     if (!openUrl(url)) {
         Messages.snack(this, getString(R.string.payment_open_failed))
-    }
-}
-
-/** [PaymentPanel] in a screen that is still in XML. */
-object PaymentPanelView {
-
-    @JvmStatic
-    fun bind(fragment: Fragment, container: ViewGroup, order: BuyerTransaction?) {
-        container.removeAllViews()
-        container.isVisible = order?.isPayable == true
-        if (order != null && container.isVisible) {
-            container.addView(
-                fragment.composeScreen { PaymentPanel(order, fragment::copyPaymentCode, fragment::openPaymentPage) },
-            )
-        }
     }
 }
 

@@ -58,6 +58,18 @@ fun FormField(
     )
 }
 
+/** A field of a form that only shows [text]. */
+@Composable
+fun ReadOnlyField(text: String, label: String, modifier: Modifier = Modifier) = OutlinedTextField(
+    text,
+    {},
+    modifier.fillMaxWidth(),
+    readOnly = true,
+    textStyle = MaterialTheme.typography.bodyMedium,
+    label = { Text(label) },
+    shape = MaterialTheme.shapes.small,
+)
+
 /** A password field with an eye to show it. */
 @Composable
 fun PasswordFormField(

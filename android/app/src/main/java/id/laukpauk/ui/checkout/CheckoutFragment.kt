@@ -1,324 +1,144 @@
-package id.laukpauk.ui.checkout;
+package id.laukpauk.ui.checkout
 
-import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.EditText;
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.fragment.findNavController
+import androidx.navigation.navOptions
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import id.laukpauk.R
+import id.laukpauk.data.model.orders.BuyerTransaction
+import id.laukpauk.di.AppContainer
+import id.laukpauk.di.ViewModelFactory
+import id.laukpauk.ui.common.AuthGate
+import id.laukpauk.ui.common.Messages
+import id.laukpauk.ui.common.collectWhileStarted
+import id.laukpauk.ui.common.composeScreen
+import id.laukpauk.ui.delivery.DeliveryFlow
+import id.laukpauk.util.Currency
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.NavController;
-import androidx.navigation.fragment.NavHostFragment;
+/** Recipient form, delivery schedule, payment summary and the "Bayar" bar. Needs a signed-in, verified user. */
+class CheckoutFragment : Fragment() {
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
-
-import id.laukpauk.R;
-import id.laukpauk.util.Currency;
-import id.laukpauk.data.model.voucher.Voucher;
-import id.laukpauk.data.model.orders.BuyerTransaction;
-import id.laukpauk.data.repository.CheckoutRepository;
-import id.laukpauk.databinding.FragmentCheckoutBinding;
-import id.laukpauk.di.AppContainer;
-import id.laukpauk.di.ViewModelFactory;
-import id.laukpauk.ui.common.AppBars;
-import id.laukpauk.ui.common.AuthGate;
-import id.laukpauk.ui.delivery.DeliveryFlow;
-
-/**
- * Recipient form, delivery schedule, payment summary and the "Bayar" bar. Needs a signed-in,
- * verified user. State lives in {@link CheckoutViewModel}; the sections are bound by small helper classes.
- */
-public class CheckoutFragment extends Fragment {
-
-    private FragmentCheckoutBinding binding;
-    private CheckoutViewModel vm;
-    private AppContainer c;
-    private SubTotalSection subTotal;
-    private ShippingScheduleSection schedule;
-    private PaymentSummarySection summary;
-    private PaymentSheet paymentSheet;
-    private boolean begun;
-
-    @Nullable
-    @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
-        binding = FragmentCheckoutBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    private val viewModel: CheckoutViewModel by viewModels {
+        val c = AppContainer.from(requireContext())
+        ViewModelFactory.of { CheckoutViewModel(c.checkoutRepository, c.paymentRepository, c.deliveryRepository) }
     }
 
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        c = AppContainer.from(requireContext());
-        vm = new ViewModelProvider(this, ViewModelFactory.of(
-                () -> new CheckoutViewModel(c.checkoutRepository, c.paymentRepository)))
-                .get(CheckoutViewModel.class);
-        AppBars.setup(this, binding.appBar, getString(R.string.checkout_title));
-        begun = false;
-        AuthGate.require(this, this::begin);
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        if (paymentSheet != null) {
-            paymentSheet.dismiss();
-            paymentSheet = null;
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        composeScreen {
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            val vouchers by viewModel.vouchers.state.collectAsStateWithLifecycle()
+            val channels by viewModel.channels.state.collectAsStateWithLifecycle()
+            CheckoutScreen(
+                state,
+                viewModel.fields,
+                vouchers,
+                channels,
+                CheckoutActions(
+                    onBack = { findNavController().navigateUp() },
+                    onRefresh = viewModel::load,
+                    onEditSchedule = ::confirmNewSchedule,
+                    onOpenVouchers = { viewModel.vouchers.load(keepsResult = false) },
+                    onChooseVoucher = viewModel::chooseVoucher,
+                    onRemoveVoucher = viewModel::removeVoucher,
+                    onUsePoints = viewModel::usePoints,
+                    onPromoCode = viewModel::checkPromoCode,
+                    onRefuse = { info(it) },
+                    onOpenPayment = { viewModel.channels.load(keepsResult = false) },
+                    onOrder = viewModel::placeOrder,
+                ),
+            )
         }
-        binding = null;
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        viewModel.events.collectWhileStarted(viewLifecycleOwner, ::handle)
+        AuthGate.require(this) { viewModel.start() }
     }
 
-    private NavController nav() {
-        return NavHostFragment.findNavController(this);
-    }
-
-    private void begin() {
-        if (binding == null || begun) {
-            return;
-        }
-        begun = true;
-        subTotal = new SubTotalSection(binding.subTotal, this::onPay);
-        schedule = new ShippingScheduleSection(binding.schedule, this::onEditSchedule);
-        summary = new PaymentSummarySection(binding.summary, new PaymentSummarySection.Listener() {
-            @Override
-            public void onChooseVoucher() {
-                chooseVoucher();
-            }
-
-            @Override
-            public void onCancelVoucher() {
-                vm.removeVoucher();
-            }
-
-            @Override
-            public void onPointUsed(boolean used) {
-                vm.setPointUsed(used);
-            }
-
-            @Override
-            public void onPromoCode(String code) {
-                vm.onPromoCode(code);
-            }
-        });
-        fillForm();
-        watch(binding.etName, vm::setName);
-        watch(binding.etPhone, vm::setPhone);
-        watch(binding.etNote, vm::setNote);
-        binding.refresh.setColorSchemeResources(R.color.brand_dark);
-        binding.refresh.setOnRefreshListener(() -> {
-            vm.refresh();
-            binding.refresh.setRefreshing(false);
-        });
-
-        c.deliveryRepository.selection().observe(getViewLifecycleOwner(), sel -> vm.reloadSchedule());
-        vm.schedule().observe(getViewLifecycleOwner(),
-                j -> schedule.render(j, c.deliveryRepository.current().address));
-        vm.phase().observe(getViewLifecycleOwner(), phase -> {
-            boolean ready = phase == CheckoutViewModel.PHASE_READY;
-            binding.content.setVisibility(ready ? View.VISIBLE : View.GONE);
-            binding.subTotal.getRoot().setVisibility(ready ? View.VISIBLE : View.GONE);
-            binding.progress.setVisibility(ready ? View.GONE : View.VISIBLE);
-        });
-        vm.summary().observe(getViewLifecycleOwner(), s -> {
-            subTotal.render(s);
-            summary.render(s);
-        });
-        vm.formLoaded().observe(getViewLifecycleOwner(), e -> {
-            if (e != null && e.consume() != null) {
-                fillForm();
-            }
-        });
-        vm.redirect().observe(getViewLifecycleOwner(), e -> {
-            Integer step = e == null ? null : e.consume();
-            if (step != null) {
-                onRedirect(step);
-            }
-        });
-        vm.voucherRejected().observe(getViewLifecycleOwner(), e -> {
-            Voucher v = e == null ? null : e.consume();
-            if (v != null) {
-                // none of the cart's products count for it, or not enough of them
-                String message = vm.eligibleShoppingCost(v) <= 0
-                        ? getString(R.string.checkout_voucher_no_eligible_products)
-                        : getString(v.excludedProductsCount > 0 ? R.string.checkout_voucher_not_eligible
-                                : R.string.checkout_voucher_not, Currency.formatRupiah(v.minimumShopping, 0));
-                new MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.checkout_voucher_not_title)
-                        .setMessage(message)
-                        .setPositiveButton(R.string.checkout_ok, null)
-                        .show();
-            }
-        });
-        vm.orderResult().observe(getViewLifecycleOwner(), e -> {
-            CheckoutViewModel.OrderOutcome outcome = e == null ? null : e.consume();
-            if (outcome != null) {
-                onOrderOutcome(outcome);
-            }
-        });
-        vm.start();
-    }
-
-    // ------------------------------------------------------------------ form
-
-    private void fillForm() {
-        setText(binding.etName, vm.name());
-        setText(binding.etPhone, vm.phone());
-        setText(binding.etAddress, vm.address());
-        setText(binding.etNote, vm.note());
-    }
-
-    private static void setText(EditText e, String value) {
-        if (!e.getText().toString().equals(value)) {
-            e.setText(value);
+    private fun handle(event: CheckoutEvent) {
+        when (event) {
+            // the mobile phone is confirmed with a code the buyer sends from its WhatsApp
+            CheckoutEvent.ConfirmPhone -> findNavController().navigate(R.id.registrationOtpFragment)
+            CheckoutEvent.PhoneNotConfirmed -> findNavController().navigate(R.id.oTPNotCompletedFragment)
+            CheckoutEvent.ScheduleClosed -> tellScheduleClosed()
+            CheckoutEvent.NothingToOrder -> info(R.string.checkout_insufficient) { restart() }
+            is CheckoutEvent.VoucherRejected -> tellRejected(event)
+            is CheckoutEvent.Ordered -> openSuccess(event.transaction)
+            is CheckoutEvent.OrderFailed -> tellFailed(event.reason)
         }
     }
 
-    private interface TextSink {
-        void accept(String value);
-    }
+    private fun info(@StringRes message: Int, afterOk: Runnable? = null) =
+        Messages.info(this, getString(R.string.checkout_title), getString(message), afterOk)
 
-    private static void watch(EditText e, TextSink sink) {
-        e.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+    private fun alert() = MaterialAlertDialogBuilder(requireContext())
 
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                sink.accept(s.toString());
-            }
-        });
-    }
-
-    private void info(int title, int message, @Nullable Runnable afterOk) {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(title)
-                .setMessage(message)
-                .setCancelable(false)
-                .setPositiveButton(R.string.checkout_ok, (d, w) -> {
-                    if (afterOk != null) {
-                        afterOk.run();
-                    }
-                })
-                .show();
-    }
-
-    // ------------------------------------------------------------------ prerequisites
-
-    private void onRedirect(int step) {
-        switch (step) {
-            case CheckoutRepository.STEP_NOT_VERIFIED:
-                // the mobile phone is confirmed with a code the buyer sends from its WhatsApp
-                nav().navigate(R.id.registrationOtpFragment);
-                break;
-            case CheckoutRepository.STEP_OTP_NOT_COMPLETED:
-                nav().navigate(R.id.oTPNotCompletedFragment);
-                break;
-            case CheckoutRepository.STEP_SCHEDULE_CLOSED:
-                scheduleClosed();
-                break;
-            default:
-                info(R.string.checkout_title, R.string.checkout_insufficient, () -> CheckoutNav.goHome(this, false));
-                break;
+    private fun tellRejected(event: CheckoutEvent.VoucherRejected) {
+        val minimum = Currency.formatRupiah(event.voucher.minimumShopping, 0)
+        val message = when {
+            // none of the cart's products count for it, or not enough of them
+            event.eligible <= 0 -> getString(R.string.checkout_voucher_no_eligible_products)
+            event.voucher.excludedProductsCount > 0 -> getString(R.string.checkout_voucher_not_eligible, minimum)
+            else -> getString(R.string.checkout_voucher_not, minimum)
         }
+        Messages.info(this, getString(R.string.checkout_voucher_not_title), message, null)
     }
 
-    private void scheduleClosed() {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.checkout_schedule_closed_title)
-                .setMessage(R.string.checkout_schedule_closed)
-                .setCancelable(false)
-                .setPositiveButton(R.string.checkout_choose_other_schedule, (d, w) -> chooseNewSchedule())
-                .setNegativeButton(R.string.checkout_next_time, (d, w) -> CheckoutNav.goHome(this, false))
-                .show();
+    private fun tellFailed(reason: String) {
+        alert().setTitle(R.string.checkout_failed_title)
+            .setMessage(reason.ifEmpty { getString(R.string.checkout_failed) })
+            .setCancelable(false)
+            .setPositiveButton(R.string.checkout_try_again, null)
+            .show()
     }
 
-    /** Clear, ask again, then restart from the splash. */
-    private void chooseNewSchedule() {
-        c.deliveryRepository.clear();
-        DeliveryFlow.ask(this, saved -> {
-            if (saved && isAdded()) {
-                CheckoutNav.goHome(this, false);
-            }
-        });
+    // ------------------------------------------------------------------ schedule
+
+    private fun tellScheduleClosed() {
+        alert().setTitle(R.string.checkout_schedule_closed_title)
+            .setMessage(R.string.checkout_schedule_closed)
+            .setCancelable(false)
+            .setPositiveButton(R.string.checkout_choose_other_schedule) { _, _ -> chooseNewSchedule() }
+            .setNegativeButton(R.string.checkout_next_time) { _, _ -> restart() }
+            .show()
     }
 
-    private void onEditSchedule() {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.checkout_edit_address_schedule)
-                .setMessage(R.string.checkout_edit_confirmation)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.checkout_continue, (d, w) -> chooseNewSchedule())
-                .show();
-    }
+    private fun confirmNewSchedule() = Messages.confirm(
+        this, getString(R.string.checkout_edit_address_schedule), getString(R.string.checkout_edit_confirmation),
+        getString(R.string.checkout_continue),
+    ) { chooseNewSchedule() }
 
-    // ------------------------------------------------------------------ voucher / pay
-
-    private void chooseVoucher() {
-        CheckoutSummary s = vm.summary().getValue();
-        if (s == null) {
-            return;
-        }
-        VoucherSheet.show(this, vm.vouchers(), s.subTotal, vm.usedVoucher(), vm::chooseVoucher);
-    }
-
-    private void onPay() {
-        CheckoutSummary s = vm.summary().getValue();
-        if (s == null) {
-            return;
-        }
-        if (!s.isFormCompleted) {
-            info(R.string.checkout_title, R.string.checkout_form_incomplete, null);
-            return;
-        }
-        if (vm.schedule().getValue() == null) {
-            return; // no saved schedule: nothing happens
-        }
-        if (!CheckoutRepository.hasPositiveTotal(s.overallTotal)) {
-            info(R.string.checkout_title, R.string.checkout_insufficient, null);
-            return;
-        }
-        paymentSheet = new PaymentSheet(this, vm, s.overallTotal);
-        paymentSheet.show();
+    /** Forgets the address and schedule and asks again; then the app starts again from the splash. */
+    private fun chooseNewSchedule() {
+        AppContainer.from(requireContext()).deliveryRepository.clear()
+        DeliveryFlow.ask(this) { isSaved -> if (isSaved) restart() }
     }
 
     // ------------------------------------------------------------------ after the order
 
-    /**
-     * {@code POST buyer/transactions} answered: on success the cart is gone and the order success screen shows the
-     * transaction; otherwise the backend's reason is shown.
-     */
-    private void onOrderOutcome(CheckoutViewModel.OrderOutcome o) {
-        if (o.transaction == null) {
-            new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.checkout_failed_title)
-                    .setMessage(o.message == null || o.message.isEmpty() ? getString(R.string.checkout_failed) : o.message)
-                    .setCancelable(false)
-                    .setPositiveButton(R.string.checkout_try_again, null)
-                    .show();
-            return;
+    /** Checkout leaves the back stack, so Back never returns to it. */
+    private fun openSuccess(transaction: BuyerTransaction) {
+        val json = AppContainer.from(requireContext()).apiClient.toJson(transaction, BuyerTransaction::class.java)
+        val args = Bundle().apply {
+            putString(OrderSuccessFragment.ARG_TRANSACTION, json)
+            putBoolean("removeTransactionSession", true)
         }
-        closeSheet();
-        Bundle args = new Bundle();
-        args.putString(OrderSuccessFragment.ARG_TRANSACTION, c.apiClient.toJson(o.transaction, BuyerTransaction.class));
-        args.putBoolean("removeTransactionSession", true);
-        CheckoutNav.toResult(this, R.id.orderSuccessFragment, args);
-    }
-
-    private void closeSheet() {
-        if (paymentSheet != null) {
-            paymentSheet.dismiss();
-            paymentSheet = null;
-        }
+        findNavController().navigate(
+            R.id.orderSuccessFragment, args, navOptions { popUpTo(R.id.checkoutFragment) { inclusive = true } },
+        )
     }
 }
+
+/** Starts the app again from the splash screen, with nothing behind it. */
+internal fun Fragment.restart() = findNavController().navigate(
+    R.id.splashScreenFragment,
+    Bundle().apply { putBoolean("removeTransactionSession", false) },
+    navOptions { popUpTo(R.id.nav_graph) { inclusive = true } },
+)
