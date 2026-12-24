@@ -1,66 +1,69 @@
-package id.laukpauk.data.remote;
+package id.laukpauk.data.remote
 
-import androidx.annotation.Nullable;
-
-import id.laukpauk.data.model.product.ProductResponses;
-import retrofit2.Call;
-import retrofit2.http.DELETE;
-import retrofit2.http.GET;
-import retrofit2.http.POST;
-import retrofit2.http.Path;
-import retrofit2.http.Query;
-import retrofit2.http.Url;
+import id.laukpauk.data.model.product.ProductResponses
+import retrofit2.Call
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
+import retrofit2.http.Url
 
 /** Product endpoints (JSON; ApiClient adds the auth and version headers). */
-public interface ProductApi {
+interface ProductApi {
 
-    /** The first page of products ({@code limit} per page), filtered by {@code q} when not null. */
+    /** The first page of products (`limit` per page), filtered by `q` when not null. */
     @GET("buyer/products")
-    Call<ProductResponses.BuyerProducts> buyerProducts(@Query("limit") int limit, @Nullable @Query("q") String q);
+    fun buyerProducts(@Query("limit") limit: Int, @Query("q") q: String?): Call<ProductResponses.BuyerProducts>
 
     /**
-     * The first page of products in an order: {@code sort_by} is {@code orders_30_days:desc} ("Terlaris"),
-     * {@code lowest_selling_price:asc} ("Termurah") or {@code id:desc} ("Terbaru"); null is the backend's order
+     * The first page of products in an order: `sort_by` is `orders_30_days:desc` ("Terlaris"),
+     * `lowest_selling_price:asc` ("Termurah") or `id:desc` ("Terbaru"); null is the backend's order
      * (relevance: a search's best matches and the buyer's familiar products first).
      */
     @GET("buyer/products")
-    Call<ProductResponses.BuyerProducts> buyerProducts(@Query("limit") int limit, @Nullable @Query("q") String q,
-                                                       @Nullable @Query("sort_by") String sortBy);
+    fun buyerProducts(
+        @Query("limit") limit: Int,
+        @Query("q") q: String?,
+        @Query("sort_by") sortBy: String?,
+    ): Call<ProductResponses.BuyerProducts>
 
-    /** The first page of one category's products ({@code limit} per page). */
+    /** The first page of one category's products (`limit` per page). */
     @GET("buyer/products")
-    Call<ProductResponses.BuyerProducts> buyerProductsInCategory(@Query("limit") int limit,
-                                                                @Query("product_category_id") String productCategoryId);
+    fun buyerProductsInCategory(
+        @Query("limit") limit: Int,
+        @Query("product_category_id") productCategoryId: String,
+    ): Call<ProductResponses.BuyerProducts>
 
     /** One product with its variants; 404 when it does not exist or is not active. */
     @GET("buyer/products/{id}")
-    Call<ProductResponses.BuyerProductDetail> buyerProduct(@Path("id") String id);
+    fun buyerProduct(@Path("id") id: String): Call<ProductResponses.BuyerProductDetail>
 
-    /** "Terakhir dilihat": the signed-in buyer's viewed products, last viewed first ({@code data.rows}). */
+    /** "Terakhir dilihat": the signed-in buyer's viewed products, last viewed first (`data.rows`). */
     @GET("buyer/products/recently_viewed")
-    Call<ProductResponses.BuyerProducts> recentlyViewed(@Query("limit") int limit);
+    fun recentlyViewed(@Query("limit") limit: Int): Call<ProductResponses.BuyerProducts>
 
     /** Forgets the signed-in buyer's viewed products. */
     @DELETE("buyer/products/recently_viewed")
-    Call<Void> clearRecentlyViewed();
+    fun clearRecentlyViewed(): Call<Void>
 
-    /** "Beli lagi": the products of the signed-in buyer's completed orders, last bought first ({@code data.rows}). */
+    /** "Beli lagi": the products of the signed-in buyer's completed orders, last bought first (`data.rows`). */
     @GET("buyer/products/buy_again")
-    Call<ProductResponses.BuyerProducts> buyAgain(@Query("limit") int limit);
+    fun buyAgain(@Query("limit") limit: Int): Call<ProductResponses.BuyerProducts>
 
-    /** "Sering dibeli bersamaan" of the cart: products often bought with {@code product_ids} (comma-separated). */
+    /** "Sering dibeli bersamaan" of the cart: products often bought with `product_ids` (comma-separated). */
     @GET("buyer/products/bought_together")
-    Call<ProductResponses.BuyerProducts> boughtTogether(@Query("product_ids") String productIds);
+    fun boughtTogether(@Query("product_ids") productIds: String): Call<ProductResponses.BuyerProducts>
 
-    /** "Untuk Anda": products for the signed-in buyer from what they bought and viewed ({@code data.rows}). */
+    /** "Untuk Anda": products for the signed-in buyer from what they bought and viewed (`data.rows`). */
     @GET("buyer/products/for_you")
-    Call<ProductResponses.BuyerProducts> forYou(@Query("limit") int limit);
+    fun forYou(@Query("limit") limit: Int): Call<ProductResponses.BuyerProducts>
 
     /** Counts a view of a product's detail by the signed-in buyer (204). */
     @POST("buyer/products/{id}/views")
-    Call<Void> view(@Path("id") String id);
+    fun view(@Path("id") id: String): Call<Void>
 
-    /** A next page: {@code data.next} of the previous page, a full URL. */
+    /** A next page: `data.next` of the previous page, a full URL. */
     @GET
-    Call<ProductResponses.BuyerProducts> buyerProductsPage(@Url String next);
+    fun buyerProductsPage(@Url next: String): Call<ProductResponses.BuyerProducts>
 }

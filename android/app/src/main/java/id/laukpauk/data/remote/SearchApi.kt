@@ -1,31 +1,29 @@
-package id.laukpauk.data.remote;
+package id.laukpauk.data.remote
 
-import java.util.Map;
-
-import id.laukpauk.data.model.search.SearchResponses;
-import retrofit2.Call;
-import retrofit2.http.Body;
-import retrofit2.http.DELETE;
-import retrofit2.http.GET;
-import retrofit2.http.POST;
-import retrofit2.http.Path;
+import id.laukpauk.data.model.search.SearchResponses
+import retrofit2.Call
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
 
 /** The signed-in buyer's search history on the server (JSON; ApiClient adds the auth and version headers). */
-public interface SearchApi {
+interface SearchApi {
 
-    /** The last 20 searches, last first ({@code data.rows}). */
+    /** The last 20 searches, last first (`data.rows`). */
     @GET("buyer/search_histories")
-    Call<SearchResponses.Histories> histories();
+    fun histories(): Call<SearchResponses.Histories>
 
-    /** Keeps a submitted search ({@code {"keyword": ...}}) and answers the history like {@link #histories()}. */
+    /** Keeps a submitted search (`{"keyword": ...}`) and answers the history like [histories]. */
     @POST("buyer/search_histories")
-    Call<SearchResponses.Histories> keep(@Body Map<String, Object> body);
+    fun keep(@Body body: Map<String, @JvmSuppressWildcards Any?>): Call<SearchResponses.Histories>
 
     /** Forgets every search (204). */
     @DELETE("buyer/search_histories")
-    Call<Void> clear();
+    fun clear(): Call<Void>
 
     /** Forgets one search (204; 404 when it isn't the buyer's). */
     @DELETE("buyer/search_histories/{id}")
-    Call<Void> remove(@Path("id") String id);
+    fun remove(@Path("id") id: String): Call<Void>
 }

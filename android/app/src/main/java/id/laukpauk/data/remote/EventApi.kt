@@ -1,13 +1,13 @@
-package id.laukpauk.data.remote;
+package id.laukpauk.data.remote
 
-import id.laukpauk.data.model.event.EventTicket;
-import retrofit2.Call;
-import retrofit2.http.POST;
+import id.laukpauk.data.model.event.EventTicket
+import retrofit2.Call
+import retrofit2.http.POST
 
-/** The buyer's event stream ({@code GET buyer/events}, opened by {@link EventStream}) needs a ticket first. */
-public interface EventApi {
+/** The buyer's event stream (`GET buyer/events`, opened by [EventStream]) needs a ticket first. */
+interface EventApi {
 
-    /** A single-use ticket for {@code GET buyer/events?ticket=}, valid for a minute. */
+    /** A single-use ticket for `GET buyer/events?ticket=`, valid for a minute. */
     @POST("buyer/events/ticket")
-    Call<EventTicket.Envelope> buyerTicket();
+    fun buyerTicket(): Call<EventTicket.Envelope>
 }

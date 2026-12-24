@@ -1,32 +1,32 @@
-package id.laukpauk.data.remote;
+package id.laukpauk.data.remote
 
-import id.laukpauk.data.model.notification.BuyerNotification;
-import retrofit2.Call;
-import retrofit2.http.GET;
-import retrofit2.http.PUT;
-import retrofit2.http.Path;
-import retrofit2.http.Query;
-import retrofit2.http.Url;
+import id.laukpauk.data.model.notification.BuyerNotification
+import retrofit2.Call
+import retrofit2.http.GET
+import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
+import retrofit2.http.Url
 
 /**
  * The buyer's notifications (JSON; ApiClient adds the auth and version headers). The unread count is the profile's
- * {@code unread_notifications} ({@code GET buyer/users/me}).
+ * `unread_notifications` (`GET buyer/users/me`).
  */
-public interface NotificationApi {
+interface NotificationApi {
 
-    /** The buyer's notifications, newest first, {@code limit} per page. */
+    /** The buyer's notifications, newest first, `limit` per page. */
     @GET("buyer/notifications")
-    Call<BuyerNotification.Envelope> notifications(@Query("limit") int limit);
+    fun notifications(@Query("limit") limit: Int): Call<BuyerNotification.Envelope>
 
-    /** A next page: {@code data.links.next} of the previous page, a full URL. */
+    /** A next page: `data.links.next` of the previous page, a full URL. */
     @GET
-    Call<BuyerNotification.Envelope> notificationsPage(@Url String next);
+    fun notificationsPage(@Url next: String): Call<BuyerNotification.Envelope>
 
     /** One notification; the backend marks it read. */
     @GET("buyer/notifications/{id}")
-    Call<BuyerNotification.Single> notification(@Path("id") String id);
+    fun notification(@Path("id") id: String): Call<BuyerNotification.Single>
 
     /** Marks all of the buyer's notifications read. */
     @PUT("buyer/notifications/read")
-    Call<BuyerNotification.ReadAll> readAll();
+    fun readAll(): Call<BuyerNotification.ReadAll>
 }
