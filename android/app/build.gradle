@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
     id 'com.google.devtools.ksp'
 }
 
@@ -29,6 +30,8 @@ android {
     testOptions {
         // Android's classes do nothing instead of throwing (FakeBackend needs an Application to exist)
         unitTests.returnDefaultValues = true
+        // Robolectric (the Compose tests) reads the app's strings, colours and fonts
+        unitTests.includeAndroidResources = true
         unitTests.all {
             testLogging {
                 events 'failed'
@@ -101,6 +104,7 @@ android {
     buildFeatures {
         buildConfig = true
         viewBinding = true
+        compose = true
     }
 
     lint {
@@ -121,10 +125,27 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     // InstantTaskExecutorRule: LiveData without Android's main thread
     testImplementation 'androidx.arch.core:core-testing:2.2.0'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
 
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 
     // AndroidX / Material
+    // Jetpack Compose: the BOM sets the versions of all androidx.compose libraries. The next one (2026.11.01), and
+    // Coil 3.7.0, need compileSdk 37.1.
+    def composeBom = platform('androidx.compose:compose-bom:2026.09.00')
+    implementation composeBom
+    testImplementation composeBom
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.runtime:runtime-livedata'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.11.1'
+    implementation 'io.coil-kt.coil3:coil-compose:3.6.3'
+    implementation 'io.coil-kt.coil3:coil-network-okhttp:3.6.3'
+
     implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'androidx.activity:activity:1.13.1'
     implementation 'androidx.core:core:1.20.0'

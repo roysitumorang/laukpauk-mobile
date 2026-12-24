@@ -43,7 +43,7 @@ Prefer Play App Signing with a fresh upload key: the old `laukpauk.keystore` was
 | 16 KB memory pages | AGP 9.5 packages native libraries uncompressed and 16 KB-aligned; CI runs `zipalign -c -P 16` on the APK |
 | Play target-API deadline (Aug 31, 2026: new apps and updates must target API 36) | `targetSdk 37`, `compileSdk 37` |
 
-Toolchain: Android Gradle Plugin 9.5.3, Gradle 9.9.4, Kotlin 2.4.21, KSP 2.3.16, JDK 17, minSdk 24.
+Toolchain: Android Gradle Plugin 9.5.3, Gradle 9.9.4, Kotlin 2.4.21, Jetpack Compose BOM 2026.09.00, KSP 2.3.16, JDK 17, minSdk 24.
 
 ## Architecture
 
@@ -102,6 +102,17 @@ viewModel = ViewModelProvider(this, ViewModelFactory.of { NotificationViewModel(
 
 `ui/notification` is the reference implementation of a feature (repository, API, DTOs, ViewModel, Fragment,
 adapters, layouts).
+
+### Compose
+
+Screens are moving from XML layouts to Jetpack Compose, one feature at a time:
+
+- `ui/theme/Theme.kt` has the design system: `LaukpaukTheme` (Material 3) with the colours of `colors_design.xml`, the
+  text styles of `styles_design.xml` and the button and card corners.
+- `ui/common` has the shared parts: `BuyerHeader`, `TopBar`, `SearchField`, `EmptyState`, `Loading`, `PrimaryButton`,
+  `SecondaryButton`, `NetworkImage` and `AssetImage` (Coil; the XML screens use Glide).
+- A converted screen's Fragment only returns `composeScreen { ... }` from `onCreateView` and handles navigation.
+- Tests of composables run on the JVM with Robolectric (`CommonComposablesTest`), in `testDebugUnitTest`.
 
 ### Resources
 
