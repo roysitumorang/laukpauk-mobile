@@ -85,7 +85,7 @@ routes (push notifications, konten banners) go through `MainRouter.route(navCont
 Manual constructor injection, no DI library. Each repository takes `RepositoryDeps` (Retrofit, session,
 prefs, executors) and may take other repositories (`CartRepository(RepositoryDeps, DeliveryRepository)`).
 `di/AppContainer` creates every repository once, in dependency order, and lives in `LaukpaukApp`. It is
-**generated** by `tools/gen_container.py` from the classes in `data/repository`:
+**generated** by `tools/gen_container.py` from the classes in `data/repository`, Java or Kotlin:
 
 ```bash
 python3 tools/gen_container.py   # after adding/removing a repository or changing its constructor
