@@ -7,7 +7,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import id.laukpauk.ui.theme.LaukpaukTheme
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 /**
  * The view of a Fragment whose screen is in Compose; return it from `onCreateView`. The Fragment stays as the
@@ -20,4 +26,9 @@ fun Fragment.composeScreen(content: @Composable () -> Unit): View = ComposeView(
             Surface(color = MaterialTheme.colorScheme.background, content = content)
         }
     }
+}
+
+/** Runs [action] for each value (e.g. a ViewModel's one-time event) while the screen is visible. */
+fun <T> Flow<T>.collectWhileStarted(owner: LifecycleOwner, action: (T) -> Unit) {
+    owner.lifecycleScope.launch { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { collect { action(it) } } }
 }

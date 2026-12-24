@@ -175,7 +175,7 @@ public class SearchFragment extends Fragment {
             ItemSearchHistoryBinding row = ItemSearchHistoryBinding.inflate(LayoutInflater.from(requireContext()), binding.historyList, false);
             row.title.setText(h.title);
             // the server's time is RFC 3339, the phone's already "H:m:s d/M/yyyy"
-            row.onTime.setText(h.id != null ? id.laukpauk.ui.account.WalletHistoryAdapter.date(h.onTime) : h.onTime);
+            row.onTime.setText(h.id != null ? id.laukpauk.util.Dates.dateTime(h.onTime) : h.onTime);
             row.row.setOnClickListener(v -> {
                 binding.field.setText(h.title);
                 binding.field.setSelection(binding.field.getText().length());
