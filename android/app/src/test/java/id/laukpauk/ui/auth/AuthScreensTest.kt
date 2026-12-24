@@ -2,15 +2,15 @@ package id.laukpauk.ui.auth
 
 import android.content.ClipboardManager
 import androidx.core.content.getSystemService
-import id.laukpauk.R
 import id.laukpauk.ScreenTest
+import id.laukpauk.ui.nav.Screen
+import java.time.OffsetDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowToast
-import java.time.OffsetDateTime
 
 /** Signing in, registering, confirming the phone, unlocking and resetting the password. */
 class AuthScreensTest : ScreenTest() {
@@ -40,7 +40,7 @@ class AuthScreensTest : ScreenTest() {
 
     private fun logIn(status: Int = 201, answer: String) {
         backend.answer("POST buyer/users/sign_in", answer, status)
-        open(R.id.loginFragment)
+        open(Screen.Login)
         type("0812", 0)
         type("rahasia", 1)
         tap("Login")
@@ -49,13 +49,13 @@ class AuthScreensTest : ScreenTest() {
     @Test
     fun `signing in returns to the screen before`() {
         backend.answer("POST buyer/users/sign_in", signedIn(true), 201)
-        open(R.id.promoFragment)
-        open(R.id.loginFragment)
+        open(Screen.Promotions)
+        open(Screen.Login)
         assertTexts("Nomor HP", "Password", "Belum punya akun? Registrasi", "disini", "Lupa Password")
         type("0812", 0)
         type("rahasia", 1)
         tap("Login")
-        assertEquals("promoFragment", screen)
+        assertEquals("Promotions", screen)
         assertEquals("jwt", container.session.authToken)
         assertEquals(true, activity.navController.currentBackStackEntry!!.savedStateHandle["login_successful"])
     }
@@ -64,11 +64,11 @@ class AuthScreensTest : ScreenTest() {
     fun `an unconfirmed phone is asked for a code, which can be skipped`() {
         backend.answer("POST buyer/users/mobile_phone/confirmation", """{"data":$code}""")
         logIn(answer = signedIn(false))
-        assertEquals("registrationOtpFragment", screen)
+        assertEquals("ConfirmPhone", screen)
         assertTexts("Konfirmasi Nomor HP", "123 456", "Kirim lewat WhatsApp", "Lewati")
         assertNoTexts("Minta Kode")
         tap("Lewati")
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
@@ -76,12 +76,12 @@ class AuthScreensTest : ScreenTest() {
         signIn()
         backend.answer("POST buyer/users/mobile_phone/confirmation", """{"data":$code}""")
         backend.answer("POST buyer/users/mobile_phone/confirm", waiting, 202)
-        open(R.id.registrationOtpFragment)
+        open(Screen.ConfirmPhone)
         pass(3)
         assertTexts("123 456")
         backend.answer("POST buyer/users/mobile_phone/confirm", """{"data":{"mobile_phone_confirmed_at":"x"}}""")
         pass(3)
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
         assertEquals("Nomor HP berhasil dikonfirmasi !", ShadowToast.getTextOfLatestToast())
     }
 
@@ -90,27 +90,27 @@ class AuthScreensTest : ScreenTest() {
         signIn()
         backend.answer("POST buyer/users/mobile_phone/confirmation", """{"data":${code.replace("whatsapp", "telegram")}}""")
         backend.answer("POST buyer/users/mobile_phone/confirm", waiting, 202)
-        open(R.id.registrationOtpFragment)
+        open(Screen.ConfirmPhone)
         tap("Kirim lewat Telegram")
         assertEquals("https://wa.me/1", shadowOf(activity).nextStartedActivity.dataString)
         assertEquals("123456", app.getSystemService<ClipboardManager>()!!.primaryClip!!.getItemAt(0).text)
         controller.pause().stop()
         backend.answer("POST buyer/users/mobile_phone/confirm", """{"data":{"mobile_phone_confirmed_at":"x"}}""")
         pass(3)
-        assertEquals("registrationOtpFragment", screen)
+        assertEquals("ConfirmPhone", screen)
         controller.restart().start().resume()
         pass(3)
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
     fun `a phone that can't be asked for a code can try again`() {
         signIn()
-        open(R.id.registrationOtpFragment)
+        open(Screen.ConfirmPhone)
         assertTexts("Sistem gagal melakukan operasi. Silahkan ulangi lagi!", "Minta Kode")
         backend.answer("POST buyer/users/mobile_phone/confirmation", """{"message":"already confirmed"}""")
         tap("Minta Kode")
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
@@ -119,10 +119,10 @@ class AuthScreensTest : ScreenTest() {
         assertTexts("Autentikasi User", "Lupa Password", "Tutup")
         assertTrue(texts().any { it.startsWith("Kombinasi nomor telepon dan password tidak sesuai !") && it.endsWith("memulihkan password anda !") })
         tap("Lupa Password")
-        assertEquals("forgotPasswordFragment", screen)
+        assertEquals("ResetPassword", screen)
         assertTexts("0812")
         back()
-        assertEquals("loginFragment", screen)
+        assertEquals("Login", screen)
         assertTexts("0812")
     }
 
@@ -134,7 +134,7 @@ class AuthScreensTest : ScreenTest() {
         backend.answer("POST buyer/users/sign_in", """{"message":"your account has been locked due to too many failed attempts"}""", 401)
         tap("Login")
         tap("Buka Kunci")
-        assertEquals("unlockFragment", screen)
+        assertEquals("Unlock", screen)
         assertTexts("Buka Kunci Akun", "0812")
 
         backend.answer("POST buyer/users/unlock/request", """{"data":$code}""")
@@ -144,18 +144,18 @@ class AuthScreensTest : ScreenTest() {
         assertNoTexts("Minta Kode", "0812")
         backend.answer("POST buyer/users/unlock", """{"message":"account unlocked successfully"}""")
         pass(3)
-        assertEquals("loginFragment", screen)
+        assertEquals("Login", screen)
         assertEquals("Akun anda sudah dibuka. Silahkan login kembali.", ShadowToast.getTextOfLatestToast())
     }
 
     @Test
     fun `no connection`() {
-        open(R.id.loginFragment)
+        open(Screen.Login)
         type("0812", 0)
         type("rahasia", 1)
         tap("Login")
         assertTexts("Sistem gagal melakukan operasi. Silahkan ulangi lagi!", "Login", "0812")
-        assertEquals("loginFragment", screen)
+        assertEquals("Login", screen)
     }
 
     @Test
@@ -165,7 +165,7 @@ class AuthScreensTest : ScreenTest() {
         assertNoTexts("Nomor HP", "Login")
         backend.answer("POST buyer/users/sign_in/whatsapp", signedIn(true), 201)
         pass(3)
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
         assertTrue("c1" in sent("POST buyer/users/sign_in/whatsapp"))
         assertEquals("jwt", container.session.authToken)
     }
@@ -190,7 +190,7 @@ class AuthScreensTest : ScreenTest() {
     }
 
     private fun register(confirm: String = "rahasia1") {
-        open(R.id.registerFragment)
+        open(Screen.Register)
         assertTexts("Nama Lengkap", "Username", "Nomor HP", "Password", "Konfirmasi Password", "Kode Referal (Opsional)")
         listOf("Budi", "budi", "0812", "rahasia1", confirm, "REF").forEachIndexed { i, text -> type(text, i) }
         tap("Registrasi")
@@ -201,7 +201,7 @@ class AuthScreensTest : ScreenTest() {
         backend.answer("POST buyer/users", """{"data":{"id":"u1"}}""", 201)
         backend.answer("POST buyer/users/sign_in", signedIn(false), 201)
         register()
-        assertEquals("registrationOtpFragment", screen)
+        assertEquals("ConfirmPhone", screen)
         val body = sent("POST buyer/users")
         assertTrue(body, listOf("Budi", "budi", "0812", "REF").all { it in body })
     }
@@ -222,12 +222,12 @@ class AuthScreensTest : ScreenTest() {
         tap("Registrasi")
         assertTexts("Registrasi berhasil ! Silahkan masuk dengan nomor HP dan password anda.")
         tap("OK")
-        assertEquals("loginFragment", screen)
+        assertEquals("Login", screen)
     }
 
     @Test
     fun `resetting the password`() {
-        open(R.id.forgotPasswordFragment, "login" to "0812")
+        open(Screen.ResetPassword("0812"))
         assertTexts("0812", "Password Baru (minimal 8 karakter)", "Ulangi Password Baru")
         type("pendek", 1)
         tap("Minta Kode")
@@ -248,31 +248,31 @@ class AuthScreensTest : ScreenTest() {
         backend.answer("POST buyer/users/password_reset/confirm", "{}")
         tap("Minta Kode")
         pass(3)
-        assertEquals("loginFragment", screen)
+        assertEquals("Login", screen)
         assertEquals("Password anda sudah diganti. Silahkan login dengan password baru.", ShadowToast.getTextOfLatestToast())
     }
 
     @Test
     fun `links between the screens replace them`() {
-        open(R.id.loginFragment)
+        open(Screen.Login)
         tap("disini")
-        assertEquals("registerFragment", screen)
+        assertEquals("Register", screen)
         tap("Lupa Password")
-        assertEquals("forgotPasswordFragment", screen)
+        assertEquals("ResetPassword", screen)
         tap("Login")
-        assertEquals("loginFragment", screen)
+        assertEquals("Login", screen)
         back()
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
     fun `an unfinished confirmation`() {
-        open(R.id.oTPNotCompletedFragment)
+        open(Screen.PhoneNotConfirmed)
         assertTexts("OTP Belum Terverifikasi", "Verifikasi OTP")
         tap("Home")
-        assertEquals("homePageFragment", screen)
-        open(R.id.oTPNotCompletedFragment)
+        assertEquals("Home", screen)
+        open(Screen.PhoneNotConfirmed)
         tap("Verifikasi OTP")
-        assertEquals("registrationOtpFragment", screen)
+        assertEquals("ConfirmPhone", screen)
     }
 }

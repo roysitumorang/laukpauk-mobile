@@ -43,13 +43,13 @@
         tools:replace="android:allowBackup,android:supportsRtl"
         tools:targetApi="36">
 
-        <!-- Android 16: predictive back (NavController + OnBackPressedCallback) and edge-to-edge (MainActivity applies
+        <!-- Android 16: predictive back (NavController) and edge-to-edge (MainActivity applies
              the insets). On screens >= 600dp the portrait lock is ignored, so layouts also work in landscape. -->
 
         <!-- Google Maps SDK key: MAPS_API_KEY in laukpauk.properties (never commit the real key) -->
         <meta-data android:name="com.google.android.geo.API_KEY" android:value="${MAPS_API_KEY}" />
 
-        <!-- The only Activity: every screen is a Fragment destination of res/navigation/nav_graph.xml. -->
+        <!-- The only Activity: every screen is a composable of ui/nav/AppNavHost. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

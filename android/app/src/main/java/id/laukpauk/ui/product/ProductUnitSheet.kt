@@ -34,61 +34,45 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.fragment.app.Fragment
-import androidx.navigation.fragment.findNavController
 import id.laukpauk.R
 import id.laukpauk.data.model.product.BuyerProduct
 import id.laukpauk.data.model.product.BuyerProductVariant
-import id.laukpauk.di.AppContainer
 import id.laukpauk.ui.common.AssetImage
-import id.laukpauk.ui.common.AuthGate
 import id.laukpauk.ui.common.Images
 import id.laukpauk.ui.common.MenuText
-import id.laukpauk.ui.common.Messages
 import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.SmallButton
 import id.laukpauk.ui.common.showSheet
+import id.laukpauk.ui.nav.Screen
+import id.laukpauk.ui.nav.ScreenHost
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Currency
+import kotlinx.coroutines.flow.filterNotNull
 
 private const val MAX_QUANTITY = 10
 
 /**
  * The "Pilihan Satuan" bottom sheet: pick a variant (unit) of a product and a quantity, and add it to the cart
- * (`POST buyer/cart`).
+ * (`POST buyer/cart`). [product] is null when it could not be loaded.
  */
-internal object ProductUnitSheet {
-
-    /** [product] is null when it could not be loaded. */
-    fun show(fragment: Fragment, product: BuyerProduct?) {
-        val cart = AppContainer.from(fragment.requireContext()).cartRepository
-        fragment.showSheet { dismiss ->
-            var isAdding by remember { mutableStateOf(false) }
-            ProductUnitSheetContent(product, isAdding) { variant, quantity ->
-                if (!AuthGate.isSignedIn(fragment)) {
-                    dismiss()
-                    fragment.findNavController().navigate(R.id.loginFragment)
-                    return@ProductUnitSheetContent
-                }
-                isAdding = true
-                cart.addVariant(variant.id, quantity) { result ->
-                    dismiss()
-                    if (fragment.isAdded) {
-                        tell(fragment, result.isSuccess, result.message)
-                    }
-                }
+internal fun ScreenHost.showUnitSheet(product: BuyerProduct?) = activity.showSheet { dismiss ->
+    var isAdding by remember { mutableStateOf(false) }
+    ProductUnitSheetContent(product, isAdding) { variant, quantity ->
+        if (!isSignedIn) {
+            dismiss()
+            open(Screen.Login)
+            return@ProductUnitSheetContent
+        }
+        isAdding = true
+        container.cartRepository.addVariant(variant.id, quantity) { result ->
+            dismiss()
+            if (result.isSuccess) {
+                cartSnack(getString(R.string.product_cart_success))
+            } else {
+                val message = listOf(getString(R.string.product_cart_failed), result.message.orEmpty().trim())
+                info(getString(R.string.product_cart), message.filter { it.isNotEmpty() }.joinToString("\n"))
             }
         }
-    }
-
-    private fun tell(fragment: Fragment, isAdded: Boolean, reason: String?) {
-        if (isAdded) {
-            Messages.cartSnack(fragment, fragment.getString(R.string.product_cart_success))
-            return
-        }
-        val message = listOf(fragment.getString(R.string.product_cart_failed), reason.orEmpty().trim())
-        val title = fragment.getString(R.string.product_cart)
-        Messages.info(fragment, title, message.filter { it.isNotEmpty() }.joinToString("\n"), null)
     }
 }
 

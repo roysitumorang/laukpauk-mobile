@@ -1,7 +1,7 @@
 package id.laukpauk.ui.cart
 
-import id.laukpauk.R
 import id.laukpauk.ScreenTest
+import id.laukpauk.ui.nav.Screen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -31,7 +31,7 @@ class CartScreenTest : ScreenTest() {
 
     private fun openCart(vararg items: String, more: String = "") {
         backend.answer("GET buyer/cart", cart(*items, more = more))
-        open(R.id.cartFragment)
+        open(Screen.Cart)
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -57,10 +57,10 @@ class CartScreenTest : ScreenTest() {
         tap("Pilih semua (3)")
         assertTexts("Total (0 barang)", "Rp. 0")
         tap("Checkout") // disabled
-        assertEquals("cartFragment", screen)
+        assertEquals("Cart", screen)
         tap("Tempe", 1)
-        assertEquals("productDetailFragment", screen)
-        assertEquals("p2", argument("productId"))
+        assertEquals("ProductDetail", screen)
+        assertEquals("p2", argument("id"))
     }
 
     @Test
@@ -132,7 +132,7 @@ class CartScreenTest : ScreenTest() {
         assertTexts("Belanja Yuk")
         assertNoTexts("Checkout", "Kamu dapat hadiah", "Bayam")
         tap("Belanja Yuk")
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
@@ -142,13 +142,13 @@ class CartScreenTest : ScreenTest() {
         openCart(spinach)
         assertTexts("Sering dibeli bersamaan", "Tahu")
         tap("Tahu")
-        assertEquals("p9", argument("productId"))
+        assertEquals("p9", argument("id"))
     }
 
     @Test
     fun `no connection`() {
         signIn()
-        open(R.id.cartFragment)
+        open(Screen.Cart)
         assertTexts("Gagal memuat keranjang, tarik ke bawah untuk mencoba lagi.", "Belanja Yuk")
     }
 
@@ -158,7 +158,7 @@ class CartScreenTest : ScreenTest() {
         openCart(spinach)
         container.session.clearSignIn()
         tap("Checkout")
-        assertEquals("loginFragment", screen)
+        assertEquals("Login", screen)
         backend.answer("POST buyer/users/sign_in", """{"data":{"id_token":"jwt","user":{"id":"u1","mobile_phone_confirmed_at":"x"}}}""", 201)
         backend.answer(
             "GET buyer/delivery_addresses?limit=100",
@@ -168,11 +168,11 @@ class CartScreenTest : ScreenTest() {
         type("0812", 0)
         type("rahasia", 1)
         tap("Login")
-        assertEquals("cartFragment", screen)
+        assertEquals("Cart", screen)
         tap("Rumah")
         tap("Buka")
         tap("OK")
-        assertEquals("checkoutFragment", screen)
+        assertEquals("Checkout", screen)
     }
 
     @Test
@@ -180,9 +180,9 @@ class CartScreenTest : ScreenTest() {
         signIn()
         openCart(spinach)
         tap("Checkout")
-        assertEquals("registrationOtpFragment", screen)
+        assertEquals("ConfirmPhone", screen)
         tap("Lewati")
-        assertEquals("cartFragment", screen)
+        assertEquals("Cart", screen)
         assertTexts("Konfirmasi nomor HP mamak dulu untuk checkout.")
     }
 }

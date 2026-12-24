@@ -1,6 +1,5 @@
 package id.laukpauk
 
-import android.os.Bundle
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -17,10 +16,16 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.text.AnnotatedString
 import androidx.core.view.children
-import androidx.fragment.app.Fragment
+import androidx.navigation.NavDestination
 import id.laukpauk.data.remote.ApiClient
 import id.laukpauk.data.repository.FakeBackend
 import id.laukpauk.di.AppContainer
+import id.laukpauk.ui.common.Messages
+import id.laukpauk.ui.nav.Screen
+import id.laukpauk.ui.nav.ScreenHost
+import java.time.Duration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Before
 import org.junit.BeforeClass
@@ -32,7 +37,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
-import java.time.Duration
 
 /** The app with a backend in memory; what a test doesn't answer is offline. */
 class FakeBackendApp : LaukpaukApp() {
@@ -40,6 +44,10 @@ class FakeBackendApp : LaukpaukApp() {
 
     override fun createContainer() = AppContainer(this) { ApiClient(it, backend.http) }
 }
+
+/** `Login` for [Screen.Login]. */
+internal fun NavDestination.screenName(): String =
+    route!!.substringBefore('/').substringBefore('?').substringAfterLast('.')
 
 /**
  * Tests a screen in the running app: `answer(...)`, [open] it, then look at the [texts] on it and [tap] them. Works the
@@ -58,14 +66,15 @@ abstract class ScreenTest {
     protected lateinit var controller: ActivityController<MainActivity>
     protected val activity: MainActivity get() = controller.get()
 
-    /** The current destination's name, e.g. `loginFragment`. */
-    protected val screen: String
-        get() = app.resources.getResourceEntryName(activity.navController.currentDestination!!.id)
+    /** The name of the [Screen] that shows, e.g. `Login`. */
+    protected val screen: String get() = activity.navController.currentDestination!!.screenName()
 
-    protected val currentFragment: Fragment
-        get() = activity.supportFragmentManager.findFragmentById(R.id.navHost)!!.childFragmentManager.primaryNavigationFragment!!
+    protected val host: ScreenHost
+        get() = activity.navController.let {
+            ScreenHost(activity, it, it.currentBackStackEntry!!, Messages(CoroutineScope(Dispatchers.Main)))
+        }
 
-    /** An argument of the current destination. */
+    /** An argument of the screen that shows. */
     protected fun argument(name: String): String? =
         activity.navController.currentBackStackEntry!!.arguments?.getString(name)
 
@@ -74,7 +83,7 @@ abstract class ScreenTest {
         compose.mainClock.autoAdvance = false // the banners never stop moving
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         idle()
-        activity.navController.navigate(R.id.homePageFragment)
+        activity.navController.navigate(Screen.Home)
         idle()
     }
 
@@ -97,8 +106,8 @@ abstract class ScreenTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    protected fun open(destination: Int, vararg args: Pair<String, String>) {
-        activity.navController.navigate(destination, Bundle().apply { args.forEach { (k, v) -> putString(k, v) } })
+    protected fun open(screen: Screen) {
+        activity.navController.navigate(screen)
         idle()
     }
 

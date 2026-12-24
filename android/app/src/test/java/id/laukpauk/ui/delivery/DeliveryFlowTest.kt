@@ -1,6 +1,5 @@
 package id.laukpauk.ui.delivery
 
-import id.laukpauk.R
 import id.laukpauk.ScreenTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +26,7 @@ class DeliveryFlowTest : ScreenTest() {
     }
 
     private fun ask() {
-        DeliveryFlow.ask(currentFragment) { told += it }
+        host.askDelivery { told += it }
         idle()
     }
 
@@ -165,18 +164,17 @@ class DeliveryFlowTest : ScreenTest() {
         located() // no address there
         assertTexts("Gagal mendeteksi lokasi anda saat ini !")
         tap("OK")
-        assertEquals("pinGMAPSFragment", screen)
-        assertEquals("3.6", argument("currentLatitude"))
+        assertEquals("PickOnMap", screen)
+        assertEquals("3.6", argument("latitude"))
         rotate()
-        activity.navController.previousBackStackEntry!!.savedStateHandle["pin_gmaps_result"] =
-            """{"formattedAddress":"Jl. Kenanga 3","lat":"3.7","lng":"98.8"}"""
+        flow.pin(Place("3.7", "98.8", "Jl. Kenanga 3"))
         back()
         assertTexts("Ubah Alamat", "Rumah", "Jl. Kenanga 3", "Pagar hijau")
         backend.answer("PUT buyer/delivery_addresses/a1", """{"data":$home}""")
         tap("Batal")
         assertTexts("Tambah Alamat Baru")
         tap("Tutup")
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
@@ -187,7 +185,7 @@ class DeliveryFlowTest : ScreenTest() {
         ask()
         located()
         tap("Alamat Lain")
-        assertEquals("pinGMAPSFragment", screen)
+        assertEquals("PickOnMap", screen)
         back()
         assertTexts("Alamat Baru", "Jl. Anggrek 2")
     }
@@ -195,7 +193,7 @@ class DeliveryFlowTest : ScreenTest() {
     @Test
     fun `signed out, Login opens`() {
         ask()
-        assertEquals("loginFragment", screen)
+        assertEquals("Login", screen)
         assertEquals(emptyList<Boolean>(), told)
     }
 

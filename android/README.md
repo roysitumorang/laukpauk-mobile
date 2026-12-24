@@ -34,10 +34,10 @@ Prefer Play App Signing with a fresh upload key: the old `laukpauk.keystore` was
 
 | Android 15/16 change | How the app handles it |
 | --- | --- |
-| Edge-to-edge enforced; opt-out ignored for targetSdk 36+ | `MainActivity` (the only Activity) applies status-bar, navigation-bar, cutout and keyboard insets once and paints a status-bar scrim (`setStatusBarColor`, green under headers via `ui/common/StatusBar`) |
-| Predictive back on by default; `onBackPressed()` and `KEYCODE_BACK` no longer delivered | `enableOnBackInvokedCallback="true"`; back is handled by the Navigation component, and screens that intercept back register an `OnBackPressedCallback` with their view lifecycle |
-| Orientation/resizability ignored on screens ≥ 600 dp | XML layouts use match_parent/weights, never fixed screen widths; Fragments + ViewModels keep state across configuration changes |
-| `scheduleAtFixedRate` / JobScheduler quota changes | No Timer, IntentService or JobService: the delivery-schedule expiry check is a main-thread Handler loop that runs only while `MainActivity` is resumed (`ui/startup/AppStartup`) |
+| Edge-to-edge enforced; opt-out ignored for targetSdk 36+ | `MainActivity` (the only Activity) keeps every screen inside the system bars, the cutout and above the keyboard (`safeDrawingPadding`) |
+| Predictive back on by default; `onBackPressed()` and `KEYCODE_BACK` no longer delivered | `enableOnBackInvokedCallback="true"`; back is handled by the Navigation component, and by Compose for dialogs and sheets |
+| Orientation/resizability ignored on screens ≥ 600 dp | Screens fill the width they get, never a fixed one; ViewModels and `rememberSaveable` keep state across configuration changes |
+| `scheduleAtFixedRate` / JobScheduler quota changes | No Timer, IntentService or JobService: the delivery-schedule expiry check runs only while `MainActivity` is resumed (`ui/startup/AppViewModel`) |
 | Photo access / partial media access | `ActivityResultContracts.PickVisualMedia` and `TakePicture` through `FileProvider` (`ui/common/ImagePicker`); no storage or media permissions |
 | `POST_NOTIFICATIONS` (13+) | Requested once at runtime on API 33+ |
 | 16 KB memory pages | AGP 9.5 packages native libraries uncompressed and 16 KB-aligned; CI runs `zipalign -c -P 16` on the APK |
@@ -47,12 +47,14 @@ Toolchain: Android Gradle Plugin 9.5.3, Gradle 9.9.4, Kotlin 2.4.21, Jetpack Com
 
 ## Architecture
 
-A standard single-Activity Android app, moving from Java to Kotlin (data layer done, screens next), following Google's "Guide to app architecture":
+A standard single-Activity Android app, in Kotlin and Jetpack Compose, following Google's "Guide to app architecture":
 
 ```
-UI layer       ui/<feature>/XxxFragment  ── observes ──▶  XxxViewModel (LiveData<Resource<T>>)
-                     │ ViewBinding (res/layout/*.xml)            │
-                     │ NavController (res/navigation/nav_graph)  ▼
+UI layer       ui/<feature>/XxxScreen   draws a state, has previews
+                     ▲ state, events
+               ui/<feature>/XxxRoute    ── collects ──▶  XxxViewModel (StateFlow, one-time events)
+                     │ ScreenHost (ui/nav): opens screens, messages    │
+                     ▼                                                 ▼
 Data layer                                              data/repository/XxxRepository
                                                           │ Retrofit API (data/remote/XxxApi)
                                                           │ DTOs (data/model/<feature>)
@@ -61,9 +63,10 @@ Data layer                                              data/repository/XxxRepos
 
 | Package | Contents |
 | --- | --- |
-| `MainActivity` | the only Activity: NavHostFragment, bottom navigation, insets, deep links (`ui/startup/MainRouter`) |
-| `ui/<feature>` | Fragments, their ViewModels, RecyclerView `ListAdapter`s and small custom views — one package per feature (auth, home, search, product, cart, checkout, orders, account, …) |
-| `ui/common` | shared UI: `HeaderView` (buyer header with cart/notification badges), `AppBars`, `Messages`, `SearchBox`, `ImagePicker`, `PhoneNumberHint` (offers the SIM phone number on the login, register and forgot-password screens via the Phone Number Hint API), `AuthGate` (sign-in gating), `NavResults` (results to the previous screen), `Images` (Glide) |
+| `MainActivity` | the only Activity: `AppNavHost`, bottom navigation, insets, the app's dialogs, deep links (`ui/startup/MainRouter`) |
+| `ui/nav` | `Screen` (every screen with its arguments), `AppNavHost` (what each shows), `ScreenHost` (what a screen uses of the app around it), `RequireSignIn` / `OnSignedIn`, `BottomBar` |
+| `ui/<feature>` | screens and their ViewModels — one package per feature (auth, home, search, product, cart, checkout, orders, account, …) |
+| `ui/common` | shared UI: `BuyerHeader` (delivery address, search, cart and notification badges), `TopBar`, `SearchField`, buttons, fields, lists, `Messages`, `ImagePicker`, `PhoneNumberHint` (offers the SIM phone number on the login, register and forgot-password screens via the Phone Number Hint API), `NetworkImage` / `AssetImage` (Coil) |
 | `ui/delivery`, `ui/product/ProductActions` | cross-feature flows: choosing the delivery address + schedule, the "Beli" unit sheet + add to cart |
 | `data/repository` | one repository per domain (`CartRepository`, `DeliveryRepository`, `ProductRepository`, …). UI-free; network through Retrofit `enqueue`, results as `Resource<T>` (`LOADING` / `SUCCESS` / `ERROR`) |
 | `data/remote` | Retrofit interfaces, `ApiClient` (OkHttp + Moshi; JSON bodies, and the `X-Version-Code`, `X-Request-Id` and `Authorization: Bearer` headers on every backend request), `LenientJsonAdapterFactory` (the backend sends `"1"`/`1`/`true`, `""`/`false` for missing objects) |
@@ -74,11 +77,15 @@ Data layer                                              data/repository/XxxRepos
 
 ### Navigation
 
-Every screen is a destination in `res/navigation/nav_graph.xml`. Arguments are primitives; structured data is
-passed as JSON text and parsed with the app's Moshi (`apiClient.fromJson` / `toJson`). Screens that need a signed-in user call
-`AuthGate.require(this, this::load)`; `LoginFragment` reports back through the previous back-stack entry's
-`SavedStateHandle` (conditional navigation). Screens return results the same way (`NavResults`). Named server
-routes (push notifications, konten banners) go through `MainRouter.route(navController, "/produk", args)`.
+Every screen is a `Screen` (`ui/nav/Screen.kt`), a `@Serializable` object or data class with its arguments, and
+`AppNavHost` says what it shows. To add one: add it to `Screen`, write `ScreenHost.XxxRoute()` in its feature, and
+list it in `AppNavHost` (`MainActivityTest` fails until it is in its list, too, and then opens it).
+
+- `open(Screen.ProductDetail(id))` opens a screen, `replaceWith` in place of this one, `back()` closes it.
+- Arguments are primitives. A list or an order goes along as JSON text: `nav.openWith(json, screen)`, read as `entry.extra`.
+- A screen that needs a signed-in user loads in `RequireSignIn { … }`. One that opens Login itself goes on in
+  `OnSignedIn { … }` (the previous back stack entry's `SavedStateHandle`).
+- Named server routes (push notifications, konten banners) go through `MainRouter.route(nav, "/products", args)`.
 
 ### Dependency injection
 
@@ -91,37 +98,29 @@ prefs, executors) and may take other repositories (`CartRepository(deps, deliver
 python3 tools/gen_container.py   # after adding/removing a repository or changing its constructor
 ```
 
-CI fails when the committed `AppContainer` is out of date. Fragments reach the container once and hand the
-repositories to their ViewModel:
+CI fails when the committed `AppContainer` is out of date. A screen gets the container from its `ScreenHost` and hands
+the repositories to its ViewModel:
 
 ```kotlin
-val c = AppContainer.from(requireContext())
-viewModel = ViewModelProvider(this, ViewModelFactory.of { NotificationViewModel(c.notificationRepository) })
-    .get(NotificationViewModel::class.java)
+val viewModel = viewModel { NotificationViewModel(container.notificationRepository) }
 ```
 
-`ui/notification` is the reference implementation of a feature in Compose: `NotificationViewModel` exposes one
-`StateFlow` of `NotificationUiState` and one-time events, `NotificationScreen` draws a state and has previews, and
-`NotificationFragment` connects them and navigates.
+`ui/notification` is the reference implementation of a feature: `NotificationViewModel` exposes one `StateFlow` of
+`NotificationUiState` and one-time events, `NotificationScreen` draws a state and has previews, and
+`NotificationRoute` connects them and opens other screens.
 
 ### Compose
 
-Screens are moving from XML layouts to Jetpack Compose, one feature at a time:
-
-- `ui/theme/Theme.kt` has the design system: `LaukpaukTheme` (Material 3) with the colours of `colors_design.xml`, the
-  text styles of `styles_design.xml` and the button and card corners.
-- `ui/common` has the shared parts: `BuyerHeader`, `TopBar`, `SearchField`, `EmptyState`, `Loading`, `PrimaryButton`,
-  `SecondaryButton`, `NetworkImage` and `AssetImage` (Coil; the XML screens use Glide).
-- A converted screen's Fragment only returns `composeScreen { ... }` from `onCreateView` and handles navigation.
+- `ui/theme/Theme.kt` has the design system: `LaukpaukTheme` (Material 3) with the colours, the text styles and the
+  button and card corners.
 - Tests run on the JVM with Robolectric, in `testDebugUnitTest`: composables (`CommonComposablesTest`) and the whole app
   without a backend (`MainActivityTest` opens every screen, signed out and signed in). Extend `ScreenTest` to test a
-  screen in the running app with canned answers; it works for XML and Compose screens alike.
+  screen in the running app with canned answers.
 
 ### Resources
 
-Layouts `fragment_<screen>`, `item_<feature>_*`, `view_<feature>_*`, `sheet_<feature>_*`, `dialog_<feature>_*`;
-strings in `values/strings_<feature>.xml`; Poppins (`res/font`) is the theme font; bitmap artwork stays in
-`assets/img` (loaded with `Images.asset`).
+Strings in `values/strings_<feature>.xml`; Poppins (`res/font`) is the theme font; bitmap artwork stays in
+`assets/img` (drawn with `AssetImage`).
 
 ## Push notifications (Firebase Cloud Messaging)
 

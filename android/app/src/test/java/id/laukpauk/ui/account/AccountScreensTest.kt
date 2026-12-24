@@ -3,8 +3,8 @@ package id.laukpauk.ui.account
 import android.content.ClipboardManager
 import android.content.Intent
 import androidx.core.content.getSystemService
-import id.laukpauk.R
 import id.laukpauk.ScreenTest
+import id.laukpauk.ui.nav.Screen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,19 +41,19 @@ class AccountScreensTest : ScreenTest() {
 
     @Test
     fun `signed out, the tab offers to sign in`() {
-        open(R.id.userAndDashboardFragment)
+        open(Screen.Account)
         assertTexts("Anda belum masuk. Silahkan masuk atau daftar untuk melihat akun anda.", "Masuk", "Daftar")
         tap("Daftar")
-        assertEquals("registerFragment", screen)
+        assertEquals("Register", screen)
         back()
         tap("Masuk")
-        assertEquals("loginFragment", screen)
+        assertEquals("Login", screen)
         backend.answer("GET buyer/users/me", me)
         backend.answer("POST buyer/users/sign_in", """{"data":{"id_token":"jwt","user":{"id":"u1","mobile_phone_confirmed_at":"x"}}}""", 201)
         type("0812", 0)
         type("rahasia", 1)
         tap("Login")
-        assertEquals("userAndDashboardFragment", screen)
+        assertEquals("Account", screen)
         assertTexts("Budi")
         assertNoTexts("Masuk")
     }
@@ -61,13 +61,13 @@ class AccountScreensTest : ScreenTest() {
     @Test
     fun `the account`() {
         account()
-        open(R.id.userAndDashboardFragment)
+        open(Screen.Account)
         assertTexts(
             "Budi", "BUDI99", "Dompet", "Rp. 150.000", "Voucher", "Belum Ada Voucher", "Poin", "Rp. 2.500",
             "Bagikan kode ini kepada siapa saja dan dapatkan uang belanja gratis Rp. 20.000",
         )
         backend.answer("GET buyer/users/me", me.replace("Budi", "Budi Santoso"))
-        open(R.id.promoFragment)
+        open(Screen.Promotions)
         back()
         assertTexts("Budi Santoso")
     }
@@ -76,12 +76,12 @@ class AccountScreensTest : ScreenTest() {
     fun `what opens from the account`() {
         account()
         val opened = mapOf(
-            "Dompet" to "walletHistoryFragment", "Voucher" to "voucherFragment", "Poin" to "pointsHistoryFragment",
-            "Referal" to "referralCodeFragment", "Belanjaan Hari Ini" to "myOrdersFragment",
-            "Atur Akun Saya" to "myProfileFragment", "Kode Referal" to "referralCodeFragment",
-            "Hubungi Kami" to "contactUsFragment", "Histori Belanja Saya" to "myOrdersFragment",
+            "Dompet" to "WalletHistory", "Voucher" to "Vouchers", "Poin" to "PointsHistory",
+            "Referal" to "ReferralCode", "Belanjaan Hari Ini" to "Orders",
+            "Atur Akun Saya" to "Profile", "Kode Referal" to "ReferralCode",
+            "Hubungi Kami" to "ContactUs", "Histori Belanja Saya" to "Orders",
         )
-        open(R.id.userAndDashboardFragment)
+        open(Screen.Account)
         for ((text, destination) in opened) {
             tap(text)
             assertEquals(destination, screen)
@@ -94,7 +94,7 @@ class AccountScreensTest : ScreenTest() {
     @Test
     fun `the account without a connection`() {
         signIn()
-        open(R.id.userAndDashboardFragment)
+        open(Screen.Account)
         assertTexts("Data Akun Anda tidak Ditemukan")
         assertNoTexts("Masuk")
     }
@@ -113,7 +113,7 @@ class AccountScreensTest : ScreenTest() {
         backend.answer("GET buyer/wallets?limit=25", page(wallet(1, 0, -5000, "Pesanan 1"), wallet(2, 1, 7000), next = backend.base + "buyer/wallets?page=2"))
         backend.answer("GET buyer/wallets?page=2", page(wallet(3, 4, 9000, "Ditolak bank")))
         backend.answer("GET buyer/wallets?limit=25&wallet_transfer_type=0", page())
-        open(R.id.walletHistoryFragment)
+        open(Screen.WalletHistory())
         assertTexts("Histori Dompet", "Tarik saldo dompet ke rekening bank Anda.", "POTONGAN TRANSAKSI", "Pesanan 1", "-Rp. 5.000")
         assertTexts("PENGEMBALIAN DANA", "Tanpa Keterangan", "Rp. 7.000")
         assertTrue(texts().any { it.startsWith("Pada ") })
@@ -130,7 +130,7 @@ class AccountScreensTest : ScreenTest() {
     fun `the wallet opens on the discounts from a link`() {
         account()
         backend.answer("GET buyer/wallets?limit=25&wallet_transfer_type=0", page(wallet(1, 0, -5000, "Pesanan 1")))
-        open(R.id.walletHistoryFragment, "walletType" to "DISCOUNT")
+        open(Screen.WalletHistory(isDiscounts = true))
         assertTexts("Pesanan 1")
     }
 
@@ -141,7 +141,7 @@ class AccountScreensTest : ScreenTest() {
     fun `asking for a payout`() {
         account()
         backend.answer("GET buyer/wallets?limit=25", page())
-        open(R.id.walletHistoryFragment)
+        open(Screen.WalletHistory())
         tap("Tarik Dana")
         assertTexts("Tarik Dana ke Rekening", "Minimal Rp. 50.000")
         type("10.000", 0)
@@ -180,7 +180,7 @@ class AccountScreensTest : ScreenTest() {
     fun `a transferred and a rejected payout`() {
         account()
         backend.answer("GET buyer/payouts?limit=1", payout(1))
-        open(R.id.walletHistoryFragment)
+        open(Screen.WalletHistory())
         assertTexts("Penarikan Rp. 60.000 ke BCA 123 sudah ditransfer (ref. TRX1).")
         backend.answer("GET buyer/payouts?limit=1", payout(2))
         tap("Pengembalian")
@@ -195,7 +195,7 @@ class AccountScreensTest : ScreenTest() {
         fun point(id: Int, amount: Int, text: String) = """{"id":"$id","amount":$amount,"description":"$text"}"""
         backend.answer("GET buyer/points?limit=25", page(point(1, 500, "Belanja"), point(2, -300, "Dipakai")))
         backend.answer("GET buyer/points?limit=25&point_type=0", page(point(3, 700, "Dari teman")))
-        open(R.id.pointsHistoryFragment)
+        open(Screen.PointsHistory)
         assertTexts("Histori Poin", "Poin Anda", "Rp. 500", "-Rp. 300", "Dipakai")
         tap("Referral")
         assertTexts("Dari teman", "Rp. 700")
@@ -209,7 +209,7 @@ class AccountScreensTest : ScreenTest() {
     @Test
     fun `sharing the referral code`() {
         account()
-        open(R.id.referralCodeFragment)
+        open(Screen.ReferralCode)
         assertTexts("Kode Referal Anda", "BUDI99")
         assertTrue(texts().any { it.endsWith("gratis sebesar Rp. 20.000") })
         tap("Salin")
@@ -224,11 +224,11 @@ class AccountScreensTest : ScreenTest() {
     fun `no referral code while the points are off or the user is unknown`() {
         signIn()
         backend.answer("GET buyer/setting", """{"data":{"referral_points_enabled":false}}""")
-        open(R.id.referralCodeFragment)
+        open(Screen.ReferralCode)
         assertTexts("Poin referal sedang tidak aktif.")
         back()
         backend.answer("GET buyer/setting", setting)
-        open(R.id.referralCodeFragment)
+        open(Screen.ReferralCode)
         assertTexts("Akun Anda tidak Dikenal")
         assertNoTexts("Salin")
     }
@@ -236,7 +236,7 @@ class AccountScreensTest : ScreenTest() {
     @Test
     fun `chatting with the store`() {
         backend.answer("GET buyer/setting", setting)
-        open(R.id.contactUsFragment)
+        open(Screen.ContactUs)
         assertTexts("Ada yang bisa kami bantu Mak ?")
         tap("Chat Kami dari WhatsApp")
         assertEquals("https://wa.me/62811", startedIntent()?.dataString)
@@ -244,7 +244,7 @@ class AccountScreensTest : ScreenTest() {
 
     @Test
     fun `no contact without a connection`() {
-        open(R.id.contactUsFragment)
+        open(Screen.ContactUs)
         assertTrue(texts().any { it.startsWith("Mohon maaf, server kami gagal") })
     }
 }

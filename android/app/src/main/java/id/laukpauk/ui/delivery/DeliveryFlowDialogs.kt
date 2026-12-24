@@ -1,16 +1,16 @@
 package id.laukpauk.ui.delivery
 
-import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import id.laukpauk.R
-import id.laukpauk.ui.location.PinGMAPSFragment
+import id.laukpauk.ui.nav.Screen
 
-/** The dialogs of [DeliveryFlow.ask] over whichever screen is open: windows of their own, MainActivity has them. */
+/** The dialogs of [askDelivery] over whichever screen is open: windows of their own, MainActivity has them. */
 @Composable
 fun DeliveryFlowDialogs(vm: DeliveryFlowViewModel, nav: NavController) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -44,15 +44,8 @@ fun DeliveryFlowDialogs(vm: DeliveryFlowViewModel, nav: NavController) {
 @Composable
 private fun PickOnMap(vm: DeliveryFlowViewModel, nav: NavController) = LaunchedEffect(Unit) {
     if (vm.takePinOpening()) {
-        val args = Bundle().apply {
-            putString("currentLatitude", vm.state.value.place?.latitude)
-            putString("currentLongitude", vm.state.value.place?.longitude)
-        }
-        nav.navigate(R.id.pinGMAPSFragment, args)
+        val place = vm.state.value.place
+        nav.navigate(Screen.PickOnMap(place?.latitude, place?.longitude))
     }
-    nav.currentBackStackEntryFlow.collect { entry ->
-        vm.onScreen(entry.destination.id == R.id.pinGMAPSFragment) {
-            entry.savedStateHandle.remove<String>(PinGMAPSFragment.RESULT_KEY)
-        }
-    }
+    nav.currentBackStackEntryFlow.collect { vm.onScreen(isMap = it.destination.hasRoute<Screen.PickOnMap>()) }
 }

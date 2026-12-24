@@ -6,48 +6,64 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
-import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.navOptions
-import androidx.navigation.ui.setupWithNavController
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
-import id.laukpauk.databinding.ActivityMainBinding
 import id.laukpauk.di.AppContainer
 import id.laukpauk.di.ViewModelFactory
-import id.laukpauk.ui.auth.AuthFlow
+import id.laukpauk.ui.common.Messages
 import id.laukpauk.ui.common.openUrl
 import id.laukpauk.ui.delivery.DeliveryFlowDialogs
 import id.laukpauk.ui.delivery.DeliveryFlowViewModel
+import id.laukpauk.ui.nav.AppNavHost
+import id.laukpauk.ui.nav.BottomBar
+import id.laukpauk.ui.nav.Screen
+import id.laukpauk.ui.nav.isAuthScreen
+import id.laukpauk.ui.nav.openHome
 import id.laukpauk.ui.startup.AppDialogs
 import id.laukpauk.ui.startup.AppViewModel
 import id.laukpauk.ui.startup.MainRouter
 import id.laukpauk.ui.theme.LaukpaukTheme
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The app's single Activity. Every screen is a Fragment destination of `res/navigation/nav_graph.xml`, hosted in a
- * NavHostFragment; the five top-level screens are reachable from the bottom navigation.
+ * The app's single Activity: every [Screen] in a [AppNavHost], with the bottom navigation below the top-level ones and
+ * the app's dialogs over them.
  *
- * Android 15/16: the window is always edge-to-edge (the opt-out is ignored for targetSdk 36+). This Activity applies the
- * system-bar, display-cutout and keyboard insets once for every screen. Back navigation, including the predictive back
- * gesture, is handled by the NavController.
+ * Android 15/16: the window is always edge-to-edge (the opt-out is ignored for targetSdk 36+). This Activity keeps every
+ * screen inside the system bars, the display cutout and above the keyboard. Back navigation, including the predictive
+ * back gesture, is handled by the NavController.
  */
 class MainActivity : AppCompatActivity() {
 
-    lateinit var navController: NavController
+    lateinit var navController: NavHostController
         private set
 
     private val container by lazy { AppContainer.from(this) }
@@ -57,51 +73,51 @@ class MainActivity : AppCompatActivity() {
         ViewModelFactory.of { AppViewModel(container.session, container.cartRepository, updates) }
     }
 
+    /** Links and tapped notifications, for [MainRouter]. */
+    private val intents = Channel<Intent>(Channel.UNLIMITED)
+
     /** The answer changes nothing here: without the permission the system shows no notifications. */
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.AppTheme) // the manifest starts with LaunchTheme (launch background)
         super.onCreate(savedInstanceState)
-        val binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        applyInsets(binding)
-        navController = binding.navHost.getFragment<NavHostFragment>().navController
-        binding.bottomNav.setupWithNavController(navController)
-        navController.addOnDestinationChangedListener { _, destination, _ ->
-            binding.bottomNav.isVisible = destination.id in TAB_SCREENS
-        }
-        binding.dialogs.setContent {
-            LaukpaukTheme {
-                DeliveryFlowDialogs(DeliveryFlowViewModel.of(this), navController)
-                AppDialogs(viewModel, onUpdate = { openUrl(PLAY_URL) })
-            }
-        }
-        if (savedInstanceState == null) {
-            MainRouter.handle(navController, intent)
-        }
-        container.apiClient.sessionExpired().observe(this) { isExpired ->
-            if (isExpired && container.apiClient.takeSessionExpired()) {
-                onSessionExpired()
-            }
-        }
-        watchSchedule()
-        askNotificationPermission()
-    }
-
-    private fun applyInsets(binding: ActivityMainBinding) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         // dark icons on the white bars
         WindowCompat.getInsetsController(window, window.decorView).run {
             isAppearanceLightStatusBars = true
             isAppearanceLightNavigationBars = true
         }
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
-            binding.statusScrim.updateLayoutParams { height = bars.top }
-            view.setPadding(bars.left, 0, bars.right, maxOf(bars.bottom, keyboard.bottom))
-            WindowInsetsCompat.CONSUMED
+        if (savedInstanceState == null) {
+            intents.trySend(intent)
+        }
+        setContent { LaukpaukTheme { App() } }
+        watchSchedule()
+        askNotificationPermission()
+    }
+
+    @Composable
+    private fun App() {
+        val nav = rememberNavController().also { navController = it }
+        val scope = rememberCoroutineScope()
+        val messages = remember { Messages(scope) }
+        Column(Modifier.fillMaxSize().background(Color.White).safeDrawingPadding()) {
+            Box(Modifier.weight(1f)) {
+                AppNavHost(this@MainActivity, nav, messages)
+                SnackbarHost(messages.snackbar, Modifier.align(Alignment.BottomCenter))
+            }
+            BottomBar(nav)
+        }
+        DeliveryFlowDialogs(DeliveryFlowViewModel.of(this), nav)
+        AppDialogs(viewModel, onUpdate = { openUrl(PLAY_URL) })
+        LaunchedEffect(nav) {
+            for (intent in intents) MainRouter.handle(nav, intent)
+        }
+        val isSessionExpired by container.apiClient.sessionExpired().observeAsState(false)
+        LaunchedEffect(isSessionExpired) {
+            if (isSessionExpired && container.apiClient.takeSessionExpired()) {
+                onSessionExpired(nav)
+            }
         }
     }
 
@@ -128,18 +144,15 @@ class MainActivity : AppCompatActivity() {
      * The backend refused the stored session (ApiClient already forgot it): cleared like a sign-out, then Login on top
      * of Home with nothing else behind it, unless an auth screen is already showing.
      */
-    private fun onSessionExpired() {
+    private fun onSessionExpired(nav: NavController) {
         container.pushRepository.onSessionExpired()
         container.cartRepository.clearTransactionSession {}
         container.notificationRepository.refreshUnreadCount()
         Toast.makeText(this, R.string.session_expired, Toast.LENGTH_LONG).show()
-        if (navController.currentDestination?.id?.let { AuthFlow.isAuthScreen(it) } == true) {
-            return
+        if (nav.currentDestination?.isAuthScreen != true) {
+            nav.openHome()
+            nav.navigate(Screen.Login)
         }
-        navController.navigate(
-            R.id.homePageFragment, null, navOptions { popUpTo(navController.graph.id) { inclusive = true } },
-        )
-        navController.navigate(R.id.loginFragment)
     }
 
     /** Back in the foreground: the badge is read from the profile again (pushes may have been missed or blocked). */
@@ -151,19 +164,11 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        MainRouter.handle(navController, intent)
+        intents.trySend(intent)
     }
 
     private companion object {
         const val PLAY_URL = "https://play.google.com/store/apps/details?id=id.laukpauk"
         const val WATCH_INTERVAL_MILLIS = 5000L
-
-        /** The bottom navigation is visible only on these. */
-        val TAB_SCREENS = setOf(
-            R.id.homePageFragment, R.id.myOrdersFragment, R.id.recipeFragment, R.id.promoFragment,
-            R.id.userAndDashboardFragment, R.id.productListFragment, R.id.allProductsFragment,
-            R.id.productDetailFragment, R.id.detailPromoItemFragment, R.id.recipeDetailFragment,
-            R.id.repeatOrderFragment, R.id.notificationFragment, R.id.globalNotificationDetailFragment,
-        )
     }
 }

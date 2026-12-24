@@ -37,7 +37,7 @@ import id.laukpauk.util.AppExecutors
  *
  * Holds the app's singletons: infrastructure (preferences, session, HTTP client, executors) and one instance of
  * every repository. ViewModels receive the repositories they need through their constructors, via
- * [ViewModelFactory]; Fragments get the container with [from].
+ * [ViewModelFactory]; screens get the container from their `ScreenHost`.
  */
 class AppContainer internal constructor(
     @JvmField val application: Application,
@@ -75,7 +75,7 @@ class AppContainer internal constructor(
     @JvmField val userRepository = UserRepository(deps, voucherRepository)
 
     companion object {
-        /** The container of the running app, from any Context (Activity, Fragment's context, View, Application). */
+        /** The container of the running app, from any Context (Activity, View, Application). */
         @JvmStatic
         fun from(context: Context): AppContainer = (context.applicationContext as LaukpaukApp).appContainer()
     }

@@ -1,7 +1,7 @@
 package id.laukpauk.ui.product
 
-import id.laukpauk.R
 import id.laukpauk.ScreenTest
+import id.laukpauk.ui.nav.Screen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,7 +32,7 @@ class ProductScreensTest : ScreenTest() {
         backend.answer(list, page(product("Ayam", orders = 1200), product("Bebek", price = 0), product("Cabe", stock = false)))
         backend.answer("$list&sort_by=lowest_selling_price%3Aasc", page(product("Daun")))
         backend.answer("$list&q=egg&sort_by=lowest_selling_price%3Aasc", page(product("Egg")))
-        open(R.id.allProductsFragment)
+        open(Screen.AllProducts)
         assertTexts(
             "Semua Produk", "Rekomendasi", "Terlaris", "Termurah", "Terbaru", "Ayam", "Segar Ayam", "Mulai Rp. 5.000",
             "1.200 pesanan dalam 30 hari", "Beli", "Tidak ada daftar harga", "Stok tidak tersedia",
@@ -46,15 +46,15 @@ class ProductScreensTest : ScreenTest() {
         rotate()
         assertTexts("Egg")
         tap("Egg")
-        assertEquals("productDetailFragment", screen)
-        assertEquals("Egg", argument("productId"))
+        assertEquals("ProductDetail", screen)
+        assertEquals("Egg", argument("id"))
     }
 
     @Test
     fun `nothing in the grid, or nothing found`() {
         backend.answer(list, page())
         backend.answer("$list&q=x", page())
-        open(R.id.allProductsFragment)
+        open(Screen.AllProducts)
         assertTexts("Maaf Mak...Belum ada produk")
         type("x")
         imeAction()
@@ -64,7 +64,7 @@ class ProductScreensTest : ScreenTest() {
     @Test
     fun `the detail, its units and other products`() {
         backend.answer("GET buyer/products/p1", detail)
-        open(R.id.productDetailFragment, "productId" to "p1")
+        open(Screen.ProductDetail("p1"))
         assertTexts(
             "AYAM KAMPUNG", "UNGGAS", "Rp. 50.000", "Pilihan Satuan", "kg · Rp. 50.000", "ekor · Rp. 36.000",
             "Deskripsi Produk", "Deskripsi tidak ada", "Produk Serupa", "Bebek", "Sering dibeli bersamaan", "Kunyit", "Beli", "Yuhuuu…",
@@ -74,16 +74,16 @@ class ProductScreensTest : ScreenTest() {
         assertTexts("Rp. 36.000", "Rp. 40.000", "Diskon 10 % untuk pembelian min. 3", "Berat 1 kg")
         assertEquals(1, backend.lines.count { it == "GET buyer/products/p1" })
         tap("Bebek")
-        assertEquals("p2", argument("productId"))
+        assertEquals("p2", argument("id"))
         assertTexts("Detail Produk Tidak Ditemukan")
         back()
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
     fun `a product out of stock without units can't be bought`() {
         backend.answer("GET buyer/products/p1", """{"data":{"id":"p1","name":"Ayam","ready_stock":false}}""")
-        open(R.id.productDetailFragment, "productId" to "p1")
+        open(Screen.ProductDetail("p1"))
         assertTexts(
             "Stok tidak tersedia", "KATEGORI PRODUK TIDAK DIKETAHUI", "Mohon maaf, produk ini tidak memiliki daftar harga",
             "Maaf mak, tidak ada produk serupa…",
@@ -98,7 +98,7 @@ class ProductScreensTest : ScreenTest() {
         backend.answer("GET buyer/products/p1", detail)
         backend.answer("GET buyer/cart", """{"data":{"items":[]}}""")
         backend.answer("POST buyer/cart", """{"data":{"items":[]}}""")
-        open(R.id.productDetailFragment, "productId" to "p1")
+        open(Screen.ProductDetail("p1"))
         tap("ekor · Rp. 36.000")
         tap("Beli")
         assertTexts("Berhasil ditambahkan ke dalam keranjang !")
@@ -113,21 +113,21 @@ class ProductScreensTest : ScreenTest() {
         backend.answer("GET buyer/products/p1", detail)
         backend.answer("GET buyer/cart", """{"data":{"items":[]}}""")
         backend.answer("POST buyer/cart", """{"data":{"items":[]}}""")
-        open(R.id.productDetailFragment, "productId" to "p1")
+        open(Screen.ProductDetail("p1"))
         tap("Beli")
-        assertEquals("loginFragment", screen)
+        assertEquals("Login", screen)
         assertFalse("POST buyer/cart" in backend.lines)
         signIn()
         activity.navController.previousBackStackEntry!!.savedStateHandle["login_successful"] = true
         back()
-        assertEquals("productDetailFragment", screen)
+        assertEquals("ProductDetail", screen)
         assertTrue("v1" in backend.requests.last { it.line == "POST buyer/cart" }.body.toString())
     }
 
     private fun openSheet(product: String) {
         backend.answer("GET buyer/promotions", """{"data":[{"id":"p","promotion_type":1,"items":[{"id":"i","product_id":"p1","product_name":"Ayam"}]}]}""")
         backend.answer("GET buyer/products/p1", product)
-        open(R.id.promoFragment)
+        open(Screen.Promotions)
         tap("Beli")
     }
 
@@ -160,6 +160,6 @@ class ProductScreensTest : ScreenTest() {
         openSheet(detail)
         tap("kg")
         tap("Beli")
-        assertEquals("loginFragment", screen)
+        assertEquals("Login", screen)
     }
 }

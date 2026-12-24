@@ -8,8 +8,8 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.core.content.getSystemService
 import androidx.core.view.children
-import id.laukpauk.R
 import id.laukpauk.ScreenTest
+import id.laukpauk.ui.nav.Screen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,7 +42,7 @@ class OrderScreensTest : ScreenTest() {
     private fun detail(order: String) {
         signIn()
         backend.answer("GET buyer/transactions/1", """{"data":$order}""")
-        open(R.id.transactionDetailFragment, "transactionId" to "1")
+        open(Screen.OrderDetail("1"))
     }
 
     private fun lastList() = backend.lines.last { it.startsWith("GET buyer/transactions?") }
@@ -53,7 +53,7 @@ class OrderScreensTest : ScreenTest() {
     fun `today's orders by status`() {
         signIn()
         backend.answer("GET buyer/transactions?*", page(order("1", 4), order("2", 8)))
-        open(R.id.myOrdersFragment)
+        open(Screen.Orders())
         assertTexts(
             "Riwayat Transaksi", "LP-1", "QRIS", "KAMIS, ETA jam 07:00", "25 November 2026 10:01",
             "Status Pesanan : Dalam Perjalanan", "Rp. 60.000", "Status Pesanan : Dibatalkan",
@@ -75,7 +75,7 @@ class OrderScreensTest : ScreenTest() {
         signIn()
         backend.answer("GET buyer/transactions?*", page())
         backend.answer("GET buyer/transactions?limit=25&status=7", page(order("1", 7), next = backend.base + "buyer/transactions?page=2"))
-        open(R.id.myOrdersFragment)
+        open(Screen.Orders())
         tap("Selesai")
         assertTexts("LP-1", "Pesan Lagi", "Tanggal Awal", "Tanggal Akhir")
         assertNoTexts("Sudah Dibayar")
@@ -97,21 +97,21 @@ class OrderScreensTest : ScreenTest() {
     fun `what opens from an order`() {
         signIn()
         backend.answer("GET buyer/transactions?*", page(order("1", 7)))
-        open(R.id.myOrdersFragment)
+        open(Screen.Orders())
         tap("LP-1")
-        assertEquals("transactionDetailFragment", screen)
-        assertEquals("1", argument("transactionId"))
+        assertEquals("OrderDetail", screen)
+        assertEquals("1", argument("id"))
         back()
         tap("Pesan Lagi")
-        assertEquals("repeatOrderFragment", screen)
-        assertEquals("1", argument("transactionId"))
+        assertEquals("RepeatOrder", screen)
+        assertEquals("1", argument("id"))
     }
 
     @Test
     fun `an order that arrived`() {
         signIn()
         backend.answer("GET buyer/transactions?*", page(order("1", 4)))
-        open(R.id.myOrdersFragment)
+        open(Screen.Orders())
         tap("Diterima", texts().count { it == "Diterima" } - 1)
         assertTexts("Pesanan Diterima", "Lakukan konfirmasi jika pesanan sudah diterima ya mak ...", "Belum Diterima")
         tap("Belum Diterima")
@@ -198,15 +198,15 @@ class OrderScreensTest : ScreenTest() {
         backend.answer("GET buyer/transactions/1", """{"data":${order("1", 7)}}""")
         rotate()
         back()
-        open(R.id.transactionDetailFragment, "transactionId" to "1")
+        open(Screen.OrderDetail("1"))
         tap("Pesan Lagi")
-        assertEquals("repeatOrderFragment", screen)
+        assertEquals("RepeatOrder", screen)
     }
 
     @Test
     fun `an order that isn't there`() {
         signIn()
-        open(R.id.transactionDetailFragment, "transactionId" to "1")
+        open(Screen.OrderDetail("1"))
         assertTexts("Detail transaksi tidak ditemukan")
         assertNoTexts("Lihat Invoice")
     }
@@ -221,7 +221,7 @@ class OrderScreensTest : ScreenTest() {
         detail(order("1", 7))
         backend.answer("GET buyer/transactions/1/invoice", "<html>LP-1</html>")
         tap("Lihat Invoice")
-        assertEquals("invoiceFragment", screen)
+        assertEquals("Invoice", screen)
         assertTexts("LP-1", "Cetak")
         assertEquals("<html>LP-1</html>", shadowOf(webView()).lastLoadDataWithBaseURL.data)
         back()
@@ -239,7 +239,7 @@ class OrderScreensTest : ScreenTest() {
             "GET buyer/transactions/1",
             """{"data":${order("1", 7, ""","items":[$item,{"product_variant_id":"v2","product_name":"Tempe","stock_unit":"papan","quantity":1,"subtotal":7000},{"product_name":"Hilang","quantity":1}]""")}}""",
         )
-        open(R.id.repeatOrderFragment, "transactionId" to "1")
+        open(Screen.RepeatOrder("1"))
         assertTexts("Repeat Order", "Nomor Transaksi #LP-1", "Item Belanjaan", "Bayam 2 x ikat", "Rp. 10.000", "Catatan : yang segar", "Tempe 1 x papan")
         assertNoTexts("Hilang 1 x ")
 
@@ -258,7 +258,7 @@ class OrderScreensTest : ScreenTest() {
     fun `nothing to order again`() {
         signIn()
         backend.answer("GET buyer/transactions/1", """{"data":${order("1", 7)}}""")
-        open(R.id.repeatOrderFragment, "transactionId" to "1")
+        open(Screen.RepeatOrder("1"))
         assertTexts("Tidak ada belanjaan di dalam transaksi ini yang dapat dibelanja ulang.\nSilahkan belanja ulang seperti biasa!")
         assertNoTexts("Item Belanjaan")
     }

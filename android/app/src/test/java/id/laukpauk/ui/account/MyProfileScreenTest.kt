@@ -3,12 +3,13 @@ package id.laukpauk.ui.account
 import android.content.Intent
 import id.laukpauk.R
 import id.laukpauk.ScreenTest
+import id.laukpauk.ui.nav.Screen
+import java.time.OffsetDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
-import java.time.OffsetDateTime
 
 /** Profil Saya: the profile, the phone number, the password, signing out and deleting the account. */
 class MyProfileScreenTest : ScreenTest() {
@@ -32,7 +33,7 @@ class MyProfileScreenTest : ScreenTest() {
     private fun openProfile() {
         signIn()
         answerMe()
-        open(R.id.myProfileFragment)
+        open(Screen.Profile)
     }
 
     private fun ok() = tap(app.getString(android.R.string.ok))
@@ -54,7 +55,7 @@ class MyProfileScreenTest : ScreenTest() {
     @Test
     fun `no profile without a connection`() {
         signIn()
-        open(R.id.myProfileFragment)
+        open(Screen.Profile)
         assertTexts("Data Akun Anda tidak Ditemukan")
         assertNoTexts("Foto Profil")
     }
@@ -95,10 +96,10 @@ class MyProfileScreenTest : ScreenTest() {
         tap("Simpan Password Baru")
         assertTexts("Berhasil memperbaharui password anda ! Silakan masuk lagi dengan password baru.")
         ok()
-        assertEquals("loginFragment", screen)
+        assertEquals("Login", screen)
         assertEquals("", container.session.authToken)
         back()
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
@@ -139,7 +140,7 @@ class MyProfileScreenTest : ScreenTest() {
     fun `signing out`() {
         openProfile()
         tap("Keluar")
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
         assertEquals("", container.session.authToken)
         assertTrue("DELETE buyer/users/sign_out" in backend.lines)
     }
@@ -156,7 +157,7 @@ class MyProfileScreenTest : ScreenTest() {
         tap("Hapus Akun Saya")
         assertTexts("Saldo dompet Anda belum Rp0. Tarik dulu saldo Anda lewat Histori Dompet, lalu hapus akun.")
         ok()
-        assertEquals("myProfileFragment", screen)
+        assertEquals("Profile", screen)
 
         menu()
         tap("Hapus Akun")
@@ -165,7 +166,7 @@ class MyProfileScreenTest : ScreenTest() {
         tap("Hapus Akun Saya")
         assertTexts("Akun Anda sudah dihapus.")
         ok()
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
         assertEquals("", container.session.authToken)
     }
 

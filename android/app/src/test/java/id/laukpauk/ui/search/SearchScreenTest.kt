@@ -1,7 +1,7 @@
 package id.laukpauk.ui.search
 
-import id.laukpauk.R
 import id.laukpauk.ScreenTest
+import id.laukpauk.ui.nav.Screen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,16 +25,16 @@ class SearchScreenTest : ScreenTest() {
                 {"id":"c2","title":"Info","content_type":1,"link":"promotions","items":[
                   {"id":"b1","photo_url":"https://cdn/b.webp","link_id":"p9","caption":"Diskon akhir tahun untuk semua pembeli"}]}]}""",
         )
-        open(R.id.searchFragment)
+        open(Screen.Search)
         val texts = texts()
         for (text in listOf("Produk", "Lihat semua", "Ayam", "Bebek", "Terlaris", "Tahu", "Info", "Diskon akhir tahun untuk semua.. read more")) {
             assertTrue("$text in $texts", text in texts)
         }
         tap("Tahu")
-        assertEquals("productDetailFragment", screen)
-        assertEquals("x", argument("productId"))
+        assertEquals("ProductDetail", screen)
+        assertEquals("x", argument("id"))
         back()
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
@@ -44,9 +44,9 @@ class SearchScreenTest : ScreenTest() {
             """{"data":[{"id":"c2","title":"Info","content_type":1,"link":"promotions","items":[
                   {"id":"b1","photo_url":"https://cdn/b.webp","link_id":"p9","caption":"Diskon"}]}]}""",
         )
-        open(R.id.searchFragment)
+        open(Screen.Search)
         tap("Diskon")
-        assertEquals("detailPromoItemFragment", screen)
+        assertEquals("PromotionItem", screen)
         assertEquals("p9", argument("promotionId"))
     }
 
@@ -54,7 +54,7 @@ class SearchScreenTest : ScreenTest() {
     fun `typing shows matching products, or that there are none`() {
         backend.answer(search + "tahu", products("Tahu Putih", "Tahu Sutra"))
         backend.answer(search + "zzz", products())
-        open(R.id.searchFragment)
+        open(Screen.Search)
         type("tahu")
         assertTrue(texts().toString(), texts().containsAll(listOf("Tahu Putih", "Tahu Sutra", "PRODUK", "Hapus pencarian")))
         type("zzz")
@@ -65,15 +65,15 @@ class SearchScreenTest : ScreenTest() {
         rotate()
         assertTrue("Tahu Putih" in texts())
         tap("Tahu Putih")
-        assertEquals("productDetailFragment", screen)
-        assertEquals("Tahu Putih", argument("productId"))
+        assertEquals("ProductDetail", screen)
+        assertEquals("Tahu Putih", argument("id"))
         back()
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
     fun `clearing the field goes back to browsing`() {
-        open(R.id.searchFragment)
+        open(Screen.Search)
         type("tahu")
         tap("Hapus pencarian")
         assertFalse("tahu" in texts())
@@ -82,7 +82,7 @@ class SearchScreenTest : ScreenTest() {
 
     @Test
     fun `a guest's searches are kept on the phone`() {
-        open(R.id.searchFragment)
+        open(Screen.Search)
         assertFalse("Histori Pencarian" in texts())
         type("tempe")
         imeAction()
@@ -100,7 +100,7 @@ class SearchScreenTest : ScreenTest() {
         signIn()
         val rows = """{"data":{"rows":[{"id":"h1","keyword":"ikan","last_searched_at":"kemarin"}]}}"""
         backend.answer("GET buyer/search_histories", rows)
-        open(R.id.searchFragment)
+        open(Screen.Search)
         assertTrue(texts().containsAll(listOf("ikan", "kemarin")))
         backend.answer("GET buyer/search_histories", """{"data":{"rows":[]}}""")
         backend.answer("DELETE buyer/search_histories", "{}")

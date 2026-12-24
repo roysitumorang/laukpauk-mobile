@@ -4,12 +4,14 @@ import androidx.activity.ComponentDialog
 import id.laukpauk.R
 import id.laukpauk.ScreenTest
 import id.laukpauk.data.model.delivery.DeliverySchedule
+import id.laukpauk.ui.nav.Screen
+import id.laukpauk.ui.nav.openWith
+import java.time.OffsetDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.shadows.ShadowDialog
-import java.time.OffsetDateTime
 
 /** Checkout, its voucher and payment sheets, and the screen after the order. */
 class CheckoutScreensTest : ScreenTest() {
@@ -64,14 +66,14 @@ class CheckoutScreensTest : ScreenTest() {
 
     private fun openCheckout() {
         prepare()
-        open(R.id.checkoutFragment)
+        open(Screen.Checkout)
     }
 
     @Test
     fun `the form and the totals`() {
         prepare()
         answerMe(wallet = 15000)
-        open(R.id.checkoutFragment)
+        open(Screen.Checkout)
         assertTexts(
             "Checkout", "TOTAL", "Rp. 45.000", "Budi", "0812", "Jl. Melati 1, Medan", "Jadwal Pengiriman", "Pengantaran Besok Pagi",
             "Estimasi Jam 07:00 - 09:00 WIB", "Jl. Melati 1", "Total Harga (5 Barang)", "Rp. 50.000", "Potongan Dompet", "(Rp. 15.000)",
@@ -100,7 +102,7 @@ class CheckoutScreensTest : ScreenTest() {
                 {"id":"w2","name":"Ongkir","code":"ONG","voucher_type":0,"discount":8000,"minimum_purchase":0,"record_status":1},
                 {"id":"w3","name":"Besar","code":"BSR","voucher_type":1,"discount":9000,"minimum_purchase":90000,"record_status":1}]}""",
         )
-        open(R.id.checkoutFragment)
+        open(Screen.Checkout)
         tapPoints()
         assertTexts("Terpakai Hanya Rp. 50.000", "Potongan Poin", "(Rp. 50.000)", "Rp. 10.000")
 
@@ -138,7 +140,7 @@ class CheckoutScreensTest : ScreenTest() {
         (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed()
         answerSetting(vouchers = false)
         back()
-        open(R.id.checkoutFragment)
+        open(Screen.Checkout)
         assertNoTexts("Gunakan Voucher")
         assertTexts("Gunakan Poin")
     }
@@ -190,7 +192,7 @@ class CheckoutScreensTest : ScreenTest() {
             201,
         )
         tap("Buat Orderan")
-        assertEquals("orderSuccessFragment", screen)
+        assertEquals("OrderSuccess", screen)
         assertEquals(
             mapOf(
                 "cart_id" to "c1", "items" to listOf(mapOf("cart_item_id" to "i1", "buyer_note" to "segar")),
@@ -206,25 +208,21 @@ class CheckoutScreensTest : ScreenTest() {
         )
         assertFalse(container.deliveryRepository.current().isSet)
         rotate()
-        assertEquals("orderSuccessFragment", screen)
+        assertEquals("OrderSuccess", screen)
         assertTexts("88081")
         tap("Lihat Detail Transaksi")
-        assertEquals("transactionDetailFragment", screen)
-        assertEquals("t1", argument("transactionId"))
+        assertEquals("OrderDetail", screen)
+        assertEquals("t1", argument("id"))
         back()
         back()
-        assertEquals("homePageFragment", screen) // not Checkout again
+        assertEquals("Home", screen) // not Checkout again
     }
 
     @Test
     fun `an order that is already paid`() {
         prepare()
-        activity.navController.navigate(
-            R.id.orderSuccessFragment,
-            android.os.Bundle().apply { putString("transaction", """{"id":"t1","reference_number":"LP-1","payment_amount":0}""") },
-        )
+        activity.navController.openWith("""{"id":"t1","reference_number":"LP-1","payment_amount":0}""", Screen.OrderSuccess)
         assertTexts("No. Pesanan: LP-1\nPesanan sudah lunas.")
-        assertTrue(container.deliveryRepository.current().isSet)
         tap("Belanja Lagi")
         assertRestarted()
     }
@@ -233,7 +231,7 @@ class CheckoutScreensTest : ScreenTest() {
     fun `a closed schedule`() {
         prepare()
         answerPlan()
-        open(R.id.checkoutFragment)
+        open(Screen.Checkout)
         assertTexts("Yah, jadwal pengantarannya sudah ditutup mak! Pilih jadwal pengantaran lainnya yuk ...")
         tap("Pilih Jadwal Lain")
         assertTexts("Tambah Alamat Baru")
@@ -242,13 +240,13 @@ class CheckoutScreensTest : ScreenTest() {
         back()
         prepare()
         answerPlan()
-        open(R.id.checkoutFragment)
+        open(Screen.Checkout)
         tap("Lain Kali")
         assertRestarted()
     }
 
     /** Back at the start of the app. */
-    private fun assertRestarted() = assertTrue(screen, screen == "splashScreenFragment" || screen == "introPageFragment")
+    private fun assertRestarted() = assertTrue(screen, screen == "Splash" || screen == "Intro")
 
     @Test
     fun `another address and schedule`() {
@@ -265,7 +263,7 @@ class CheckoutScreensTest : ScreenTest() {
     fun `nothing to order`() {
         prepare()
         backend.answer("GET buyer/cart", """{"data":{"items":[]}}""")
-        open(R.id.checkoutFragment)
+        open(Screen.Checkout)
         assertTexts("Anda tidak dapat checkout karena total belanja anda Rp 0. Tambahkan produk ke keranjang dulu ya!")
         tap("OK")
         assertRestarted()

@@ -4,7 +4,7 @@ import com.squareup.moshi.JsonClass
 
 /**
  * A product tile (the product list, konten items, category products, ListProduk). Only the keys the tiles use
- * are declared; the screens pass lists of these around as JSON text (`productListFragment.products`).
+ * are declared; the screens pass lists of these around as JSON text (`Screen.ProductList`).
  */
 @JsonClass(generateAdapter = true)
 open class HomeProduct {
