@@ -1,218 +1,169 @@
-package id.laukpauk.data.remote;
+package id.laukpauk.data.remote
 
-import androidx.annotation.Nullable;
-
-import com.squareup.moshi.JsonAdapter;
-import com.squareup.moshi.JsonReader;
-import com.squareup.moshi.JsonWriter;
-import com.squareup.moshi.Moshi;
-import com.squareup.moshi.Types;
-
-import java.io.IOException;
-import java.lang.annotation.Annotation;
-import java.lang.reflect.Type;
-import java.util.Collection;
-import java.util.Map;
-import java.util.Set;
+import com.squareup.moshi.JsonAdapter
+import com.squareup.moshi.JsonReader
+import com.squareup.moshi.JsonReader.Token
+import com.squareup.moshi.JsonWriter
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import id.laukpauk.util.Json
+import id.laukpauk.util.JsonTreeAdapter
+import java.io.IOException
+import java.lang.reflect.Type
 
 /**
  * Makes Moshi accept the backend's loosely typed JSON:
- * <ul>
- *   <li>booleans: {@code true/false}, {@code 1/0}, {@code "1"/"0"}, {@code "true"/"yes"};</li>
- *   <li>numbers: JSON numbers or numeric strings ({@code "1500"}, {@code "1,5"}); {@code ""}/null → 0 for primitives;</li>
- *   <li>strings: numbers and booleans are accepted as text; an object/array where text was expected keeps its JSON;</li>
- *   <li>DTOs, lists and maps: {@code false}, {@code ""}, {@code "0"} mean "nothing" (null); a JSON document
- *       encoded as a string ({@code "{\"a\":1}"}) is decoded.</li>
- * </ul>
- * {@code Object} fields (untyped trees, see {@link id.laukpauk.util.Json}) are left to Moshi.
+ * - booleans: `true/false`, `1/0`, `"1"/"0"`, `"true"/"yes"`;
+ * - numbers: JSON numbers or numeric strings (`"1500"`, `"1,5"`); `""`/null -> 0 for primitives;
+ * - strings: numbers and booleans are accepted as text; an object/array where text was expected keeps its JSON;
+ * - DTOs, lists and maps: `false`, `""`, `"0"` mean "nothing" (null); a JSON document encoded as a string
+ *   (`"{\"a\":1}"`) is decoded.
+ *
+ * `Any` properties (untyped trees, see [Json]) are left to Moshi.
  */
-public final class LenientJsonAdapterFactory implements JsonAdapter.Factory {
+class LenientJsonAdapterFactory : JsonAdapter.Factory {
 
-    @Nullable
-    @Override
-    public JsonAdapter<?> create(Type type, Set<? extends Annotation> annotations, Moshi moshi) {
-        if (!annotations.isEmpty()) {
-            return null;
+    override fun create(type: Type, annotations: Set<Annotation>, moshi: Moshi): JsonAdapter<*>? {
+        if (annotations.isNotEmpty()) {
+            return null
         }
-        Class<?> raw = Types.getRawType(type);
-        if (raw == boolean.class || raw == Boolean.class) {
-            return new BooleanAdapter(raw == boolean.class);
+        // Kotlin's Int, Long, ... are Java's primitives, and Int?, Long?, ... their boxed classes
+        val raw = Types.getRawType(type)
+        return when {
+            raw == PRIMITIVE_BOOLEAN || raw == BOXED_BOOLEAN -> BooleanAdapter(raw == PRIMITIVE_BOOLEAN)
+            raw in NUMBERS -> NumberAdapter(raw)
+            raw == String::class.java -> StringAdapter()
+            isContainer(raw) -> EmptyMeansNullAdapter<Any>(moshi.nextAdapter(this, type, annotations))
+            else -> null
         }
-        if (raw == int.class || raw == Integer.class || raw == long.class || raw == Long.class
-                || raw == double.class || raw == Double.class || raw == float.class || raw == Float.class) {
-            return new NumberAdapter(raw);
-        }
-        if (raw == String.class) {
-            return new StringAdapter();
-        }
-        boolean container = Collection.class.isAssignableFrom(raw) || Map.class.isAssignableFrom(raw)
-                || raw.isArray() || !(raw.isPrimitive() || raw.isEnum() || isPlatform(raw));
-        if (!container) {
-            return null;
-        }
-        return new EmptyMeansNullAdapter<>(moshi.nextAdapter(this, type, annotations));
     }
 
-    private static boolean isPlatform(Class<?> c) {
-        String n = c.getName();
-        return n.startsWith("java.") || n.startsWith("javax.") || n.startsWith("android.")
-                || n.startsWith("kotlin.");
-    }
+    private fun isContainer(raw: Class<*>): Boolean =
+        Collection::class.java.isAssignableFrom(raw) || Map::class.java.isAssignableFrom(raw) || raw.isArray ||
+            !(raw.isPrimitive || raw.isEnum || PLATFORM.any { raw.name.startsWith(it) })
 
-    private static final class EmptyMeansNullAdapter<T> extends JsonAdapter<T> {
-        private final JsonAdapter<T> delegate;
+    private class EmptyMeansNullAdapter<T>(private val delegate: JsonAdapter<T>) : JsonAdapter<T>() {
 
-        EmptyMeansNullAdapter(JsonAdapter<T> delegate) {
-            this.delegate = delegate;
+        override fun fromJson(reader: JsonReader): T? = when (reader.peek()) {
+            Token.NULL -> reader.nextNull<T>()
+            Token.BOOLEAN -> {
+                reader.nextBoolean()
+                null
+            }
+            Token.STRING, Token.NUMBER -> decode(reader.nextString().trim())
+            else -> delegate.fromJson(reader)
         }
 
-        @Nullable
-        @Override
-        public T fromJson(JsonReader in) throws IOException {
-            switch (in.peek()) {
-                case NULL:
-                    return in.nextNull();
-                case BOOLEAN:
-                    in.nextBoolean();
-                    return null;
-                case STRING:
-                case NUMBER:
-                    String s = in.nextString();
-                    String t = s.trim();
-                    if (t.isEmpty() || t.equals("0") || t.equalsIgnoreCase("false")) {
-                        return null;
-                    }
-                    try {
-                        return delegate.lenient().fromJson(t);
-                    } catch (IOException | RuntimeException e) {
-                        return null;
-                    }
-                default:
-                    return delegate.fromJson(in);
+        private fun decode(text: String): T? {
+            if (text.isEmpty() || text == "0" || text.equals("false", ignoreCase = true)) {
+                return null
+            }
+            return try {
+                delegate.lenient().fromJson(text)
+            } catch (e: IOException) {
+                null
+            } catch (e: RuntimeException) {
+                null
             }
         }
 
-        @Override
-        public void toJson(JsonWriter out, @Nullable T value) throws IOException {
-            delegate.toJson(out, value);
-        }
+        override fun toJson(writer: JsonWriter, value: T?) = delegate.toJson(writer, value)
     }
 
-    private static final class BooleanAdapter extends JsonAdapter<Boolean> {
-        private final boolean primitive;
+    private class BooleanAdapter(primitive: Boolean) : JsonAdapter<Boolean>() {
 
-        BooleanAdapter(boolean primitive) {
-            this.primitive = primitive;
-        }
+        private val empty: Boolean? = if (primitive) false else null
 
-        @Nullable
-        @Override
-        public Boolean fromJson(JsonReader in) throws IOException {
-            switch (in.peek()) {
-                case NULL:
-                    in.nextNull();
-                    return primitive ? Boolean.FALSE : null;
-                case BOOLEAN:
-                    return in.nextBoolean();
-                case NUMBER:
-                    return in.nextDouble() != 0;
-                case STRING:
-                    String s = in.nextString().trim();
-                    return s.equals("1") || s.equalsIgnoreCase("true") || s.equalsIgnoreCase("yes");
-                default:
-                    in.skipValue();
-                    return primitive ? Boolean.FALSE : null;
+        override fun fromJson(reader: JsonReader): Boolean? = when (reader.peek()) {
+            Token.NULL -> {
+                reader.nextNull<Any>()
+                empty
+            }
+            Token.BOOLEAN -> reader.nextBoolean()
+            Token.NUMBER -> reader.nextDouble() != 0.0
+            Token.STRING -> {
+                val s = reader.nextString().trim()
+                s == "1" || s.equals("true", ignoreCase = true) || s.equals("yes", ignoreCase = true)
+            }
+            else -> {
+                reader.skipValue()
+                empty
             }
         }
 
-        @Override
-        public void toJson(JsonWriter out, @Nullable Boolean value) throws IOException {
-            out.value(value);
+        override fun toJson(writer: JsonWriter, value: Boolean?) {
+            writer.value(value)
         }
     }
 
-    private static final class NumberAdapter extends JsonAdapter<Number> {
-        private final Class<?> type;
+    private class NumberAdapter(private val type: Class<*>) : JsonAdapter<Number>() {
 
-        NumberAdapter(Class<?> type) {
-            this.type = type;
-        }
+        private val empty: Number? = if (type.isPrimitive) convert(0.0) else null
 
-        @Nullable
-        @Override
-        public Number fromJson(JsonReader in) throws IOException {
-            switch (in.peek()) {
-                case NULL:
-                    in.nextNull();
-                    return empty();
-                case NUMBER:
-                case STRING:
-                    String s = in.nextString().trim();
-                    if (s.isEmpty()) {
-                        return empty();
-                    }
-                    if (type == long.class || type == Long.class) {
-                        try {
-                            return Long.parseLong(s);
-                        } catch (NumberFormatException ignored) {
-                            // fall through to the double parse
-                        }
-                    }
-                    try {
-                        return convert(Double.parseDouble(s.replace(",", ".")));
-                    } catch (NumberFormatException e) {
-                        return empty();
-                    }
-                case BOOLEAN:
-                    return convert(in.nextBoolean() ? 1 : 0);
-                default:
-                    in.skipValue();
-                    return empty();
+        override fun fromJson(reader: JsonReader): Number? = when (reader.peek()) {
+            Token.NULL -> {
+                reader.nextNull<Any>()
+                empty
+            }
+            Token.NUMBER, Token.STRING -> parse(reader.nextString().trim())
+            Token.BOOLEAN -> convert(if (reader.nextBoolean()) 1.0 else 0.0)
+            else -> {
+                reader.skipValue()
+                empty
             }
         }
 
-        @Override
-        public void toJson(JsonWriter out, @Nullable Number value) throws IOException {
-            out.value(value);
+        private fun parse(text: String): Number? {
+            if (text.isEmpty()) {
+                return empty
+            }
+            if (type == Long::class.javaPrimitiveType || type == Long::class.javaObjectType) {
+                try {
+                    return text.toLong()
+                } catch (e: NumberFormatException) {
+                    // fall through to the double parse
+                }
+            }
+            return try {
+                convert(text.replace(",", ".").toDouble())
+            } catch (e: NumberFormatException) {
+                empty
+            }
         }
 
-        @Nullable
-        private Number empty() {
-            return type.isPrimitive() ? convert(0) : null;
+        private fun convert(d: Double): Number = when (type) {
+            Int::class.javaPrimitiveType, Int::class.javaObjectType -> d.toInt()
+            Long::class.javaPrimitiveType, Long::class.javaObjectType -> d.toLong()
+            Float::class.javaPrimitiveType, Float::class.javaObjectType -> d.toFloat()
+            else -> d
         }
 
-        private Number convert(double d) {
-            if (type == int.class || type == Integer.class) return (int) d;
-            if (type == long.class || type == Long.class) return (long) d;
-            if (type == float.class || type == Float.class) return (float) d;
-            return d;
+        override fun toJson(writer: JsonWriter, value: Number?) {
+            writer.value(value)
         }
     }
 
-    private static final class StringAdapter extends JsonAdapter<String> {
-        private static final JsonAdapter<Object> TREE = new id.laukpauk.util.JsonTreeAdapter();
+    private class StringAdapter : JsonAdapter<String>() {
 
-        @Nullable
-        @Override
-        public String fromJson(JsonReader in) throws IOException {
-            switch (in.peek()) {
-                case NULL:
-                    return in.nextNull();
-                case BOOLEAN:
-                    return String.valueOf(in.nextBoolean());
-                case NUMBER:
-                case STRING:
-                    return in.nextString();
-                default:
-                    // an object or array where text was expected: keep its JSON text
-                    Object tree = TREE.fromJson(in);
-                    return tree == null ? null : id.laukpauk.util.Json.toJson(tree);
-            }
+        override fun fromJson(reader: JsonReader): String? = when (reader.peek()) {
+            Token.NULL -> reader.nextNull<String>()
+            Token.BOOLEAN -> reader.nextBoolean().toString()
+            Token.NUMBER, Token.STRING -> reader.nextString()
+            // an object or array where text was expected: keep its JSON text
+            else -> TREE.fromJson(reader)?.let { Json.toJson(it) }
         }
 
-        @Override
-        public void toJson(JsonWriter out, @Nullable String value) throws IOException {
-            out.value(value);
+        override fun toJson(writer: JsonWriter, value: String?) {
+            writer.value(value)
         }
+    }
+
+    private companion object {
+        val TREE = JsonTreeAdapter()
+        val PRIMITIVE_BOOLEAN = Boolean::class.javaPrimitiveType
+        val BOXED_BOOLEAN = Boolean::class.javaObjectType
+        val NUMBERS = listOf(Int::class, Long::class, Double::class, Float::class)
+            .flatMap { listOf(it.javaPrimitiveType, it.javaObjectType) }
+        val PLATFORM = listOf("java.", "javax.", "android.", "kotlin.")
     }
 }

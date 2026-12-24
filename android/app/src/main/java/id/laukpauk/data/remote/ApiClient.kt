@@ -1,152 +1,122 @@
-package id.laukpauk.data.remote;
+package id.laukpauk.data.remote
 
-import android.content.Context;
-
-import androidx.annotation.Nullable;
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
-
-import com.squareup.moshi.JsonAdapter;
-import com.squareup.moshi.Moshi;
-
-import java.io.File;
-import java.lang.reflect.Type;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
-
-import id.laukpauk.data.local.SessionStore;
-import id.laukpauk.util.ServerPath;
-import okhttp3.Cache;
-import okhttp3.HttpUrl;
-import okhttp3.OkHttpClient;
-import retrofit2.Retrofit;
-import retrofit2.converter.moshi.MoshiConverterFactory;
+import android.content.Context
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import com.squareup.moshi.JsonAdapter
+import com.squareup.moshi.Moshi
+import id.laukpauk.data.local.SessionStore
+import id.laukpauk.util.JsonTreeAdapter
+import id.laukpauk.util.ServerPath
+import java.io.File
+import java.lang.reflect.Type
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import okhttp3.Cache
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import retrofit2.converter.moshi.MoshiConverterFactory
 
 /**
- * Builds the single OkHttp client, Moshi instance and Retrofit for the backend at
- * {@link ServerPath#apiBaseURL}. Feature APIs are Retrofit interfaces in this package, created by the
- * repositories with {@code retrofit.create(XxxApi.class)}.
+ * Builds the single OkHttp client, Moshi instance and Retrofit for the backend at [ServerPath.apiBaseURL]. Feature
+ * APIs are Retrofit interfaces in this package, created by the repositories with `retrofit.create(XxxApi::class.java)`.
  *
- * Request and response bodies are JSON. Every request to the backend automatically carries these headers:
- * <ul>
- *   <li>{@code X-Version-Code}: the app's build number;</li>
- *   <li>{@code X-Request-Id}: a random UUID v4, new for each request;</li>
- *   <li>{@code Authorization: Bearer <JWT>}: the stored session token, when signed in.</li>
- * </ul>
+ * Request and response bodies are JSON. Every request to the backend automatically carries these headers
+ * ([BackendInterceptor]):
+ * - `X-Version-Code`: the app's build number;
+ * - `X-Request-Id`: a random UUID v4, new for each request;
+ * - `Authorization: Bearer <JWT>`: the stored session token, when signed in.
+ *
  * Requests to other hosts get none of them.
  *
- * When the backend answers {@code 401} (its JWT check: "missing or invalid API key", "JWT is expired", ...) to a
- * signed-in request, the stored session is forgotten and {@link #sessionExpired()} tells MainActivity, which sends
- * the buyer to Login.
+ * When the backend answers `401` (its JWT check: "missing or invalid API key", "JWT is expired", ...) to a signed-in
+ * request, the stored session is forgotten and [sessionExpired] tells MainActivity, which sends the buyer to Login.
  */
-public final class ApiClient {
+class ApiClient(context: Context, session: SessionStore) {
 
+    private val moshi: Moshi = createMoshi()
+    private val sessionExpiredPending = AtomicBoolean()
+    private val sessionExpired = MutableLiveData(false)
+    private val okHttp: OkHttpClient
+    private val retrofit: Retrofit
 
-    private final Moshi moshi;
-    private final OkHttpClient okHttp;
-    private final Retrofit retrofit;
-    private final AtomicBoolean sessionExpiredPending = new AtomicBoolean();
-    private final MutableLiveData<Boolean> sessionExpired = new MutableLiveData<>(false);
+    init {
+        val baseUrl = ServerPath.apiBaseURL.removeSuffix("/") + "/"
+        val storedSession = object : BackendInterceptor.Session {
+            override fun token(): String = session.authToken
 
-    /** Size of the HTTP cache (ETag answers and the backend's photos' cache headers). */
-    private static final long HTTP_CACHE_BYTES = 20L * 1024 * 1024;
-
-    public ApiClient(Context context, SessionStore session) {
-        moshi = createMoshi();
-        final String base = ServerPath.apiBaseURL.endsWith("/") ? ServerPath.apiBaseURL : ServerPath.apiBaseURL + "/";
-        final HttpUrl baseUrl = HttpUrl.parse(base);
-        okHttp = new OkHttpClient.Builder()
-                // GET answers are kept with their ETag: unchanged data comes back as an empty 304
-                .cache(new Cache(new File(context.getCacheDir(), "http"), HTTP_CACHE_BYTES))
-                .connectTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS)
-                .addInterceptor(new BackendInterceptor(baseUrl == null ? null : baseUrl.host(), session.getBuildNumber(),
-                        new BackendInterceptor.Session() {
-                            @Override
-                            public String token() {
-                                return session.getAuthToken();
-                            }
-
-                            @Override
-                            public boolean expire(String sentToken) {
-                                return session.expireSignIn(sentToken);
-                            }
-                        }, () -> {
-                            sessionExpiredPending.set(true);
-                            sessionExpired.postValue(true);
-                        }))
-                .build();
-        retrofit = new Retrofit.Builder()
-                .baseUrl(base)
-                .client(okHttp)
-                .addConverterFactory(MoshiConverterFactory.create(moshi).asLenient())
-                .build();
+            override fun expire(sentToken: String): Boolean = session.expireSignIn(sentToken)
+        }
+        okHttp = OkHttpClient.Builder()
+            // GET answers are kept with their ETag: unchanged data comes back as an empty 304
+            .cache(Cache(File(context.cacheDir, "http"), HTTP_CACHE_BYTES))
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .addInterceptor(
+                BackendInterceptor(baseUrl.toHttpUrlOrNull()?.host, session.buildNumber, storedSession) {
+                    sessionExpiredPending.set(true)
+                    sessionExpired.postValue(true)
+                }
+            )
+            .build()
+        retrofit = Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .client(okHttp)
+            .addConverterFactory(MoshiConverterFactory.create(moshi).asLenient())
+            .build()
     }
 
-    /** The app's Moshi configuration: untyped trees with Long whole numbers, lenient scalars and empty objects. */
-    public static Moshi createMoshi() {
-        return new Moshi.Builder()
-                .add(Object.class, new id.laukpauk.util.JsonTreeAdapter())
-                .add(new LenientJsonAdapterFactory())
-                .build();
-    }
-
-    /** Turns true when the backend refused the stored session; read it with {@link #takeSessionExpired()}. */
-    public LiveData<Boolean> sessionExpired() {
-        return sessionExpired;
-    }
+    /** Turns true when the backend refused the stored session; read it with [takeSessionExpired]. */
+    fun sessionExpired(): LiveData<Boolean> = sessionExpired
 
     /** True once per refused session (so a re-created activity doesn't handle it again). */
-    public boolean takeSessionExpired() {
-        return sessionExpiredPending.getAndSet(false);
-    }
+    fun takeSessionExpired(): Boolean = sessionExpiredPending.getAndSet(false)
 
-    public Retrofit retrofit() {
-        return retrofit;
-    }
+    fun retrofit(): Retrofit = retrofit
 
-    /** The app's Moshi (with {@link LenientJsonAdapterFactory}), also for JSON passed between screens. */
-    public Moshi moshi() {
-        return moshi;
-    }
+    fun okHttp(): OkHttpClient = okHttp
 
-    /** Decodes JSON text into {@code type} (e.g. {@code Types.newParameterizedType(List.class, X.class)}); null for bad JSON. */
-    @Nullable
-    public <T> T fromJson(@Nullable String json, Type type) {
-        if (json == null || json.trim().isEmpty()) {
-            return null;
+    /** Decodes JSON text into [type] (e.g. `Types.newParameterizedType(List::class.java, X::class.java)`); null for bad JSON. */
+    fun <T> fromJson(json: String?, type: Type): T? {
+        if (json.isNullOrBlank()) {
+            return null
         }
         // outside the try: a type Moshi has no adapter for is a bug in the app, not bad JSON
-        JsonAdapter<T> adapter = moshi.adapter(type);
-        try {
-            return adapter.lenient().fromJson(json);
-        } catch (Exception e) {
-            return null;
+        val adapter: JsonAdapter<T> = moshi.adapter(type)
+        return try {
+            adapter.lenient().fromJson(json)
+        } catch (e: Exception) {
+            null
         }
     }
 
-    /** Converts an untyped tree ({@code Map}/{@code List}, see util.Json) into {@code type}; null when it doesn't fit. */
-    @Nullable
-    public <T> T fromTree(@Nullable Object tree, Type type) {
+    /** Converts an untyped tree (`Map`/`List`, see [id.laukpauk.util.Json]) into [type]; null when it doesn't fit. */
+    fun <T> fromTree(tree: Any?, type: Type): T? {
         if (tree == null) {
-            return null;
+            return null
         }
-        JsonAdapter<T> adapter = moshi.adapter(type); // outside the try, as in fromJson
-        try {
-            return adapter.fromJsonValue(tree);
-        } catch (Exception e) {
-            return null;
+        val adapter: JsonAdapter<T> = moshi.adapter(type) // outside the try, as in fromJson
+        return try {
+            adapter.fromJsonValue(tree)
+        } catch (e: Exception) {
+            null
         }
     }
 
-    /** Encodes {@code value} as JSON text using the adapter for {@code type}. */
-    public <T> String toJson(@Nullable T value, Type type) {
-        JsonAdapter<T> adapter = moshi.adapter(type);
-        return adapter.toJson(value);
-    }
+    /** Encodes [value] as JSON text using the adapter for [type]. */
+    fun <T> toJson(value: T?, type: Type): String = moshi.adapter<T>(type).toJson(value)
 
-    public OkHttpClient okHttp() {
-        return okHttp;
+    companion object {
+        /** Size of the HTTP cache (ETag answers and the backend's photos' cache headers). */
+        private const val HTTP_CACHE_BYTES = 20L * 1024 * 1024
+
+        /** The app's Moshi configuration: untyped trees with Long whole numbers, lenient scalars and empty objects. */
+        @JvmStatic
+        fun createMoshi(): Moshi = Moshi.Builder()
+            .add(Any::class.java, JsonTreeAdapter())
+            .add(LenientJsonAdapterFactory())
+            .build()
     }
 }
