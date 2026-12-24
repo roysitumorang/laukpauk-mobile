@@ -106,25 +106,24 @@ public abstract class BaseRepository {
         return response.message();
     }
 
+    /** SUCCESS with the mapped body, or ERROR with the backend's reason (or the mapper's, when it throws). */
+    static <T, R> Resource<R> resourceOf(Response<T> response, Mapper<T, R> mapper) {
+        if (!response.isSuccessful()) {
+            return Resource.error(errorMessage(response), response.code());
+        }
+        try {
+            return Resource.success(mapper.map(response.body()));
+        } catch (RuntimeException e) {
+            return Resource.error(e.getMessage(), response.code());
+        }
+    }
+
     /** Enqueues the call and reports the result once, on the main thread. */
     protected <T, R> void enqueue(Call<T> call, Mapper<T, R> mapper, ResultCallback<R> callback) {
         call.enqueue(new Callback<T>() {
             @Override
             public void onResponse(@NonNull Call<T> c, @NonNull Response<T> response) {
-                Resource<R> result;
-                if (response.isSuccessful()) {
-                    R mapped;
-                    try {
-                        mapped = mapper.map(response.body());
-                    } catch (RuntimeException e) {
-                        callback.onResult(Resource.error(e.getMessage(), response.code()));
-                        return;
-                    }
-                    result = Resource.success(mapped);
-                } else {
-                    result = Resource.error(errorMessage(response), response.code());
-                }
-                callback.onResult(result);
+                callback.onResult(resourceOf(response, mapper));
             }
 
             @Override
