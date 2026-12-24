@@ -1,6 +1,5 @@
 package id.laukpauk.ui.delivery
 
-import android.graphics.drawable.Drawable
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -9,7 +8,7 @@ import id.laukpauk.data.repository.DeliveryRepository
 import id.laukpauk.di.AppContainer
 
 /**
- * The delivery address + schedule flows: asking for them, the header's address pill and the expired-schedule alert.
+ * The delivery address + schedule flows: asking for them and the header's address pill.
  * Results are stored by [DeliveryRepository], so callers usually just observe `deliveryRepository.selection()`.
  */
 object DeliveryFlow {
@@ -23,9 +22,8 @@ object DeliveryFlow {
      * schedule (the current delivery plan); `onDone(true)` when a selection was saved, only called while [fragment] is
      * still added. Both need a signed-in buyer: signed out, the Login screen opens instead and nothing is asked.
      *
-     * The dialogs are shown by [DeliveryFlowHost], their state is in [DeliveryFlowViewModel].
+     * The dialogs are shown by [DeliveryFlowDialogs], their state is in [DeliveryFlowViewModel].
      */
-    @JvmStatic
     fun ask(fragment: Fragment, onDone: Callback?) {
         val activity = fragment.activity ?: return
         if (!AppContainer.from(activity).addressRepository.isSignedIn) {
@@ -44,11 +42,9 @@ object DeliveryFlow {
      * address list (`GET buyer/delivery_addresses`) or adds / edits one, then a schedule; [onReady] runs when the
      * selection was saved.
      */
-    @JvmStatic
     fun ensureForCheckout(fragment: Fragment, onReady: Runnable) = ask(fragment) { if (it) onReady.run() }
 
     /** The header's address pill: "Ubah" clears the selection and asks again, "Reset" also empties the cart. */
-    @JvmStatic
     fun change(fragment: Fragment, onDone: Callback?) {
         if (!fragment.isAdded) {
             return
@@ -67,24 +63,6 @@ object DeliveryFlow {
                 c.deliveryRepository.clear()
                 ask(fragment, onDone)
             }
-            .show()
-    }
-
-    /** The saved schedule has expired; [onClosed] runs when dismissed. */
-    @JvmStatic
-    fun alertExpired(fragment: Fragment, onClosed: Runnable?) {
-        if (!fragment.isAdded) {
-            onClosed?.run()
-            return
-        }
-        val context = fragment.requireContext()
-        val icon = context.assets.open("img/laukpauk-icon.png").use { Drawable.createFromStream(it, null) }
-        MaterialAlertDialogBuilder(context)
-            .setIcon(icon)
-            .setTitle(R.string.delivery_expired_title)
-            .setMessage(R.string.delivery_expired_message)
-            .setCancelable(false)
-            .setPositiveButton(R.string.delivery_ok) { _, _ -> onClosed?.run() }
             .show()
     }
 }

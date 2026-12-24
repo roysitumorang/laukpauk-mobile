@@ -1,92 +1,70 @@
-package id.laukpauk.push;
+package id.laukpauk.push
 
-import android.graphics.Bitmap;
-import android.os.Handler;
-import android.os.Looper;
-import android.util.Log;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-
-import com.bumptech.glide.Glide;
-import com.google.firebase.messaging.FirebaseMessagingService;
-import com.google.firebase.messaging.RemoteMessage;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
-
-import id.laukpauk.di.AppContainer;
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import coil3.imageLoader
+import coil3.request.ErrorResult
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.toBitmap
+import com.google.firebase.messaging.FirebaseMessagingService
+import com.google.firebase.messaging.RemoteMessage
+import id.laukpauk.di.AppContainer
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Receives Firebase Cloud Messaging events.
- * <ul>
- *   <li>Messages with a {@code notification} payload are shown by the system while the app is in the
- *       background; tapping one opens MainActivity with the {@code data} payload as extras.</li>
- *   <li>Everything else (data-only messages, and any message while the app is in the foreground) is shown
- *       here with the same tap behaviour.</li>
- * </ul>
- * Either way the bell badge is set from the push's {@code unread_notifications} (refreshed from the profile when a
- * older push has none). A data-only {@code "type": "badge"} push (a notification read on another device) only sets
- * the badge.
+ * - Messages with a `notification` payload are shown by the system while the app is in the background; tapping one opens
+ *   MainActivity with the `data` payload as extras.
+ * - Everything else (data-only messages, and any message while the app is in the foreground) is shown here with the same
+ *   tap behaviour.
+ *
+ * Either way the bell badge is set from the push's `unread_notifications` (refreshed from the profile when a push has
+ * none). A data-only `"type": "badge"` push (a notification read on another device) only sets the badge.
  */
-public class PushMessagingService extends FirebaseMessagingService {
+class PushMessagingService : FirebaseMessagingService() {
 
-    private static final String TAG = "PushMessagingService";
+    override fun onRegistered(installationId: String) =
+        AppContainer.from(this).pushRepository.onRegistered(installationId)
 
-    @Override
-    public void onRegistered(@NonNull String installationId) {
-        AppContainer.from(this).pushRepository.onRegistered(installationId);
-    }
-
-    @Override
-    public void onMessageReceived(@NonNull RemoteMessage message) {
-        Map<String, String> data = new HashMap<>(message.getData());
-        final AppContainer c = AppContainer.from(this);
-        Integer unread = PushNotifications.unreadNotifications(data);
+    override fun onMessageReceived(message: RemoteMessage) {
+        val data = message.data.toMap()
+        val badge = AppContainer.from(this).notificationRepository
+        val unread = PushNotifications.unreadNotifications(data)
         if (unread != null) {
-            c.notificationRepository.setUnreadCount(unread);
+            badge.setUnreadCount(unread)
         } else {
-            new Handler(Looper.getMainLooper()).post(c.notificationRepository::refreshUnreadCount);
+            Handler(Looper.getMainLooper()).post { badge.refreshUnreadCount() }
         }
         if (PushNotifications.isBadgeOnly(data)) {
-            return;
+            return
         }
-        RemoteMessage.Notification n = message.getNotification();
-        String title = n != null && n.getTitle() != null ? n.getTitle() : first(data, "title");
-        String body = n != null && n.getBody() != null ? n.getBody() : first(data, "body");
-        String imageUrl = n != null && n.getImageUrl() != null ? n.getImageUrl().toString() : first(data, "image");
-
-        PushNotifications.show(this, notificationId(message), title, body, loadImage(imageUrl), data);
+        val shown = message.notification
+        val image = shown?.imageUrl?.toString() ?: data["image"]
+        PushNotifications.show(
+            this, message.messageId?.hashCode() ?: System.currentTimeMillis().toInt(),
+            shown?.title ?: data["title"], shown?.body ?: data["body"], loadImage(image), data,
+        )
     }
 
-    private static int notificationId(RemoteMessage message) {
-        String id = message.getMessageId();
-        return id != null ? id.hashCode() : (int) (System.currentTimeMillis() & 0x7fffffff);
+    /** Waits: onMessageReceived runs on a background thread and may take a few seconds. */
+    private fun loadImage(url: String?): Bitmap? {
+        if (url.isNullOrEmpty()) {
+            return null
+        }
+        val request = ImageRequest.Builder(this).data(url).allowHardware(false).build()
+        val result = runBlocking { withTimeoutOrNull(IMAGE_TIMEOUT_MILLIS) { imageLoader.execute(request) } }
+        if (result is ErrorResult) {
+            Log.w(TAG, "notification image $url", result.throwable)
+        }
+        return result?.image?.takeIf { result !is ErrorResult }?.toBitmap()
     }
 
-    @Nullable
-    private Bitmap loadImage(@Nullable String url) {
-        if (url == null || url.isEmpty()) {
-            return null;
-        }
-        try {
-            // onMessageReceived runs on a background thread and may take a few seconds
-            return Glide.with(getApplicationContext()).asBitmap().load(url).submit().get(8, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            Log.w(TAG, "notification image " + url, e);
-            return null;
-        }
-    }
-
-    @Nullable
-    private static String first(Map<String, String> data, String... keys) {
-        for (String k : keys) {
-            String v = data.get(k);
-            if (v != null && !v.isEmpty()) {
-                return v;
-            }
-        }
-        return null;
+    private companion object {
+        const val TAG = "PushMessagingService"
+        const val IMAGE_TIMEOUT_MILLIS = 8000L
     }
 }

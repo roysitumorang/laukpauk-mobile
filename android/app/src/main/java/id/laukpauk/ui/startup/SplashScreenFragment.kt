@@ -1,85 +1,74 @@
-package id.laukpauk.ui.startup;
+package id.laukpauk.ui.startup
 
-import android.os.Bundle;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
+import androidx.navigation.navOptions
+import id.laukpauk.R
+import id.laukpauk.data.repository.StartupRepository
+import id.laukpauk.di.AppContainer
+import id.laukpauk.di.ViewModelFactory
+import id.laukpauk.ui.common.AssetImage
+import id.laukpauk.ui.common.collectWhileStarted
+import id.laukpauk.ui.common.composeScreen
+import id.laukpauk.ui.theme.LaukpaukTheme
+import kotlinx.coroutines.flow.filterNotNull
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.NavController;
-import androidx.navigation.NavOptions;
-import androidx.navigation.fragment.NavHostFragment;
+/** The launcher screen. Argument: `removeTransactionSession` (forgets the voucher and the delivery selection). */
+class SplashScreenFragment : Fragment() {
 
-import id.laukpauk.R;
-import id.laukpauk.data.repository.StartupRepository;
-import id.laukpauk.databinding.FragmentSplashScreenBinding;
-import id.laukpauk.di.AppContainer;
-import id.laukpauk.di.ViewModelFactory;
-import id.laukpauk.ui.common.Images;
-
-/**
- * The launcher screen. Arguments: removeTransactionSession, routeTo (the destination id to open next) and routeArgs
- * (its arguments as JSON text).
- */
-public class SplashScreenFragment extends Fragment {
-
-    private FragmentSplashScreenBinding binding;
-
-    @Nullable
-    @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
-        binding = FragmentSplashScreenBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    private val viewModel: SplashViewModel by viewModels {
+        val c = AppContainer.from(requireContext())
+        val removesSession = requireArguments().getBoolean("removeTransactionSession", false)
+        ViewModelFactory.of { SplashViewModel(c.startupRepository, c.cartRepository, removesSession) }
     }
 
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        AppContainer c = AppContainer.from(requireContext());
-        SplashViewModel viewModel = new ViewModelProvider(this,
-                ViewModelFactory.of(() -> new SplashViewModel(c.startupRepository, c.cartRepository)))
-                .get(SplashViewModel.class);
-        Images.asset(binding.logo, "laukpauk-icon.png");
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        composeScreen { SplashScreen() }
 
-        Bundle args = requireArguments();
-        final int routeTo = args.getInt("routeTo", 0);
-        final String routeArgs = args.getString("routeArgs");
-        viewModel.getDestination().observe(getViewLifecycleOwner(), destination -> {
-            if (destination == null) {
-                return;
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        viewModel.destination.filterNotNull().collectWhileStarted(viewLifecycleOwner) { destination ->
+            val next = when (destination) {
+                StartupRepository.GO_INTRO -> R.id.introPageFragment
+                StartupRepository.GO_REGISTRATION_OTP -> R.id.registrationOtpFragment
+                else -> R.id.homePageFragment
             }
-            NavController nav = NavHostFragment.findNavController(this);
-            NavOptions leaveSplash = new NavOptions.Builder().setPopUpTo(R.id.splashScreenFragment, true).build();
-            switch (destination) {
-                case StartupRepository.GO_INTRO:
-                    nav.navigate(R.id.introPageFragment, null, leaveSplash);
-                    break;
-                case StartupRepository.GO_REGISTRATION_OTP:
-                    nav.navigate(R.id.registrationOtpFragment, null, leaveSplash);
-                    break;
-                case SplashViewModel.GO_ROUTE:
-                    // home stays under the target
-                    nav.navigate(R.id.homePageFragment, null, leaveSplash);
-                    try {
-                        nav.navigate(routeTo, RouteArgs.toBundle(routeArgs));
-                    } catch (IllegalArgumentException e) {
-                        // unknown destination: stay on home
-                    }
-                    break;
-                default:
-                    nav.navigate(R.id.homePageFragment, null, leaveSplash);
-                    break;
-            }
-        });
-        viewModel.start(args.getBoolean("removeTransactionSession", false), routeTo);
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+            findNavController().navigate(next, null, navOptions { popUpTo(R.id.splashScreenFragment) { inclusive = true } })
+        }
     }
 }
+
+/** The logo large in the middle of a white page, the tagline near the bottom. */
+@Composable
+private fun SplashScreen() = Box(Modifier.fillMaxSize()) {
+    AssetImage("laukpauk-icon.png", null, Modifier.align(Alignment.Center).width(160.dp), ContentScale.FillWidth)
+    Text(
+        stringResource(R.string.startup_tagline),
+        Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Preview(showBackground = true, heightDp = 640)
+@Composable
+private fun SplashScreenPreview() = LaukpaukTheme { SplashScreen() }

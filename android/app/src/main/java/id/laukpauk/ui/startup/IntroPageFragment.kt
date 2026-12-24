@@ -1,105 +1,87 @@
-package id.laukpauk.ui.startup;
+package id.laukpauk.ui.startup
 
-import android.animation.ValueAnimator;
-import android.content.res.ColorStateList;
-import android.os.Bundle;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
+import androidx.navigation.navOptions
+import id.laukpauk.R
+import id.laukpauk.di.AppContainer
+import id.laukpauk.ui.common.AssetImage
+import id.laukpauk.ui.common.PrimaryButton
+import id.laukpauk.ui.common.composeScreen
+import id.laukpauk.ui.theme.LaukpaukColors
+import id.laukpauk.ui.theme.LaukpaukTheme
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
-import androidx.navigation.NavOptions;
-import androidx.navigation.fragment.NavHostFragment;
-import androidx.viewpager2.widget.ViewPager2;
+private val PAGES = listOf("intro-2.jpg", "intro-3.jpg")
 
-import java.util.ArrayList;
-import java.util.List;
+/** The first start's pictures. */
+class IntroPageFragment : Fragment() {
 
-import id.laukpauk.R;
-import id.laukpauk.databinding.FragmentIntroPageBinding;
-import id.laukpauk.di.AppContainer;
-
-/** The intro pager with its animated dots. */
-public class IntroPageFragment extends Fragment {
-
-    private static final float ACTIVE_DP = 15f;
-    private static final float INACTIVE_DP = 10f;
-
-    private FragmentIntroPageBinding binding;
-    private final List<View> dots = new ArrayList<>();
-    private int activePage = -1;
-
-    @Nullable
-    @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
-        binding = FragmentIntroPageBinding.inflate(inflater, container, false);
-        return binding.getRoot();
-    }
-
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        AppContainer c = AppContainer.from(requireContext());
-        binding.pager.setAdapter(new IntroPageAdapter(() -> {
-            c.startupRepository.markAppStarted();
-            NavHostFragment.findNavController(this).navigate(R.id.splashScreenFragment, null,
-                    new NavOptions.Builder().setPopUpTo(R.id.introPageFragment, true).build());
-        }));
-
-        dots.clear();
-        activePage = -1;
-        for (int i = 0; i < IntroPageAdapter.IMAGES.length; i++) {
-            View dot = LayoutInflater.from(requireContext()).inflate(R.layout.view_startup_dot, binding.indicator, false);
-            binding.indicator.addView(dot);
-            dots.add(dot);
-        }
-        setActivePage(0, false);
-        binding.pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
-            @Override
-            public void onPageSelected(int position) {
-                setActivePage(position, true);
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        composeScreen {
+            IntroScreen {
+                AppContainer.from(requireContext()).startupRepository.markAppStarted()
+                findNavController().navigate(
+                    R.id.splashScreenFragment, null, navOptions { popUpTo(R.id.introPageFragment) { inclusive = true } },
+                )
             }
-        });
-    }
-
-    private void setActivePage(int page, boolean animate) {
-        if (page == activePage) {
-            return;
         }
-        activePage = page;
-        float density = getResources().getDisplayMetrics().density;
-        int active = ContextCompat.getColor(requireContext(), R.color.brand);
-        int inactive = ContextCompat.getColor(requireContext(), R.color.nearly_white);
-        for (int i = 0; i < dots.size(); i++) {
-            final View dot = dots.get(i);
-            boolean isActive = i == page;
-            dot.setBackgroundTintList(ColorStateList.valueOf(isActive ? active : inactive));
-            float to = (isActive ? ACTIVE_DP : INACTIVE_DP) * density;
-            if (!animate) {
-                resize(dot, to);
-                continue;
+}
+
+/** Full-screen pictures to swipe with a dot for each; the last one has the button that starts the app. */
+@Composable
+private fun IntroScreen(onStart: () -> Unit) = Box(Modifier.fillMaxSize()) {
+    val pager = rememberPagerState { PAGES.size }
+    HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+        Box(Modifier.fillMaxSize()) {
+            AssetImage(PAGES[page], null, Modifier.fillMaxSize(), ContentScale.FillBounds)
+            if (page == PAGES.lastIndex) {
+                PrimaryButton(
+                    stringResource(R.string.startup_intro_start), onStart,
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 84.dp), shape = CircleShape,
+                )
             }
-            ValueAnimator anim = ValueAnimator.ofFloat(dot.getLayoutParams().width, to);
-            anim.setDuration(250);
-            anim.addUpdateListener(a -> resize(dot, (Float) a.getAnimatedValue()));
-            anim.start();
         }
     }
-
-    private static void resize(View dot, float px) {
-        ViewGroup.LayoutParams lp = dot.getLayoutParams();
-        lp.width = Math.round(px);
-        lp.height = Math.round(px);
-        dot.setLayoutParams(lp);
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        dots.clear();
-        binding = null;
+    Row(
+        Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp), Arrangement.spacedBy(5.dp),
+        Alignment.CenterVertically,
+    ) {
+        PAGES.indices.forEach { Dot(it == pager.currentPage) }
     }
 }
+
+@Composable
+private fun Dot(isActive: Boolean) {
+    val size by animateDpAsState(if (isActive) 15.dp else 10.dp)
+    val color by animateColorAsState(if (isActive) LaukpaukColors.Brand else MaterialTheme.colorScheme.surface)
+    Box(Modifier.size(size).background(color, CircleShape))
+}
+
+@Preview(showBackground = true, heightDp = 640)
+@Composable
+private fun IntroScreenPreview() = LaukpaukTheme { IntroScreen {} }

@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.text.AnnotatedString
 import androidx.core.view.children
+import androidx.fragment.app.Fragment
 import id.laukpauk.data.remote.ApiClient
 import id.laukpauk.data.repository.FakeBackend
 import id.laukpauk.di.AppContainer
@@ -60,6 +61,9 @@ abstract class ScreenTest {
     /** The current destination's name, e.g. `loginFragment`. */
     protected val screen: String
         get() = app.resources.getResourceEntryName(activity.navController.currentDestination!!.id)
+
+    protected val currentFragment: Fragment
+        get() = activity.supportFragmentManager.findFragmentById(R.id.navHost)!!.childFragmentManager.primaryNavigationFragment!!
 
     /** An argument of the current destination. */
     protected fun argument(name: String): String? =

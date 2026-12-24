@@ -2,9 +2,11 @@ package id.laukpauk.ui.startup
 
 import android.app.NotificationManager
 import android.content.Intent
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
-import androidx.viewpager2.widget.ViewPager2
 import id.laukpauk.MainActivity
 import id.laukpauk.R
 import id.laukpauk.ScreenTest
@@ -31,7 +33,7 @@ class StartupTest : ScreenTest() {
     private fun openLink(url: String) = openFrom(Intent(Intent.ACTION_VIEW, url.toUri()))
 
     private fun secondPage() {
-        activity.findViewById<ViewPager2>(R.id.pager).setCurrentItem(1, false)
+        compose.onNode(hasScrollAction()).performTouchInput { swipeLeft() }
         idle()
     }
 
@@ -171,18 +173,5 @@ class StartupTest : ScreenTest() {
         }
         open(R.id.loginFragment)
         assertFalse("Beranda" in texts())
-    }
-
-    @org.junit.After
-    fun again() = startAgain()
-
-    companion object {
-        /** The app's start is counted once per process, which runs many tests. */
-        @org.junit.BeforeClass
-        @JvmStatic
-        fun startAgain() = AppStartup::class.java.getDeclaredField("started").run {
-            isAccessible = true
-            setBoolean(null, false)
-        }
     }
 }

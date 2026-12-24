@@ -1,209 +1,108 @@
-package id.laukpauk.ui.startup;
+package id.laukpauk.ui.startup
 
-import android.content.Intent;
-import android.net.Uri;
-import android.os.Bundle;
-
-import androidx.annotation.Nullable;
-import androidx.navigation.NavController;
-import androidx.navigation.NavDestination;
-import androidx.navigation.NavOptions;
-
-
-import java.util.Map;
-
-import id.laukpauk.MainActivity;
-import id.laukpauk.R;
-import id.laukpauk.ui.checkout.OrderSuccessFragment;
-import id.laukpauk.ui.promo.DetailPromoItemFragment;
-import id.laukpauk.util.Json;
+import android.content.Intent
+import android.os.Bundle
+import androidx.navigation.NavController
+import androidx.navigation.navOptions
+import id.laukpauk.R
+import id.laukpauk.ui.checkout.OrderSuccessFragment
+import id.laukpauk.ui.promo.DetailPromoItemFragment
+import id.laukpauk.util.Json
 
 /**
  * Named routes (banner sections, deep links) and notification links on top of the navigation graph.
  *
- * {@link #handle} understands the {@code link} of the backend's notifications (see push/PushNotifications) and deep
- * links (https://lp.me/&lt;route&gt;?id=...).
+ * [handle] understands the `link` of the backend's notifications (see PushNotifications) and deep links
+ * (`https://lp.me/<route>?id=...`).
  */
-public final class MainRouter {
-    private MainRouter() {}
+object MainRouter {
 
-    /** The backend's app-neutral link of a notification: a resource path such as {@code /transactions/<id>}. */
-    public static final String EXTRA_LINK = "link";
+    /** The backend's app-neutral link of a notification: a resource path such as `/transactions/<id>`. */
+    private const val EXTRA_LINK = "link"
+
     /** The argument of a route: the ID of what it opens. */
-    public static final String ARG_ID = "id";
-    /** The wallet route's tab: {@link #WALLET_TYPE_DISCOUNT} opens the transaction discounts. */
-    public static final String ARG_WALLET_TYPE = "type";
-    public static final String WALLET_TYPE_DISCOUNT = "discount";
+    const val ARG_ID = "id"
 
-    /** The transaction ID of a {@code /transactions/<id>} link; null for any other link. */
-    @Nullable
-    public static String transactionIdOf(@Nullable String link) {
-        if (link == null || !link.startsWith("/transactions/")) {
-            return null;
-        }
-        String id = link.substring("/transactions/".length());
-        return id.isEmpty() || id.contains("/") ? null : id;
-    }
+    /** The wallet route's tab: [WALLET_TYPE_DISCOUNT] opens the transaction discounts. */
+    private const val ARG_WALLET_TYPE = "type"
+    const val WALLET_TYPE_DISCOUNT = "discount"
+
+    private val TRANSACTION_LINK = Regex("/transactions/([^/]+)")
+
+    /** The transaction ID of a `/transactions/<id>` link; null for any other link. */
+    fun transactionIdOf(link: String?): String? = link?.let { TRANSACTION_LINK.matchEntire(it) }?.groupValues?.get(1)
 
     /**
-     * Deep links (VIEW intents) and notification taps that opened MainActivity: a notification's {@code link} first,
-     * then a deep link's path and query. Each intent is handled once.
+     * Deep links (VIEW intents) and notification taps that opened MainActivity: a notification's `link` first, then a
+     * deep link's path and query. Each intent is handled once.
      */
-    public static void handle(MainActivity activity, NavController nav, Intent intent) {
-        if (activity == null || nav == null || intent == null) {
-            return;
-        }
-        String link = intent.getStringExtra(EXTRA_LINK);
+    fun handle(nav: NavController, intent: Intent) {
+        val link = intent.getStringExtra(EXTRA_LINK)
         if (link != null) {
-            intent.removeExtra(EXTRA_LINK);
-            String transactionId = transactionIdOf(link);
-            if (transactionId != null) {
-                leaveSplash(nav);
-                Bundle b = new Bundle();
-                b.putString("transactionId", transactionId);
-                nav.navigate(R.id.transactionDetailFragment, b);
+            intent.removeExtra(EXTRA_LINK)
+            transactionIdOf(link)?.let {
+                leaveSplash(nav)
+                nav.open(R.id.transactionDetailFragment, "transactionId", it)
             }
-            return;
+            return
         }
-
-        Uri data = intent.getData();
-        if (Intent.ACTION_VIEW.equals(intent.getAction()) && data != null) {
-            String path = data.getPath();
-            intent.setData(null);
-            if (path == null || path.isEmpty() || path.equals("/")) {
-                return;
-            }
-            Map<String, Object> args = Json.newObject();
-            for (String name : data.getQueryParameterNames()) {
-                String value = data.getQueryParameter(name);
-                if (value != null) {
-                    args.put(name, value);
-                }
-            }
-            leaveSplash(nav);
-            route(nav, path, args);
+        val url = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW } ?: return
+        intent.data = null
+        val path = url.path.orEmpty()
+        if (path.isNotEmpty() && path != "/") {
+            leaveSplash(nav)
+            route(nav, path, url.queryParameterNames.associateWith { url.getQueryParameter(it) })
         }
     }
 
     /**
-     * Navigates to a named route with JSON-text, Map or null arguments ({@link #ARG_ID}: the ID of what it opens):
-     * the backend's link names ({@code /products}, {@code /recipes}, {@code /promotions}, {@code /vouchers}) and
-     * {@code /transactions}, {@code /order_success}, {@code /wallet}, {@code /points}.
+     * Opens a named route: the backend's link names (`/products`, `/recipes`, `/promotions`, `/vouchers`) and
+     * `/transactions`, `/order_success`, `/wallet`, `/points`; the app's start for an unknown one.
      */
-    public static void route(NavController nav, String routeName, Object arguments) {
-        if (nav == null) {
-            return;
-        }
-        Map<String, Object> a = toObject(arguments);
-        String id = Json.strOrNull(a, ARG_ID);
-        String name = routeName == null ? "" : routeName;
-        Bundle b = new Bundle();
-
-        switch (name) {
-            case "/wallet":
-                putIfPresent(b, "walletType", Json.strOrNull(a, ARG_WALLET_TYPE));
-                nav.navigate(R.id.walletHistoryFragment, b);
-                break;
-
-            case "/transactions":
-                if (id != null) {
-                    b.putString("transactionId", id);
-                    nav.navigate(R.id.transactionDetailFragment, b);
-                } else {
-                    nav.navigate(R.id.myOrdersFragment);
-                }
-                break;
-
-            case "/vouchers":
-                if (id != null) {
-                    b.putString("voucherId", id);
-                    nav.navigate(R.id.detailVoucherFragment, b);
-                } else {
-                    nav.navigate(R.id.voucherFragment);
-                }
-                break;
-
-            case "/products":
-                if (id != null) {
-                    b.putString("productId", id);
-                    nav.navigate(R.id.productDetailFragment, b);
-                }
-                break;
-
-            case "/points":
-                nav.navigate(R.id.pointsHistoryFragment);
-                break;
-
-            case "/promotions":
-                b.putString(DetailPromoItemFragment.ARG_PROMOTION_ID, id == null ? "" : id);
-                nav.navigate(R.id.detailPromoItemFragment, b);
-                break;
-
-            case "/recipes":
-                if (id != null) {
-                    b.putString("recipeId", id);
-                    nav.navigate(R.id.recipeDetailFragment, b);
-                }
-                break;
-
-            case "/order_success": {
+    fun route(nav: NavController, name: String, args: Map<String, String?>) {
+        val id = args[ARG_ID]
+        when (name) {
+            "/wallet" -> nav.open(R.id.walletHistoryFragment, "walletType", args[ARG_WALLET_TYPE])
+            "/points" -> nav.navigate(R.id.pointsHistoryFragment)
+            "/transactions" ->
+                if (id == null) nav.navigate(R.id.myOrdersFragment) else nav.open(R.id.transactionDetailFragment, "transactionId", id)
+            "/vouchers" ->
+                if (id == null) nav.navigate(R.id.voucherFragment) else nav.open(R.id.detailVoucherFragment, "voucherId", id)
+            "/products" -> if (id != null) nav.open(R.id.productDetailFragment, "productId", id)
+            "/recipes" -> if (id != null) nav.open(R.id.recipeDetailFragment, "recipeId", id)
+            "/promotions" ->
+                nav.open(R.id.detailPromoItemFragment, DetailPromoItemFragment.ARG_PROMOTION_ID, id.orEmpty())
+            "/order_success" -> {
                 // only the transaction id is known here
-                b.putString(OrderSuccessFragment.ARG_TRANSACTION, Json.toJson(Json.of("id", id == null ? "" : id)));
-                b.putBoolean("removeTransactionSession", true);
-                nav.navigate(R.id.orderSuccessFragment, b);
-                break;
+                val order = Bundle().apply {
+                    putString(OrderSuccessFragment.ARG_TRANSACTION, Json.toJson(Json.of("id", id.orEmpty())))
+                    putBoolean("removeTransactionSession", true)
+                }
+                nav.navigate(R.id.orderSuccessFragment, order)
             }
-
-            default:
-                // "/" and unknown names: the app's start
-                goHome(nav);
-                break;
+            else -> goHome(nav)
         }
     }
+
+    private fun NavController.open(destination: Int, argument: String, value: String?) =
+        navigate(destination, Bundle().apply { if (value != null) putString(argument, value) })
 
     /** Back to the home screen (kept in the stack), or the start destination's replacement when it is not there. */
-    public static void goHome(NavController nav) {
-        NavDestination current = nav.getCurrentDestination();
-        if (current != null && current.getId() == R.id.splashScreenFragment) {
-            return; // the splash decides by itself
-        }
-        if (!nav.popBackStack(R.id.homePageFragment, false)) {
-            nav.navigate(R.id.homePageFragment, null,
-                    new NavOptions.Builder().setPopUpTo(R.id.splashScreenFragment, true).build());
+    private fun goHome(nav: NavController) {
+        if (!nav.isAtSplash && !nav.popBackStack(R.id.homePageFragment, false)) {
+            openHome(nav)
         }
     }
 
-    /** Opened from outside while the splash is showing: put the home screen under the target instead. */
-    private static void leaveSplash(NavController nav) {
-        NavDestination current = nav.getCurrentDestination();
-        if (current != null && current.getId() == R.id.splashScreenFragment) {
-            nav.navigate(R.id.homePageFragment, null,
-                    new NavOptions.Builder().setPopUpTo(R.id.splashScreenFragment, true).build());
+    private val NavController.isAtSplash get() = currentDestination?.id == R.id.splashScreenFragment
+
+    /** Opened from outside while the splash is showing: puts the home screen under the target instead. */
+    private fun leaveSplash(nav: NavController) {
+        if (nav.isAtSplash) {
+            openHome(nav)
         }
     }
 
-    private static void putIfPresent(Bundle b, String key, @Nullable String value) {
-        if (value != null) {
-            b.putString(key, value);
-        }
-    }
-
-    /** Normalizes the supported argument kinds to a Map<String, Object> (never null). */
-    private static Map<String, Object> toObject(Object arguments) {
-        if (arguments instanceof String) {
-            String s = ((String) arguments).trim();
-            return s.isEmpty() ? Json.newObject() : Json.parseObject(s);
-        }
-        if (arguments instanceof Map) {
-            // JSON trees and plain Java maps alike: keys as text, values kept (Json accessors coerce them)
-            Map<String, Object> o = Json.newObject();
-            for (Map.Entry<?, ?> e : ((Map<?, ?>) arguments).entrySet()) {
-                if (e.getKey() != null && e.getValue() != null) {
-                    o.put(String.valueOf(e.getKey()), e.getValue());
-                }
-            }
-            return o;
-        }
-        return Json.newObject();
-    }
+    private fun openHome(nav: NavController) =
+        nav.navigate(R.id.homePageFragment, null, navOptions { popUpTo(R.id.splashScreenFragment) { inclusive = true } })
 }

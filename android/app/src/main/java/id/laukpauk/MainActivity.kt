@@ -1,149 +1,169 @@
-package id.laukpauk;
+package id.laukpauk
 
-import android.content.Intent;
-import android.graphics.Color;
-import android.os.Bundle;
-import android.view.View;
-import android.view.ViewGroup;
-
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
-import androidx.navigation.NavController;
-import androidx.navigation.fragment.NavHostFragment;
-import androidx.navigation.ui.NavigationUI;
-
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
-
-import id.laukpauk.databinding.ActivityMainBinding;
-import id.laukpauk.ui.startup.MainRouter;
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.navOptions
+import androidx.navigation.ui.setupWithNavController
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import id.laukpauk.databinding.ActivityMainBinding
+import id.laukpauk.di.AppContainer
+import id.laukpauk.di.ViewModelFactory
+import id.laukpauk.ui.auth.AuthFlow
+import id.laukpauk.ui.common.openUrl
+import id.laukpauk.ui.delivery.DeliveryFlowDialogs
+import id.laukpauk.ui.delivery.DeliveryFlowViewModel
+import id.laukpauk.ui.startup.AppDialogs
+import id.laukpauk.ui.startup.AppViewModel
+import id.laukpauk.ui.startup.MainRouter
+import id.laukpauk.ui.theme.LaukpaukTheme
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
- * The app's single Activity. Every screen is a Fragment destination of {@code res/navigation/nav_graph.xml},
- * hosted in a NavHostFragment; the five top-level screens are reachable from the bottom navigation.
+ * The app's single Activity. Every screen is a Fragment destination of `res/navigation/nav_graph.xml`, hosted in a
+ * NavHostFragment; the five top-level screens are reachable from the bottom navigation.
  *
- * Android 15/16: the window is always edge-to-edge (the opt-out is ignored for targetSdk 36+). This
- * Activity applies the system-bar, display-cutout and keyboard insets once for every screen, and paints the
- * area behind the status bar ({@link #setStatusBarColor(int)}: green under the green headers, white elsewhere).
- * Back navigation, including the predictive back gesture, is handled by the NavController.
+ * Android 15/16: the window is always edge-to-edge (the opt-out is ignored for targetSdk 36+). This Activity applies the
+ * system-bar, display-cutout and keyboard insets once for every screen. Back navigation, including the predictive back
+ * gesture, is handled by the NavController.
  */
-public class MainActivity extends AppCompatActivity {
+class MainActivity : AppCompatActivity() {
 
-    /** The tab screens: the bottom navigation is visible only on these. */
-    private static final Set<Integer> BOTTOM_NAV_DESTINATIONS = new HashSet<>(Arrays.asList(
-            R.id.homePageFragment, R.id.myOrdersFragment, R.id.recipeFragment, R.id.promoFragment,
-            R.id.userAndDashboardFragment, R.id.productListFragment, R.id.allProductsFragment,
-            R.id.productDetailFragment, R.id.detailPromoItemFragment,
-            R.id.recipeDetailFragment, R.id.repeatOrderFragment, R.id.notificationFragment,
-            R.id.globalNotificationDetailFragment));
+    lateinit var navController: NavController
+        private set
 
-    private ActivityMainBinding binding;
-    private NavController navController;
+    private val container by lazy { AppContainer.from(this) }
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        setTheme(R.style.AppTheme); // the manifest starts with LaunchTheme (launch background)
-        super.onCreate(savedInstanceState);
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        binding = ActivityMainBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
+    private val viewModel: AppViewModel by viewModels {
+        val updates = AppUpdateManagerFactory.create(applicationContext)
+        ViewModelFactory.of { AppViewModel(container.session, container.cartRepository, updates) }
+    }
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root, (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
-                    | WindowInsetsCompat.Type.displayCutout());
-            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
-            ViewGroup.LayoutParams lp = binding.statusScrim.getLayoutParams();
-            if (lp.height != bars.top) {
-                lp.height = bars.top;
-                binding.statusScrim.setLayoutParams(lp);
-            }
-            v.setPadding(bars.left, 0, bars.right, Math.max(bars.bottom, ime.bottom));
-            return WindowInsetsCompat.CONSUMED;
-        });
+    /** The answer changes nothing here: without the permission the system shows no notifications. */
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
-        NavHostFragment host = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.navHost);
-        navController = host.getNavController();
-        id.laukpauk.ui.delivery.DeliveryFlowHost.attach(this, binding.deliveryFlow, navController);
-        NavigationUI.setupWithNavController(binding.bottomNav, navController);
-        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
-            binding.bottomNav.setVisibility(
-                    BOTTOM_NAV_DESTINATIONS.contains(destination.getId()) ? View.VISIBLE : View.GONE);
-            // each screen starts with a white status bar; screens with the green header tint it again
-            setStatusBarColor(Color.WHITE);
-        });
-
-        if (savedInstanceState == null) {
-            MainRouter.handle(this, navController, getIntent());
+    override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.AppTheme) // the manifest starts with LaunchTheme (launch background)
+        super.onCreate(savedInstanceState)
+        val binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        applyInsets(binding)
+        navController = binding.navHost.getFragment<NavHostFragment>().navController
+        binding.bottomNav.setupWithNavController(navController)
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            binding.bottomNav.isVisible = destination.id in TAB_SCREENS
         }
-
-        final id.laukpauk.di.AppContainer container = id.laukpauk.di.AppContainer.from(this);
-        container.apiClient.sessionExpired().observe(this, expired -> {
-            if (Boolean.TRUE.equals(expired) && container.apiClient.takeSessionExpired()) {
-                onSessionExpired(container);
+        binding.dialogs.setContent {
+            LaukpaukTheme {
+                DeliveryFlowDialogs(DeliveryFlowViewModel.of(this), navController)
+                AppDialogs(viewModel, onUpdate = { openUrl(PLAY_URL) })
             }
-        });
+        }
+        if (savedInstanceState == null) {
+            MainRouter.handle(navController, intent)
+        }
+        container.apiClient.sessionExpired().observe(this) { isExpired ->
+            if (isExpired && container.apiClient.takeSessionExpired()) {
+                onSessionExpired()
+            }
+        }
+        watchSchedule()
+        askNotificationPermission()
+    }
+
+    private fun applyInsets(binding: ActivityMainBinding) {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        // dark icons on the white bars
+        WindowCompat.getInsetsController(window, window.decorView).run {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+            binding.statusScrim.updateLayoutParams { height = bars.top }
+            view.setPadding(bars.left, 0, bars.right, maxOf(bars.bottom, keyboard.bottom))
+            WindowInsetsCompat.CONSUMED
+        }
+    }
+
+    private fun askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && viewModel.takePermissionRequest()) {
+            val permission = Manifest.permission.POST_NOTIFICATIONS
+            if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+                notificationPermission.launch(permission)
+            }
+        }
+    }
+
+    /** Tells when the saved delivery schedule expires while the app is open. */
+    private fun watchSchedule() = lifecycleScope.launch {
+        repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(WATCH_INTERVAL_MILLIS)
+                viewModel.checkSchedule()
+            }
+        }
     }
 
     /**
-     * The backend refused the stored session (ApiClient already forgot it): cleared like a sign-out, then Login on
-     * top of Home with nothing else behind it, unless an auth screen is already showing.
+     * The backend refused the stored session (ApiClient already forgot it): cleared like a sign-out, then Login on top
+     * of Home with nothing else behind it, unless an auth screen is already showing.
      */
-    private void onSessionExpired(id.laukpauk.di.AppContainer container) {
-        container.pushRepository.onSessionExpired();
-        container.cartRepository.clearTransactionSession(done -> { });
-        container.notificationRepository.refreshUnreadCount();
-        android.widget.Toast.makeText(this, R.string.session_expired, android.widget.Toast.LENGTH_LONG).show();
-        androidx.navigation.NavDestination current = navController.getCurrentDestination();
-        if (current != null && id.laukpauk.ui.auth.AuthFlow.isAuthScreen(current.getId())) {
-            return;
+    private fun onSessionExpired() {
+        container.pushRepository.onSessionExpired()
+        container.cartRepository.clearTransactionSession {}
+        container.notificationRepository.refreshUnreadCount()
+        Toast.makeText(this, R.string.session_expired, Toast.LENGTH_LONG).show()
+        if (navController.currentDestination?.id?.let { AuthFlow.isAuthScreen(it) } == true) {
+            return
         }
-        navController.navigate(R.id.homePageFragment, null, new androidx.navigation.NavOptions.Builder()
-                .setPopUpTo(navController.getGraph().getId(), true).build());
-        navController.navigate(R.id.loginFragment);
+        navController.navigate(
+            R.id.homePageFragment, null, navOptions { popUpTo(navController.graph.id) { inclusive = true } },
+        )
+        navController.navigate(R.id.loginFragment)
     }
 
     /** Back in the foreground: the badge is read from the profile again (pushes may have been missed or blocked). */
-    @Override
-    protected void onResume() {
-        super.onResume();
-        id.laukpauk.di.AppContainer.from(this).notificationRepository.refreshUnreadCount();
+    override fun onResume() {
+        super.onResume()
+        container.notificationRepository.refreshUnreadCount()
     }
 
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        setIntent(intent);
-        MainRouter.handle(this, navController, intent);
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        MainRouter.handle(navController, intent)
     }
 
-    /**
-     * Colour behind the status bar (Window#setStatusBarColor is a no-op on Android 15+). Status-bar icons
-     * turn dark on light colours and light on dark ones.
-     */
-    public void setStatusBarColor(int color) {
-        binding.statusScrim.setBackgroundColor(color);
-        double luminance = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
-        WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        c.setAppearanceLightStatusBars(luminance > 0.6);
-        c.setAppearanceLightNavigationBars(true);
-    }
+    private companion object {
+        const val PLAY_URL = "https://play.google.com/store/apps/details?id=id.laukpauk"
+        const val WATCH_INTERVAL_MILLIS = 5000L
 
-    public NavController getNavController() {
-        return navController;
-    }
-
-    /** The fragment of the current destination (for app-wide dialogs such as the expired-schedule alert). */
-    @androidx.annotation.Nullable
-    public androidx.fragment.app.Fragment currentFragment() {
-        androidx.fragment.app.Fragment host = getSupportFragmentManager().findFragmentById(R.id.navHost);
-        if (host == null) {
-            return null;
-        }
-        return host.getChildFragmentManager().getPrimaryNavigationFragment();
+        /** The bottom navigation is visible only on these. */
+        val TAB_SCREENS = setOf(
+            R.id.homePageFragment, R.id.myOrdersFragment, R.id.recipeFragment, R.id.promoFragment,
+            R.id.userAndDashboardFragment, R.id.productListFragment, R.id.allProductsFragment,
+            R.id.productDetailFragment, R.id.detailPromoItemFragment, R.id.recipeDetailFragment,
+            R.id.repeatOrderFragment, R.id.notificationFragment, R.id.globalNotificationDetailFragment,
+        )
     }
 }
