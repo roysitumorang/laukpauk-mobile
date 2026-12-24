@@ -1,224 +1,132 @@
-package id.laukpauk.ui.recipe;
+package id.laukpauk.ui.recipe
 
-import androidx.annotation.Nullable;
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MediatorLiveData;
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import id.laukpauk.data.model.product.BuyerProductVariant
+import id.laukpauk.data.model.recipe.BuyerRecipe
+import id.laukpauk.data.repository.RecipeRepository
+import id.laukpauk.ui.common.LoadState
+import id.laukpauk.ui.common.Reloader
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+/** What the buyer picks from the recipe's ingredients. */
+data class ShoppingState(val rows: List<IngredientRow> = emptyList(), val isSaving: Boolean = false) {
+    /** What the picked ingredients cost; null when nothing is picked. */
+    val total: Long?
+        get() = rows.filter { it.isSelected }.takeIf { it.isNotEmpty() }?.sumOf { it.subTotal }
+}
 
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.product.BuyerProductVariant;
-import id.laukpauk.data.model.recipe.BuyerRecipe;
-import id.laukpauk.data.repository.BaseRepository;
-import id.laukpauk.data.repository.RecipeRepository;
+/** How "Belanja Resep" ended. */
+sealed interface ShoppingResult {
+    data object Saved : ShoppingResult
+    data class Failed(val message: String) : ShoppingResult
+}
 
 /**
- * State of the recipe detail ({@code GET buyer/recipes/:id}): the recipe with its guides, its ingredient rows
- * (variant, quantity, picked) and the total of the picked ones.
+ * State of the recipe detail (`GET buyer/recipes/:id`): the recipe with its guides, its ingredient rows (variant,
+ * quantity, picked) and the total of the picked ones.
  */
-public class RecipeDetailViewModel extends ViewModel {
+class RecipeDetailViewModel(private val repository: RecipeRepository, recipeId: String) : ViewModel() {
 
-    /** Mutable per-ingredient state behind a {@link IngredientRow}. */
-    private static final class State {
-        final BuyerRecipe.Item item;
-        boolean loaded;
-        List<BuyerProductVariant> variants = new ArrayList<>();
-        BuyerProductVariant selectedVariant;
-        long quantity;
-        boolean selected;
+    private val recipe = Reloader(viewModelScope) { repository.getBuyerRecipe(recipeId) }
+    val detail: StateFlow<LoadState<BuyerRecipe>> = recipe.state
 
-        State(BuyerRecipe.Item item) {
-            this.item = item;
-            this.quantity = Math.max(1, item.quantity);
+    private val _shopping = MutableStateFlow(ShoppingState())
+    val shopping: StateFlow<ShoppingState> = _shopping.asStateFlow()
+
+    private val _results = Channel<ShoppingResult>(Channel.BUFFERED)
+    val results: Flow<ShoppingResult> = _results.receiveAsFlow()
+
+    /** Bumped by every load, so that variants answered for an older one are dropped. */
+    private var generation = 0
+
+    init {
+        viewModelScope.launch {
+            recipe.results.collect { showIngredients(it.data) }
         }
+        recipe.start()
     }
 
-    private final RecipeRepository repository;
-    private final String recipeId;
-
-    private final MediatorLiveData<Resource<BuyerRecipe>> detail = new MediatorLiveData<>();
-    private final MutableLiveData<List<IngredientRow>> rows = new MutableLiveData<>(new ArrayList<IngredientRow>());
-    /** Sum of the picked ingredients, or -1 when nothing is picked. */
-    private final MutableLiveData<Long> total = new MutableLiveData<>(-1L);
-    private final MutableLiveData<Boolean> busy = new MutableLiveData<>(false);
-    private final Map<String, State> states = new LinkedHashMap<>();
-    private LiveData<Resource<BuyerRecipe>> detailSource;
-    private int generation;
-    private boolean loaded;
-
-    public RecipeDetailViewModel(RecipeRepository repository, String recipeId) {
-        this.repository = repository;
-        this.recipeId = recipeId;
+    /** Pull-to-refresh; what was picked is forgotten. */
+    fun refresh() {
+        generation++
+        _shopping.update { it.copy(rows = emptyList()) }
+        recipe.refresh()
     }
 
-    public LiveData<Resource<BuyerRecipe>> getDetail() {
-        return detail;
-    }
-
-    LiveData<List<IngredientRow>> getRows() {
-        return rows;
-    }
-
-    public LiveData<Long> getTotal() {
-        return total;
-    }
-
-    public LiveData<Boolean> getBusy() {
-        return busy;
-    }
-
-    public boolean isLoaded() {
-        return loaded;
-    }
-
-    public void load() {
-        loaded = true;
-        final int mine = ++generation;
-        if (detailSource != null) {
-            detail.removeSource(detailSource);
+    private fun showIngredients(recipe: BuyerRecipe?) {
+        val mine = ++generation
+        val items = recipe?.items.orEmpty().filterNotNull()
+        _shopping.update {
+            it.copy(rows = items.mapIndexed { i, item -> IngredientRow(i + 1, item, variants(item)) })
         }
-        states.clear();
-        publish();
-        detailSource = repository.getBuyerRecipe(recipeId);
-        detail.addSource(detailSource, res -> {
-            detail.setValue(res);
-            if (mine != generation || res == null || !res.isSuccess() || res.data == null
-                    || res.data.items == null || !states.isEmpty()) {
-                return;
-            }
-            for (BuyerRecipe.Item item : res.data.items) {
-                State st = new State(item);
-                states.put(String.valueOf(item.id), st);
-                if (!item.productReadyStock) {
-                    st.loaded = true;
-                    continue;
+        for (row in shopping.value.rows.filter { it.variants == null }) {
+            repository.getProductVariants(row.item.productId) { answer ->
+                if (mine == generation) {
+                    val variants = answer.data.orEmpty()
+                    change(row) {
+                        it.copy(variants = variants, selectedVariant = recipeVariant(variants, row.item.productVariantId))
+                    }
                 }
-                repository.getProductVariants(item.productId, r -> {
-                    if (mine != generation) {
-                        return;
-                    }
-                    st.loaded = true;
-                    if (r.isSuccess() && r.data != null) {
-                        st.variants = r.data;
-                        st.selectedVariant = recipeVariant(r.data, item.productVariantId);
-                    }
-                    publish();
-                });
             }
-            publish();
-        });
+        }
     }
 
-    /** The variant the recipe names, else the product's first variant; null when there are none. */
-    @Nullable
-    static BuyerProductVariant recipeVariant(List<BuyerProductVariant> variants, @Nullable String variantId) {
-        for (BuyerProductVariant v : variants) {
-            if (v.id != null && v.id.equals(variantId)) {
-                return v;
-            }
-        }
-        return variants.isEmpty() ? null : variants.get(0);
+    /** A product that is out of stock isn't asked for its variants. */
+    private fun variants(item: BuyerRecipe.Item): List<BuyerProductVariant>? =
+        if (item.productReadyStock) null else emptyList()
+
+    private fun change(row: IngredientRow, change: (IngredientRow) -> IngredientRow) {
+        _shopping.update { state -> state.copy(rows = state.rows.map { if (it.index == row.index) change(it) else it }) }
     }
 
-    /** The cooking steps as numbered lines ("1. …"); blank steps are skipped, empty when there are none. */
-    static String guidesText(@Nullable List<BuyerRecipe.Guide> guides) {
-        StringBuilder sb = new StringBuilder();
-        if (guides == null) {
-            return "";
-        }
-        int n = 0;
-        for (BuyerRecipe.Guide g : guides) {
-            if (g == null || g.instruction == null || g.instruction.trim().isEmpty()) {
-                continue;
-            }
-            if (n > 0) {
-                sb.append('\n');
-            }
-            sb.append(++n).append(". ").append(g.instruction.trim());
-        }
-        return sb.toString();
-    }
+    /** The unit menu: picking a variant also picks the ingredient. */
+    fun pickVariant(row: IngredientRow, variant: BuyerProductVariant) =
+        change(row) { it.copy(selectedVariant = variant, isSelected = true) }
 
-    /** The unit dropdown: picking a variant also picks the ingredient. */
-    void pickVariant(IngredientRow row, int variantIndex) {
-        State st = states.get(String.valueOf(row.item.id));
-        if (st == null || variantIndex < 0 || variantIndex >= st.variants.size()) {
-            return;
-        }
-        st.selectedVariant = st.variants.get(variantIndex);
-        st.selected = true;
-        publish();
-    }
+    /** The quantity menu. */
+    fun pickQuantity(row: IngredientRow, quantity: Long) = change(row) { it.copy(quantity = quantity) }
 
-    /** The quantity dropdown. */
-    void pickQuantity(IngredientRow row, long quantity) {
-        State st = states.get(String.valueOf(row.item.id));
-        if (st == null || quantity < 1) {
-            return;
-        }
-        st.quantity = quantity;
-        publish();
-    }
+    /** The cart / trash icon: picks the ingredient or removes it. */
+    fun toggle(row: IngredientRow) =
+        change(row) { it.copy(isSelected = !it.isSelected && it.selectedVariant != null) }
 
-    /** The cart / trash icon: picks the ingredient (with the recipe's variant) or removes it. */
-    void toggle(IngredientRow row) {
-        State st = states.get(String.valueOf(row.item.id));
-        if (st == null) {
-            return;
-        }
-        if (st.selected) {
-            st.selected = false;
-        } else {
-            if (st.selectedVariant == null) {
-                st.selectedVariant = recipeVariant(st.variants, st.item.productVariantId);
-            }
-            if (st.selectedVariant == null) {
-                return;
-            }
-            st.selected = true;
-        }
-        publish();
-    }
-
-    /** "Belanja Resep": adds every picked ingredient to the cart ({@code POST buyer/cart}). */
-    public void shopping(BaseRepository.ResultCallback<Boolean> callback) {
-        Map<String, Long> picked = new LinkedHashMap<>();
-        for (State st : states.values()) {
-            if (st.selected && st.selectedVariant != null && st.selectedVariant.id != null) {
-                Long q = picked.get(st.selectedVariant.id);
-                picked.put(st.selectedVariant.id, (q == null ? 0 : q) + st.quantity);
-            }
+    /** "Belanja Resep": adds every picked ingredient to the cart (`POST buyer/cart`). */
+    fun shop() {
+        val picked = mutableMapOf<String, Long>()
+        for (row in shopping.value.rows.filter { it.isSelected }) {
+            val id = row.selectedVariant?.id ?: continue
+            picked[id] = (picked[id] ?: 0) + row.quantity
         }
         if (picked.isEmpty()) {
-            return;
+            return
         }
-        busy.setValue(true);
-        repository.shopRecipe(picked, result -> {
-            busy.setValue(false);
-            callback.onResult(result);
-        });
+        _shopping.update { it.copy(isSaving = true) }
+        repository.shopRecipe(picked) { answer ->
+            _shopping.update { it.copy(isSaving = false) }
+            _results.trySend(
+                if (answer.isSuccess) ShoppingResult.Saved else ShoppingResult.Failed(answer.message.orEmpty()),
+            )
+        }
     }
 
-    private void publish() {
-        List<IngredientRow> list = new ArrayList<>();
-        long sum = 0;
-        boolean any = false;
-        int index = 0;
-        for (State st : states.values()) {
-            index++;
-            list.add(new IngredientRow(index, st.item, st.loaded, st.variants, st.selectedVariant, st.quantity,
-                    st.selected));
-            if (st.selected && st.selectedVariant != null) {
-                any = true;
-                sum += st.selectedVariant.price() * st.quantity;
-            }
-        }
-        rows.setValue(list);
-        total.setValue(any ? sum : -1L);
+    internal companion object {
+        /** The variant the recipe names, else the product's first variant; null when there are none. */
+        fun recipeVariant(variants: List<BuyerProductVariant>, variantId: String?): BuyerProductVariant? =
+            variants.firstOrNull { it.id != null && it.id == variantId } ?: variants.firstOrNull()
+
+        /** The cooking steps as numbered lines ("1. …"); blank steps are skipped, empty when there are none. */
+        fun guidesText(guides: List<BuyerRecipe.Guide?>?): String =
+            guides.orEmpty()
+                .mapNotNull { it?.instruction?.trim()?.ifEmpty { null } }
+                .mapIndexed { i, step -> "${i + 1}. $step" }
+                .joinToString("\n")
     }
 }

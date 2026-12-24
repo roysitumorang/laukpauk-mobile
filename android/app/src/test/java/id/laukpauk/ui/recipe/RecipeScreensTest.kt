@@ -67,6 +67,10 @@ class RecipeScreensTest : ScreenTest() {
         assertTrue(texts().toString(), "Exception Occured" in texts())
         tap("OK")
         assertTrue("Tidak Ada Resep" in texts())
+        backend.answer("$list&q=y", recipes("Rendang"))
+        type("y")
+        imeAction()
+        assertTrue(texts().toString(), "RENDANG" in texts())
     }
 
     @Test

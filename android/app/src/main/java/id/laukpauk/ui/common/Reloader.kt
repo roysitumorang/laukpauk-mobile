@@ -5,9 +5,13 @@ import androidx.lifecycle.asFlow
 import id.laukpauk.data.Resource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -30,6 +34,9 @@ class Reloader<T>(private val scope: CoroutineScope, private val fetch: () -> Li
 
     private val _state = MutableStateFlow(LoadState<T>())
     val state: StateFlow<LoadState<T>> = _state.asStateFlow()
+
+    /** Each new answer once (the state repeats the last one while the next loads). */
+    val results: Flow<Resource<T>> = _state.map { it.result }.distinctUntilChanged().filterNotNull()
 
     private var job: Job? = null
 
