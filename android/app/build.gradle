@@ -33,6 +33,8 @@ android {
         // Robolectric (the Compose tests) reads the app's strings, colours and fonts
         unitTests.includeAndroidResources = true
         unitTests.all {
+            // the shop's zone, wherever the tests run: the screens show times in the phone's zone
+            systemProperty 'user.timezone', 'Asia/Jakarta'
             testLogging {
                 events 'failed'
                 exceptionFormat = 'full'
