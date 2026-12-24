@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import id.laukpauk.ui.theme.LaukpaukTheme
 
-/** Dark green with white text (`Widget.Laukpauk.Button` in XML). */
+/** Dark green with white text (`Widget.Laukpauk.Button` in XML). [isSmall]: 34dp high, for a card. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -34,10 +34,29 @@ fun PrimaryButton(
     enabled: Boolean = true,
     color: Color = MaterialTheme.colorScheme.primary,
     shape: Shape = MaterialTheme.shapes.medium,
+    isSmall: Boolean = false,
 ) {
-    val colors = ButtonDefaults.buttonColors(containerColor = color)
-    Button(onClick, modifier.heightIn(min = 44.dp), enabled, shape, colors) { Text(text) }
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides touchSize(isSmall)) {
+        Button(
+            onClick,
+            if (isSmall) modifier.height(34.dp) else modifier.heightIn(min = 44.dp),
+            enabled,
+            shape,
+            ButtonDefaults.buttonColors(containerColor = color),
+            contentPadding = padding(isSmall),
+        ) { Label(text, isSmall) }
+    }
 }
+
+/** Without the empty space around it to reach Material's 48dp: there is none on a card. */
+@Composable
+private fun touchSize(isSmall: Boolean) = if (isSmall) Dp.Unspecified else LocalMinimumInteractiveComponentSize.current
+
+private fun padding(isSmall: Boolean) = if (isSmall) PaddingValues(horizontal = 8.dp) else ButtonDefaults.ContentPadding
+
+@Composable
+private fun Label(text: String, isSmall: Boolean) =
+    Text(text, style = with(MaterialTheme.typography) { if (isSmall) labelMedium else labelLarge })
 
 /** A small green pill, for "Beli" on a product card. */
 @Composable
@@ -64,8 +83,7 @@ fun SecondaryButton(
     shape: Shape = MaterialTheme.shapes.medium,
     isSmall: Boolean = false,
 ) {
-    val touchSize = if (isSmall) Dp.Unspecified else LocalMinimumInteractiveComponentSize.current
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides touchSize) {
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides touchSize(isSmall)) {
         OutlinedButton(
             onClick,
             if (isSmall) modifier.height(34.dp) else modifier.heightIn(min = 44.dp),
@@ -73,8 +91,8 @@ fun SecondaryButton(
             shape = shape,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
             border = BorderStroke(1.dp, with(MaterialTheme.colorScheme) { if (enabled) primary else outline }),
-            contentPadding = if (isSmall) PaddingValues(horizontal = 8.dp) else ButtonDefaults.ContentPadding,
-        ) { Text(text, style = with(MaterialTheme.typography) { if (isSmall) labelMedium else labelLarge }) }
+            contentPadding = padding(isSmall),
+        ) { Label(text, isSmall) }
     }
 }
 

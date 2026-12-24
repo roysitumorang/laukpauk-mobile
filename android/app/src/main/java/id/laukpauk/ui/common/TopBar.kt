@@ -22,13 +22,13 @@ import id.laukpauk.ui.theme.LaukpaukTheme
 
 /**
  * The top bar of the detail screens (`view_app_bar` in XML): white, back arrow, centred title, [actions] at the end, a
- * hairline below.
+ * hairline below. [onBack] is null for a first screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopBar(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -38,8 +38,10 @@ fun TopBar(
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(painterResource(R.drawable.ic_arrow_back_ios), stringResource(R.string.back))
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(painterResource(R.drawable.ic_arrow_back_ios), stringResource(R.string.back))
+                    }
                 }
             },
             actions = actions,
