@@ -58,6 +58,7 @@ class ShoppingRepositoriesTest {
         assertEquals(3, cart.cartCount().value)
         backend.offline("GET buyer/cart")
         cart.refreshCartCount()
+        awaitFailures()
         assertEquals(0, cart.cartCount().value)
     }
 
