@@ -1,30 +1,30 @@
-package id.laukpauk.data.model.orders;
+package id.laukpauk.data.model.orders
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.JsonClass
 
-import java.util.List;
-
-/** Envelopes of the {@code buyer/transactions} endpoints (the payload is in {@code data}). */
-public final class BuyerTransactionResponses {
-    private BuyerTransactionResponses() {}
-
-    /** {@code POST buyer/transactions} (201) and {@code GET buyer/transactions/:id}. */
-    public static class One {
-        @Nullable public BuyerTransaction data;
+/** Envelopes of the `buyer/transactions` endpoints (the payload is in `data`). */
+object BuyerTransactionResponses {
+    /** `POST buyer/transactions` (201) and `GET buyer/transactions/:id`. */
+    @JsonClass(generateAdapter = true)
+    class One {
+        @JvmField var data: BuyerTransaction? = null
     }
 
-    /** {@code GET buyer/transactions}: page-based ({@code data.links}, {@code data.info}), rows in {@code data.rows}. */
-    public static class Page {
-        @Nullable public PageData data;
+    /** `GET buyer/transactions`: page-based (`data.links`, `data.info`), rows in `data.rows`. */
+    @JsonClass(generateAdapter = true)
+    class Page {
+        @JvmField var data: PageData? = null
     }
 
-    public static class PageData {
-        @Nullable public Links links;
-        @Nullable public List<BuyerTransaction> rows;
+    @JsonClass(generateAdapter = true)
+    class PageData {
+        @JvmField var links: Links? = null
+        @JvmField var rows: List<BuyerTransaction?>? = null
     }
 
-    public static class Links {
+    @JsonClass(generateAdapter = true)
+    class Links {
         /** Full URL of the next page; "" on the last page. */
-        @Nullable public String next;
+        @JvmField var next: String? = null
     }
 }

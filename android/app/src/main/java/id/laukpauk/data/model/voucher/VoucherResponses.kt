@@ -1,20 +1,18 @@
-package id.laukpauk.data.model.voucher;
+package id.laukpauk.data.model.voucher
 
-import androidx.annotation.Nullable;
-
-import java.util.List;
+import com.squareup.moshi.JsonClass
 
 /** Response wrappers of the voucher endpoints. */
-public final class VoucherResponses {
-    private VoucherResponses() {}
-
-    /** {@code GET buyer/vouchers}: the backend envelope; the vouchers are in {@code data}. */
-    public static final class BuyerVouchers {
-        @Nullable public List<Voucher> data;
+object VoucherResponses {
+    /** `GET buyer/vouchers`: the backend envelope; the vouchers are in `data`. */
+    @JsonClass(generateAdapter = true)
+    class BuyerVouchers {
+        @JvmField var data: List<Voucher?>? = null
     }
 
-    /** {@code GET buyer/vouchers/:id}: the voucher is in {@code data}. */
-    public static final class BuyerVoucher {
-        @Nullable public Voucher data;
+    /** `GET buyer/vouchers/:id`: the voucher is in `data`. */
+    @JsonClass(generateAdapter = true)
+    class BuyerVoucher {
+        @JvmField var data: Voucher? = null
     }
 }

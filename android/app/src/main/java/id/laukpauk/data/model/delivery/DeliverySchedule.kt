@@ -1,76 +1,68 @@
-package id.laukpauk.data.model.delivery;
+package id.laukpauk.data.model.delivery
 
-import java.util.Map;
-
-import androidx.annotation.Nullable;
-
-
-import id.laukpauk.util.Json;
+import id.laukpauk.util.Json
 
 /**
- * One delivery schedule option: a delivery time of {@code GET buyer/delivery_plans/now}, built by
- * {@link DeliveryPlans}. {@link #raw} is stored as the saved delivery schedule (SessionStore.KEY_SAVED_SCHEDULE); the
- * expiry check reads its {@link #KEY_DELIVERY_TIME}.
+ * One delivery schedule option: a delivery time of `GET buyer/delivery_plans/now`, built by [DeliveryPlans]. [raw] is
+ * stored as the saved delivery schedule (SessionStore.KEY_SAVED_SCHEDULE); the expiry check reads its
+ * [KEY_DELIVERY_TIME].
  */
-public final class DeliverySchedule {
-    /** Key of the slot's start time (RFC 3339) in {@link #raw} for the options of {@code GET buyer/delivery_plans/now}. */
-    public static final String KEY_DELIVERY_TIME = "delivery_time";
-    public static final String KEY_CODE = "code";
-    public static final String KEY_DAY = "day";
-    public static final String KEY_SESSION = "session";
-    public static final String KEY_TIME_RANGE = "time_range";
-    public static final String KEY_IS_FULL = "is_full";
-    public static final String KEY_IS_OPENED = "is_opened";
-    public static final String KEY_DELIVERY_PLAN_ID = "delivery_plan_id";
-    public static final String KEY_DELIVERY_PLAN_NAME = "delivery_plan_name";
+class DeliverySchedule(@JvmField val raw: Map<String, Any?>) {
 
-    public final Map<String, Object> raw;
-    @Nullable public final String code;
-    public final String day;
-    public final String session;
-    public final String timeRange;
-    public final boolean isFull;
-    public final boolean isOpened;
+    @JvmField val code: String? = Json.strOrNull(raw, KEY_CODE)
+    @JvmField val day: String = Json.str(raw, KEY_DAY)
+    @JvmField val session: String = Json.str(raw, KEY_SESSION)
+    @JvmField val timeRange: String = Json.str(raw, KEY_TIME_RANGE)
+    @JvmField val isFull: Boolean = Json.bool(raw, KEY_IS_FULL)
+    @JvmField val isOpened: Boolean = Json.bool(raw, KEY_IS_OPENED)
 
-    public DeliverySchedule(Map<String, Object> raw) {
-        this.raw = raw;
-        this.code = Json.strOrNull(raw, KEY_CODE);
-        this.day = Json.str(raw, KEY_DAY);
-        this.session = Json.str(raw, KEY_SESSION);
-        this.timeRange = Json.str(raw, KEY_TIME_RANGE);
-        this.isFull = Json.bool(raw, KEY_IS_FULL);
-        this.isOpened = Json.bool(raw, KEY_IS_OPENED);
-    }
-
-    /**
-     * A schedule saved by an older version, with its Indonesian field names (kode, sessi, rentangWaktu, isFull,
-     * isOpened; setOn is dropped), renamed in place.
-     */
-    public static Map<String, Object> renameOldFields(Map<String, Object> saved) {
-        String[][] names = {
-                {"kode", KEY_CODE}, {"sessi", KEY_SESSION}, {"rentangWaktu", KEY_TIME_RANGE},
-                {"isFull", KEY_IS_FULL}, {"isOpened", KEY_IS_OPENED},
-        };
-        for (String[] name : names) {
-            if (saved.containsKey(name[0])) {
-                Object value = saved.remove(name[0]);
-                saved.putIfAbsent(name[1], value);
-            }
-        }
-        saved.remove("setOn");
-        return saved;
-    }
+    /** Tappable only when neither full nor closed. */
+    val isSelectable: Boolean
+        get() = !isFull && isOpened
 
     /**
      * Identity used to mark the selected tile: the delivery time of a delivery plan option, otherwise "Besok Pagi"
      * style.
      */
-    public String readable() {
-        return code != null && raw.containsKey(KEY_DELIVERY_TIME) ? code : day + " " + session;
-    }
+    fun readable(): String = if (code != null && raw.containsKey(KEY_DELIVERY_TIME)) code else "$day $session"
 
-    /** Tappable only when neither full nor closed. */
-    public boolean isSelectable() {
-        return !isFull && isOpened;
+    companion object {
+        /** Key of the slot's start time (RFC 3339) in [raw] for the options of `GET buyer/delivery_plans/now`. */
+        const val KEY_DELIVERY_TIME = "delivery_time"
+        const val KEY_CODE = "code"
+        const val KEY_DAY = "day"
+        const val KEY_SESSION = "session"
+        const val KEY_TIME_RANGE = "time_range"
+        const val KEY_IS_FULL = "is_full"
+        const val KEY_IS_OPENED = "is_opened"
+        const val KEY_DELIVERY_PLAN_ID = "delivery_plan_id"
+        const val KEY_DELIVERY_PLAN_NAME = "delivery_plan_name"
+
+        /** The Indonesian field names of older versions. */
+        private val OLD_FIELDS = mapOf(
+            "kode" to KEY_CODE,
+            "sessi" to KEY_SESSION,
+            "rentangWaktu" to KEY_TIME_RANGE,
+            "isFull" to KEY_IS_FULL,
+            "isOpened" to KEY_IS_OPENED,
+        )
+
+        /**
+         * A schedule saved by an older version, with its Indonesian field names ([OLD_FIELDS]; setOn is dropped),
+         * renamed in place.
+         */
+        @JvmStatic
+        fun renameOldFields(saved: MutableMap<String, Any?>): MutableMap<String, Any?> {
+            for ((old, new) in OLD_FIELDS) {
+                if (old in saved) {
+                    val value = saved.remove(old)
+                    if (saved[new] == null) {
+                        saved[new] = value
+                    }
+                }
+            }
+            saved.remove("setOn")
+            return saved
+        }
     }
 }

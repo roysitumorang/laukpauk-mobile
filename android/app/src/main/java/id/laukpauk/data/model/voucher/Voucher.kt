@@ -1,231 +1,153 @@
-package id.laukpauk.data.model.voucher;
+package id.laukpauk.data.model.voucher
 
-import androidx.annotation.StringRes;
+import androidx.annotation.StringRes
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
+import id.laukpauk.R
+import id.laukpauk.data.model.cart.BuyerCartItem
+import java.text.ParseException
+import java.text.SimpleDateFormat
+import java.util.Locale
 
-import id.laukpauk.R;
-
-import androidx.annotation.Nullable;
-
-import com.squareup.moshi.Json;
-
-import id.laukpauk.data.model.cart.BuyerCartItem;
-
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-
-/** A buyer voucher ({@code GET buyer/vouchers} -> {@code data[]}). */
-public class Voucher {
-    /** {@code voucher_type}: reduces the delivery cost. */
-    public static final int TYPE_DELIVERY_COST = 0;
-    /** {@code voucher_type}: reduces the shopping cost. */
-    public static final int TYPE_SHOPPING_COST = 1;
-
-    public String id;
-    @Nullable public String name;
-    /** Full URL of the picture ({@code photo_url}; {@code photo} is its file name). */
-    @Json(name = "photo_url")
-    @Nullable public String photo;
-    @Json(name = "minimum_purchase")
-    public long minimumShopping;
+/** A buyer voucher (`GET buyer/vouchers` -> `data[]`). */
+@JsonClass(generateAdapter = true)
+class Voucher {
+    @JvmField var id: String? = null
+    @JvmField var name: String? = null
+    /** Full URL of the picture (`photo_url`; `photo` is its file name). */
+    @Json(name = "photo_url") @JvmField var photo: String? = null
+    @Json(name = "minimum_purchase") @JvmField var minimumShopping: Long = 0
     /** The deduction in rupiah. */
-    @Json(name = "discount")
-    public long value;
+    @Json(name = "discount") @JvmField var value: Long = 0
     /** How many times a buyer may use it. */
-    @Json(name = "quota_per_buyer")
-    public long quotaPerBuyer;
-    @Json(name = "voucher_type")
-    public int voucherType;
-    @Json(name = "voucher_type_name")
-    @Nullable public String voucherTypeName;
-    @Nullable public String code;
-    @Nullable public String description;
+    @Json(name = "quota_per_buyer") @JvmField var quotaPerBuyer: Long = 0
+    @Json(name = "voucher_type") @JvmField var voucherType: Int = 0
+    @Json(name = "voucher_type_name") @JvmField var voucherTypeName: String? = null
+    @JvmField var code: String? = null
+    @JvmField var description: String? = null
     /** e.g. "2026-11-01T00:00:00+07:00". */
-    @Json(name = "effective_start_date")
-    @Nullable public String effectiveStartDate;
-    @Json(name = "effective_end_date")
-    @Nullable public String effectiveEndDate;
+    @Json(name = "effective_start_date") @JvmField var effectiveStartDate: String? = null
+    @Json(name = "effective_end_date") @JvmField var effectiveEndDate: String? = null
     /** Time of day with its UTC offset, e.g. "0001-01-01T08:00:00+07:00" (the date part is not used). */
-    @Json(name = "effective_start_time")
-    @Nullable public String effectiveStartTime;
-    @Json(name = "effective_end_time")
-    @Nullable public String effectiveEndTime;
+    @Json(name = "effective_start_time") @JvmField var effectiveStartTime: String? = null
+    @Json(name = "effective_end_time") @JvmField var effectiveEndTime: String? = null
     /**
      * The products the voucher doesn't apply to, with all their variants: their cart items count toward neither the
-     * minimum purchase nor the discount. The list ({@code GET buyer/vouchers}) answers their ids, the detail also
+     * minimum purchase nor the discount. The list (`GET buyer/vouchers`) answers their ids, the detail also
      * their names and photos.
      */
-    @Json(name = "excluded_products_count")
-    public long excludedProductsCount;
-    @Json(name = "excluded_product_ids")
-    @Nullable public List<String> excludedProductIds;
-    @Json(name = "excluded_products")
-    @Nullable public List<ExcludedProduct> excludedProducts;
+    @Json(name = "excluded_products_count") @JvmField var excludedProductsCount: Long = 0
+    @Json(name = "excluded_product_ids") @JvmField var excludedProductIds: List<String?>? = null
+    @Json(name = "excluded_products") @JvmField var excludedProducts: List<ExcludedProduct?>? = null
 
-    /** A product the voucher doesn't apply to ({@code excluded_products[]} of the detail). */
-    public static class ExcludedProduct {
-        @Json(name = "product_id")
-        public String productId;
-        @Json(name = "product_name")
-        @Nullable public String productName;
-        @Json(name = "product_photo_url")
-        @Nullable public String productPhoto;
+    /** A product the voucher doesn't apply to (`excluded_products[]` of the detail). */
+    @JsonClass(generateAdapter = true)
+    class ExcludedProduct {
+        @Json(name = "product_id") @JvmField var productId: String? = null
+        @Json(name = "product_name") @JvmField var productName: String? = null
+        @Json(name = "product_photo_url") @JvmField var productPhoto: String? = null
     }
 
     /** The voucher reduces the delivery cost; otherwise the shopping cost. */
-    public boolean isDeliveryCost() {
-        return voucherType == TYPE_DELIVERY_COST;
-    }
+    val isDeliveryCost: Boolean
+        get() = voucherType == TYPE_DELIVERY_COST
 
     /** What the voucher reduces, as the screens name it (R.string.voucher_type_delivery or _shopping). */
     @StringRes
-    public int typeLabel() {
-        return isDeliveryCost() ? R.string.voucher_type_delivery : R.string.voucher_type_shopping;
-    }
+    fun typeLabel(): Int = if (isDeliveryCost) R.string.voucher_type_delivery else R.string.voucher_type_shopping
 
     /** The zone of the effective times: "WIB" (+07:00), "WITA" (+08:00), "WIT" (+09:00), otherwise "UTC±hh:mm". */
-    public String zone() {
-        Integer offset = offsetMillis(effectiveStartTime);
-        if (offset == null) {
-            return "";
+    fun zone(): String {
+        val minutes = (offsetMillis(effectiveStartTime) ?: return "") / 60000
+        return when (minutes) {
+            7 * 60 -> "WIB"
+            8 * 60 -> "WITA"
+            9 * 60 -> "WIT"
+            0 -> "UTC"
+            else -> {
+                val abs = Math.abs(minutes)
+                String.format(Locale.US, "UTC%s%02d:%02d", if (minutes < 0) "-" else "+", abs / 60, abs % 60)
+            }
         }
-        int minutes = offset / 60000;
-        if (minutes == 7 * 60) {
-            return "WIB";
-        }
-        if (minutes == 8 * 60) {
-            return "WITA";
-        }
-        if (minutes == 9 * 60) {
-            return "WIT";
-        }
-        if (minutes == 0) {
-            return "UTC";
-        }
-        int abs = Math.abs(minutes);
-        return String.format(Locale.US, "UTC%s%02d:%02d", minutes < 0 ? "-" : "+", abs / 60, abs % 60);
     }
 
     /** The UTC offset of an RFC 3339 time in milliseconds ("Z" is 0), or null. */
-    @Nullable
-    static Integer offsetMillis(@Nullable String value) {
-        if (value == null) {
-            return null;
+    private fun offsetMillis(value: String?): Int? {
+        val v = value?.trim() ?: return null
+        if (v.endsWith("Z", ignoreCase = true)) {
+            return 0
         }
-        String v = value.trim();
-        if (v.endsWith("Z") || v.endsWith("z")) {
-            return 0;
-        }
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("([+-])(\\d{2}):?(\\d{2})$").matcher(v);
-        if (!m.find()) {
-            return null;
-        }
-        int minutes = Integer.parseInt(m.group(2)) * 60 + Integer.parseInt(m.group(3));
-        return ("-".equals(m.group(1)) ? -minutes : minutes) * 60000;
+        val (sign, hours, minutes) = UTC_OFFSET.find(v)?.destructured ?: return null
+        val total = hours.toInt() * 60 + minutes.toInt()
+        return (if (sign == "-") -total else total) * 60000
     }
 
-    /** The only check the app makes: the shopping cost is at least {@code minimum_purchase}. */
-    public boolean canUse(long shoppingCost) {
-        return shoppingCost >= minimumShopping;
-    }
+    /** The only check the app makes: the shopping cost is at least `minimum_purchase`. */
+    fun canUse(shoppingCost: Long): Boolean = shoppingCost >= minimumShopping
 
     /** Whether a product is excluded from the voucher. */
-    public boolean excludes(@Nullable String productId) {
-        return productId != null && excludedProductIds != null && excludedProductIds.contains(productId);
-    }
+    fun excludes(productId: String?): Boolean = productId != null && excludedProductIds?.contains(productId) == true
 
     /**
-     * What the cart items the voucher applies to cost: what counts toward {@code minimum_purchase} and caps a
+     * What the cart items the voucher applies to cost: what counts toward `minimum_purchase` and caps a
      * shopping cost discount. Without the items, the whole shopping cost.
      */
-    public long eligibleShoppingCost(@Nullable List<BuyerCartItem> items, long shoppingCost) {
+    fun eligibleShoppingCost(items: List<BuyerCartItem?>?, shoppingCost: Long): Long {
         if (items == null) {
-            return shoppingCost;
+            return shoppingCost
         }
-        Set<String> excluded = excludedProductIds == null ? new HashSet<>() : new HashSet<>(excludedProductIds);
-        long sum = 0;
-        for (BuyerCartItem item : items) {
-            if (item != null && !excluded.contains(item.productId)) {
-                sum += item.lineTotal();
-            }
-        }
-        return sum;
+        return items.filterNotNull().filterNot { excludes(it.productId) }.sumOf { it.lineTotal() }
     }
 
     /** How many cart items the voucher doesn't apply to. */
-    public int excludedItemCount(@Nullable List<BuyerCartItem> items) {
-        int n = 0;
-        if (items != null) {
-            for (BuyerCartItem item : items) {
-                if (item != null && excludes(item.productId)) {
-                    n++;
-                }
-            }
-        }
-        return n;
-    }
+    fun excludedItemCount(items: List<BuyerCartItem?>?): Int =
+        items.orEmpty().count { it != null && excludes(it.productId) }
 
     /**
-     * The deduction: {@code discount}, up to the delivery cost when {@code voucher_type} is 0, otherwise up to the
-     * shopping cost (pass the eligible one, {@link #eligibleShoppingCost}).
+     * The deduction: `discount`, up to the delivery cost when `voucher_type` is 0, otherwise up to the
+     * shopping cost (pass the eligible one, [eligibleShoppingCost]).
      */
-    public long deduction(long shoppingCost, long deliveryCost) {
-        long cost = voucherType == TYPE_DELIVERY_COST ? deliveryCost : shoppingCost;
-        return Math.max(0, Math.min(value, cost));
-    }
+    fun deduction(shoppingCost: Long, deliveryCost: Long): Long =
+        minOf(value, if (isDeliveryCost) deliveryCost else shoppingCost).coerceAtLeast(0)
 
     /** "08:00" .. "17:00" of the effective times (empty when missing). */
-    public String timeFrom() {
-        String t = time(effectiveStartTime);
-        return t == null ? "" : t.substring(0, 5);
-    }
+    fun timeFrom(): String = hourMinute(effectiveStartTime)
 
-    public String timeUntil() {
-        String t = time(effectiveEndTime);
-        return t == null ? "" : t.substring(0, 5);
-    }
-
+    fun timeUntil(): String = hourMinute(effectiveEndTime)
 
     /** "HH:mm:ss" of a Go time ("0000-01-01T08:00:00Z"), or null. */
-    @Nullable
-    static String time(@Nullable String value) {
-        if (value == null) {
-            return null;
+    private fun hourMinute(value: String?): String {
+        val time = value?.substringAfter('T') ?: return ""
+        return if (time.length >= 8 && time[2] == ':' && time[5] == ':') time.substring(0, 5) else ""
+    }
+
+    /** `effective_start_date` as "1 November 2026" (empty when missing). */
+    fun validFrom(): String = longDate(effectiveStartDate)
+
+    /** `effective_end_date` as "30 November 2026" (empty when missing). */
+    fun validUntil(): String = longDate(effectiveEndDate)
+
+    /** "2026-11-01T..." as "1 November 2026"; "" when missing. */
+    private fun longDate(date: String?): String {
+        if (date == null || date.length < 10) {
+            return ""
         }
-        int t = value.indexOf('T');
-        String rest = t >= 0 ? value.substring(t + 1) : value;
-        return rest.length() >= 8 && rest.charAt(2) == ':' && rest.charAt(5) == ':' ? rest.substring(0, 8) : null;
-    }
-
-    /** {@code effective_start_date} as "1 November 2026" (empty when missing). */
-    public String validFrom() {
-        return longDate(effectiveStartDate);
-    }
-
-    /** {@code effective_end_date} as "30 November 2026" (empty when missing). */
-    public String validUntil() {
-        return longDate(effectiveEndDate);
-    }
-
-    static String longDate(@Nullable String date) {
-        String d = day(date);
-        if (d == null) {
-            return "";
-        }
-        try {
-            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-            in.setLenient(false);
-            return new SimpleDateFormat("d MMMM yyyy", new Locale("id", "ID")).format(in.parse(d));
-        } catch (ParseException e) {
-            return d;
+        val day = date.substring(0, 10)
+        return try {
+            val format = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            format.isLenient = false
+            SimpleDateFormat("d MMMM yyyy", Locale.forLanguageTag("id-ID")).format(format.parse(day)!!)
+        } catch (e: ParseException) {
+            day
         }
     }
 
-    @Nullable
-    private static String day(@Nullable String date) {
-        return date == null || date.length() < 10 ? null : date.substring(0, 10);
+    companion object {
+        /** `voucher_type`: reduces the delivery cost. */
+        const val TYPE_DELIVERY_COST = 0
+        /** `voucher_type`: reduces the shopping cost. */
+        const val TYPE_SHOPPING_COST = 1
+
+        private val UTC_OFFSET = Regex("([+-])(\\d{2}):?(\\d{2})$")
     }
 }

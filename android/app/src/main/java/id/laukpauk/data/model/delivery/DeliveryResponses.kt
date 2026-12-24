@@ -1,39 +1,38 @@
-package id.laukpauk.data.model.delivery;
+package id.laukpauk.data.model.delivery
 
-import java.util.Map;
-
-import com.squareup.moshi.Json;
-
-import java.util.List;
+import com.squareup.moshi.JsonClass
 
 /** Response wrappers of the delivery endpoints, including the backend's geocoding / place search. */
-public final class DeliveryResponses {
-    private DeliveryResponses() {}
-
-    /** {@code GET buyer/delivery_plans/now}: the backend envelope; the plan is in {@code data}. */
-    public static class PlanNow {
-        @androidx.annotation.Nullable public DeliveryPlan data;
+object DeliveryResponses {
+    /** `GET buyer/delivery_plans/now`: the backend envelope; the plan is in `data`. */
+    @JsonClass(generateAdapter = true)
+    class PlanNow {
+        @JvmField var data: DeliveryPlan? = null
     }
 
-    /** {@code GET buyer/geocode}: the address at a point, "" when unknown. */
-    public static class Geocode {
-        @androidx.annotation.Nullable public GeocodeData data;
+    /** `GET buyer/geocode`: the address at a point, "" when unknown. */
+    @JsonClass(generateAdapter = true)
+    class Geocode {
+        @JvmField var data: GeocodeData? = null
     }
 
-    public static class GeocodeData {
-        @androidx.annotation.Nullable public String address;
+    @JsonClass(generateAdapter = true)
+    class GeocodeData {
+        @JvmField var address: String? = null
     }
 
-    /** {@code GET buyer/places}: up to 10 places matching the query. */
-    public static class PlaceSearch {
-        @androidx.annotation.Nullable public List<PlaceResult> data;
+    /** `GET buyer/places`: up to 10 places matching the query. */
+    @JsonClass(generateAdapter = true)
+    class PlaceSearch {
+        @JvmField var data: List<PlaceResult?>? = null
     }
 
-    /** Coordinates are decimal strings ({@code "-6.1659849"}), like a delivery address's. */
-    public static class PlaceResult {
-        public String name;
-        public String address;
-        @androidx.annotation.Nullable public String latitude;
-        @androidx.annotation.Nullable public String longitude;
+    /** Coordinates are decimal strings (`"-6.1659849"`), like a delivery address's. */
+    @JsonClass(generateAdapter = true)
+    class PlaceResult {
+        @JvmField var name: String? = null
+        @JvmField var address: String? = null
+        @JvmField var latitude: String? = null
+        @JvmField var longitude: String? = null
     }
 }

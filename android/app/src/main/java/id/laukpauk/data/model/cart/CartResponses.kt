@@ -1,13 +1,12 @@
-package id.laukpauk.data.model.cart;
+package id.laukpauk.data.model.cart
 
-import androidx.annotation.Nullable;
+import com.squareup.moshi.JsonClass
 
 /** Response wrappers of the cart endpoints. */
-public final class CartResponses {
-    private CartResponses() {}
-
-    /** {@code GET/POST buyer/cart}: the backend envelope; the cart is in {@code data}. */
-    public static final class BuyerCartEnvelope {
-        @Nullable public BuyerCart data;
+object CartResponses {
+    /** `GET/POST buyer/cart`: the backend envelope; the cart is in `data`. */
+    @JsonClass(generateAdapter = true)
+    class BuyerCartEnvelope {
+        @JvmField var data: BuyerCart? = null
     }
 }
