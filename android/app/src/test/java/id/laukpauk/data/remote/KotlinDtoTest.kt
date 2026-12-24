@@ -13,9 +13,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Kotlin DTOs read the backend's loosely typed JSON like the Java ones of [MoshiJsonTest], through the adapters
- * Moshi generates. Write a DTO as [Item] does: `@JsonClass(generateAdapter = true)`, `@JvmField var` properties
- * (Java code reads them as fields), and every String, object and list nullable.
+ * Kotlin DTOs read the backend's loosely typed JSON, through the adapters
+ * Moshi generates. Write a DTO as [Item] does: `@JsonClass(generateAdapter = true)`, `@JvmField var` properties,
+ * and every String, object and list nullable.
  */
 class KotlinDtoTest {
 
