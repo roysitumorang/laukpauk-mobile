@@ -30,6 +30,7 @@ jobs:
       # re-run the generator (or edited the file by hand).
       - name: Check generated AppContainer is up to date
         run: |
+          (cd tools && python3 -m unittest)
           python3 tools/gen_container.py
           if ! git diff --exit-code -- app/src/main/java/id/laukpauk/di/AppContainer.java; then
             echo "::error file=android/app/src/main/java/id/laukpauk/di/AppContainer.java::Out of date: run python3 android/tools/gen_container.py and commit the result"
