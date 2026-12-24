@@ -12,13 +12,14 @@ import id.laukpauk.R
 import id.laukpauk.ScreenTest
 import id.laukpauk.data.model.delivery.DeliverySchedule
 import id.laukpauk.push.PushNotifications
+import id.laukpauk.ui.nav.Screen
+import java.time.OffsetDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowToast
-import java.time.OffsetDateTime
 
 /** The splash and intro, links and notifications that open the app, the expired schedule and session. */
 class StartupTest : ScreenTest() {
@@ -41,28 +42,28 @@ class StartupTest : ScreenTest() {
 
     @Test
     fun `the first start shows the intro, the next ones Home`() {
-        open(R.id.splashScreenFragment)
-        assertEquals("splashScreenFragment", screen)
+        open(Screen.Splash())
+        assertEquals("Splash", screen)
         pass(1)
-        assertEquals("introPageFragment", screen)
+        assertEquals("Intro", screen)
         assertFalse("Belanja Sekarang" in texts())
         secondPage()
         tap("Belanja Sekarang")
-        assertEquals("splashScreenFragment", screen)
+        assertEquals("Splash", screen)
         pass(1)
-        assertEquals("homePageFragment", screen)
-        open(R.id.splashScreenFragment)
+        assertEquals("Home", screen)
+        open(Screen.Splash())
         pass(1)
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
     fun `an unconfirmed registration goes on with its code`() {
         container.startupRepository.markAppStarted()
         container.prefs.setBool("otpHasSent", true)
-        open(R.id.splashScreenFragment)
+        open(Screen.Splash())
         pass(1)
-        assertEquals("registrationOtpFragment", screen)
+        assertEquals("ConfirmPhone", screen)
     }
 
     // ------------------------------------------------------------------ links
@@ -71,24 +72,24 @@ class StartupTest : ScreenTest() {
     fun `links open their screens`() {
         signIn()
         val links = mapOf(
-            "wallet?type=discount" to "walletHistoryFragment", "points" to "pointsHistoryFragment",
-            "transactions" to "myOrdersFragment", "transactions?id=t1" to "transactionDetailFragment",
-            "vouchers" to "voucherFragment", "vouchers?id=w1" to "detailVoucherFragment",
-            "products?id=p1" to "productDetailFragment", "promotions?id=r1" to "detailPromoItemFragment",
-            "recipes?id=c1" to "recipeDetailFragment",
+            "wallet?type=discount" to "WalletHistory", "points" to "PointsHistory",
+            "transactions" to "Orders", "transactions?id=t1" to "OrderDetail",
+            "vouchers" to "Vouchers", "vouchers?id=w1" to "VoucherDetail",
+            "products?id=p1" to "ProductDetail", "promotions?id=r1" to "PromotionItem",
+            "recipes?id=c1" to "RecipeDetail",
         )
         for ((link, destination) in links) {
             openLink("https://lp.me/$link")
             assertEquals(link, destination, screen)
             back()
-            assertEquals("homePageFragment", screen)
+            assertEquals("Home", screen)
         }
         openLink("https://lp.me/transactions?id=t1")
-        assertEquals("t1", argument("transactionId"))
+        assertEquals("t1", argument("id"))
         openLink("https://lp.me/unknown")
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
         openLink("https://lp.me/")
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
@@ -98,22 +99,22 @@ class StartupTest : ScreenTest() {
         val link = Intent(Intent.ACTION_VIEW, "https://lp.me/points".toUri())
         controller = org.robolectric.Robolectric.buildActivity(MainActivity::class.java, link).setup()
         idle()
-        assertEquals("pointsHistoryFragment", screen)
+        assertEquals("PointsHistory", screen)
         back()
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
         rotate()
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
     fun `a tapped notification opens its order`() {
         signIn()
         openFrom(PushNotifications.openIntent(app, mapOf("link" to "/transactions/t9", "event" to "paid")))
-        assertEquals("transactionDetailFragment", screen)
-        assertEquals("t9", argument("transactionId"))
+        assertEquals("OrderDetail", screen)
+        assertEquals("t9", argument("id"))
         back()
         openFrom(PushNotifications.openIntent(app, mapOf("link" to "/other/t9")))
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
@@ -155,23 +156,23 @@ class StartupTest : ScreenTest() {
     fun `an expired session asks to sign in again`() {
         signIn()
         backend.answer("GET buyer/users/me", """{"message":"unauthorized"}""", 401)
-        open(R.id.userAndDashboardFragment)
-        assertEquals("loginFragment", screen)
+        open(Screen.Account)
+        assertEquals("Login", screen)
         assertEquals("", container.session.authToken)
         assertEquals(app.getString(R.string.session_expired), ShadowToast.getTextOfLatestToast())
         back()
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
     }
 
     @Test
     fun `the bottom navigation`() {
-        for (tab in listOf(R.id.myOrdersFragment to "Pesanan", R.id.recipeFragment to "Resep", R.id.promoFragment to "Promo", R.id.homePageFragment to "Beranda")) {
-            if (tab.first == R.id.myOrdersFragment) signIn()
+        for (tab in listOf("Orders" to "Pesanan", "Recipes" to "Resep", "Promotions" to "Promo", "Home" to "Beranda")) {
+            if (tab.first == "Orders") signIn()
             tap(tab.second)
-            assertEquals(app.resources.getResourceEntryName(tab.first), screen)
+            assertEquals(tab.first, screen)
             if ("offline" in texts()) tap("OK")
         }
-        open(R.id.loginFragment)
+        open(Screen.Login)
         assertFalse("Beranda" in texts())
     }
 }

@@ -1,6 +1,7 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.plugin.serialization'
     id 'com.google.devtools.ksp'
 }
 
@@ -161,13 +162,14 @@ dependencies {
     implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
     implementation 'com.google.android.material:material:1.14.0'
 
-    // Architecture: ViewModel + LiveData, Fragments, Navigation (single-Activity app)
+    // Architecture: ViewModel + LiveData, Navigation (single-Activity app)
     implementation 'androidx.lifecycle:lifecycle-viewmodel:2.11.1'
     implementation 'androidx.lifecycle:lifecycle-livedata:2.11.1'
     implementation 'androidx.lifecycle:lifecycle-common-java8:2.11.1'
-    implementation 'androidx.fragment:fragment:1.9.2'
-    implementation 'androidx.navigation:navigation-fragment:2.10.2'
-    implementation 'androidx.navigation:navigation-ui:2.10.2'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1'
+    implementation 'androidx.navigation:navigation-compose:2.10.2'
+    // the screens' routes (ui/nav/Screen)
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.0'
 
     // Networking / JSON / images
     implementation 'com.squareup.okhttp3:okhttp:5.5.1'

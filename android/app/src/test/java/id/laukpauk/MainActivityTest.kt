@@ -1,10 +1,15 @@
 package id.laukpauk
 
-import android.os.Bundle
 import android.os.Looper
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.navigation.NavController
+import androidx.navigation.toRoute
 import id.laukpauk.di.AppContainer
+import id.laukpauk.ui.nav.Screen
+import id.laukpauk.ui.nav.extra
+import id.laukpauk.ui.nav.openWith
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -29,9 +34,7 @@ class MainActivityTest {
 
     private lateinit var controller: ActivityController<MainActivity>
     private val nav: NavController get() = controller.get().navController
-    private val screen: String get() = nav.currentDestination!!.label()
-
-    private fun androidx.navigation.NavDestination.label() = RuntimeEnvironment.getApplication().resources.getResourceEntryName(id)
+    private val screen: String get() = nav.currentDestination!!.screenName()
 
     @Before
     fun open() {
@@ -52,30 +55,39 @@ class MainActivityTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun go(destination: Int) {
-        nav.navigate(destination, Bundle().apply {
-            for (id in listOf("productId", "promotionId", "voucherId", "recipeId", "transactionId", "notificationId")) {
-                putString(id, "0190aaaa-0000-7000-8000-000000000001")
-            }
-            putString("transaction", "{}")
-        })
+    private fun go(screen: Screen) {
+        nav.navigate(screen)
         idle()
     }
 
-    /** The destinations that didn't show their own screen but another one, e.g. Login. */
+    private val id = "0190aaaa-0000-7000-8000-000000000001"
+
+    private val screens = listOf(
+        Screen.Splash(), Screen.Intro, Screen.Login, Screen.Unlock(), Screen.Register, Screen.ConfirmPhone,
+        Screen.PhoneNotConfirmed, Screen.ResetPassword(), Screen.Home, Screen.Categories, Screen.ProductList("Sayur"),
+        Screen.Search, Screen.AllProducts, Screen.ProductDetail(id), Screen.Promotions, Screen.PromotionItem(id),
+        Screen.Vouchers(), Screen.VoucherDetail(id), Screen.Recipes, Screen.RecipeDetail(id), Screen.Cart, Screen.Checkout,
+        Screen.OrderSuccess, Screen.Orders(), Screen.OrderDetail(id), Screen.Invoice(id), Screen.RepeatOrder(id),
+        Screen.PickOnMap(), Screen.Account, Screen.Profile, Screen.WalletHistory(), Screen.PointsHistory,
+        Screen.ReferralCode, Screen.ContactUs, Screen.Notifications, Screen.NotificationDetail(id),
+    )
+
+    /** The screens that didn't show themselves but another one, e.g. Login. */
     private fun openEveryScreen(): Set<String> {
         val elsewhere = mutableSetOf<String>()
         val broken = mutableListOf<String>()
-        for (destination in nav.graph.toList()) {
+        assertEquals(nav.graph.count(), screens.size)
+        for (each in screens) {
+            val name = each::class.simpleName!!
             try {
-                go(destination.id)
-                if (screen != destination.label()) elsewhere += destination.label()
+                go(each)
+                if (screen != name) elsewhere += name
                 controller.recreate()
                 idle()
                 nav.popBackStack(nav.graph.startDestinationId, false)
                 idle()
             } catch (e: Exception) {
-                broken += "${destination.label()}: $e at ${e.stackTrace.take(4)}"
+                broken += "$name: $e at ${e.stackTrace.take(4)}"
             }
         }
         assertEquals(emptyList<String>(), broken)
@@ -86,8 +98,8 @@ class MainActivityTest {
     fun `every screen opens signed out`() {
         assertEquals(
             setOf(
-                "checkoutFragment", "myOrdersFragment", "myProfileFragment", "notificationFragment",
-                "pointsHistoryFragment", "referralCodeFragment", "voucherFragment", "walletHistoryFragment",
+                "Checkout", "Orders", "Profile", "Notifications",
+                "PointsHistory", "ReferralCode", "Vouchers", "WalletHistory",
             ),
             openEveryScreen(),
         )
@@ -96,7 +108,7 @@ class MainActivityTest {
     @Test
     fun `every screen opens signed in`() {
         AppContainer.from(controller.get()).session.saveSignIn("jwt", null, mapOf("id" to "u1"))
-        assertEquals(setOf("checkoutFragment"), openEveryScreen()) // nothing in the cart to check out
+        assertEquals(setOf("Checkout"), openEveryScreen()) // nothing in the cart to check out
     }
 
     companion object {
@@ -107,11 +119,43 @@ class MainActivityTest {
 
     @Test
     fun `a screen that needs an account opens Login, and Back from there leaves both`() {
-        go(R.id.homePageFragment)
-        go(R.id.notificationFragment)
-        assertEquals("loginFragment", screen)
+        go(Screen.Home)
+        go(Screen.Notifications)
+        assertEquals("Login", screen)
         controller.get().onBackPressedDispatcher.onBackPressed()
         idle()
-        assertEquals("homePageFragment", screen)
+        assertEquals("Home", screen)
+    }
+
+    @Test
+    fun `any text can be a screen's argument`() {
+        for (id in listOf("", "a/b?c=d&e", "Sayur Asem 100%", "{id}", "null")) {
+            go(Screen.ProductDetail(id))
+            assertEquals(Screen.ProductDetail(id), nav.currentBackStackEntry!!.toRoute<Screen.ProductDetail>())
+        }
+    }
+
+    @Test
+    fun `what a screen is opened with can be large, and survives rotation`() {
+        val json = """[${"{\"id\":\"x\"},".repeat(20_000)}{}]"""
+        nav.openWith(json, Screen.ProductList("Sayur & Buah"))
+        idle()
+        assertEquals("ProductList", screen)
+        controller.recreate()
+        idle()
+        assertEquals(json, nav.currentBackStackEntry!!.extra)
+    }
+
+    @Test
+    fun `tapping the bar of a tab that shows opens it once`() {
+        go(Screen.Home)
+        go(Screen.Recipes)
+        val before = nav.currentBackStackEntry!!.id
+        compose.onNodeWithText("Resep").performClick()
+        idle()
+        assertEquals(before, nav.currentBackStackEntry!!.id)
+        compose.onNodeWithText("Beranda").performClick()
+        idle()
+        assertEquals("Home", screen)
     }
 }

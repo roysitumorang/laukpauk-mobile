@@ -1,16 +1,16 @@
 package id.laukpauk.ui.startup
 
 import android.content.Intent
-import android.os.Bundle
 import androidx.navigation.NavController
-import androidx.navigation.navOptions
-import id.laukpauk.R
-import id.laukpauk.ui.checkout.OrderSuccessFragment
-import id.laukpauk.ui.promo.DetailPromoItemFragment
+import androidx.navigation.NavDestination.Companion.hasRoute
+import id.laukpauk.ui.nav.Screen
+import id.laukpauk.ui.nav.goHome
+import id.laukpauk.ui.nav.openHome
+import id.laukpauk.ui.nav.openWith
 import id.laukpauk.util.Json
 
 /**
- * Named routes (banner sections, deep links) and notification links on top of the navigation graph.
+ * Named routes (banner sections, deep links) and notification links on top of [Screen]s.
  *
  * [handle] understands the `link` of the backend's notifications (see PushNotifications) and deep links
  * (`https://lp.me/<route>?id=...`).
@@ -23,9 +23,9 @@ object MainRouter {
     /** The argument of a route: the ID of what it opens. */
     const val ARG_ID = "id"
 
-    /** The wallet route's tab: [WALLET_TYPE_DISCOUNT] opens the transaction discounts. */
+    /** The wallet route's tab: [TYPE_DISCOUNT] opens the transaction discounts. */
     private const val ARG_WALLET_TYPE = "type"
-    const val WALLET_TYPE_DISCOUNT = "discount"
+    private const val TYPE_DISCOUNT = "discount"
 
     private val TRANSACTION_LINK = Regex("/transactions/([^/]+)")
 
@@ -42,7 +42,7 @@ object MainRouter {
             intent.removeExtra(EXTRA_LINK)
             transactionIdOf(link)?.let {
                 leaveSplash(nav)
-                nav.open(R.id.transactionDetailFragment, "transactionId", it)
+                nav.navigate(Screen.OrderDetail(it))
             }
             return
         }
@@ -62,47 +62,25 @@ object MainRouter {
     fun route(nav: NavController, name: String, args: Map<String, String?>) {
         val id = args[ARG_ID]
         when (name) {
-            "/wallet" -> nav.open(R.id.walletHistoryFragment, "walletType", args[ARG_WALLET_TYPE])
-            "/points" -> nav.navigate(R.id.pointsHistoryFragment)
-            "/transactions" ->
-                if (id == null) nav.navigate(R.id.myOrdersFragment) else nav.open(R.id.transactionDetailFragment, "transactionId", id)
-            "/vouchers" ->
-                if (id == null) nav.navigate(R.id.voucherFragment) else nav.open(R.id.detailVoucherFragment, "voucherId", id)
-            "/products" -> if (id != null) nav.open(R.id.productDetailFragment, "productId", id)
-            "/recipes" -> if (id != null) nav.open(R.id.recipeDetailFragment, "recipeId", id)
-            "/promotions" ->
-                nav.open(R.id.detailPromoItemFragment, DetailPromoItemFragment.ARG_PROMOTION_ID, id.orEmpty())
-            "/order_success" -> {
-                // only the transaction id is known here
-                val order = Bundle().apply {
-                    putString(OrderSuccessFragment.ARG_TRANSACTION, Json.toJson(Json.of("id", id.orEmpty())))
-                    putBoolean("removeTransactionSession", true)
-                }
-                nav.navigate(R.id.orderSuccessFragment, order)
-            }
-            else -> goHome(nav)
+            "/wallet" -> nav.navigate(Screen.WalletHistory(args[ARG_WALLET_TYPE].equals(TYPE_DISCOUNT, ignoreCase = true)))
+            "/points" -> nav.navigate(Screen.PointsHistory)
+            "/transactions" -> nav.navigate(if (id == null) Screen.Orders() else Screen.OrderDetail(id))
+            "/vouchers" -> nav.navigate(if (id == null) Screen.Vouchers() else Screen.VoucherDetail(id))
+            "/products" -> if (id != null) nav.navigate(Screen.ProductDetail(id))
+            "/recipes" -> if (id != null) nav.navigate(Screen.RecipeDetail(id))
+            "/promotions" -> nav.navigate(Screen.PromotionItem(id.orEmpty()))
+            // only the transaction id is known here
+            "/order_success" -> nav.openWith(Json.toJson(Json.of("id", id.orEmpty())), Screen.OrderSuccess)
+            else -> if (!nav.isAtSplash) nav.goHome()
         }
     }
 
-    private fun NavController.open(destination: Int, argument: String, value: String?) =
-        navigate(destination, Bundle().apply { if (value != null) putString(argument, value) })
-
-    /** Back to the home screen (kept in the stack), or the start destination's replacement when it is not there. */
-    private fun goHome(nav: NavController) {
-        if (!nav.isAtSplash && !nav.popBackStack(R.id.homePageFragment, false)) {
-            openHome(nav)
-        }
-    }
-
-    private val NavController.isAtSplash get() = currentDestination?.id == R.id.splashScreenFragment
+    private val NavController.isAtSplash get() = currentDestination?.hasRoute<Screen.Splash>() == true
 
     /** Opened from outside while the splash is showing: puts the home screen under the target instead. */
     private fun leaveSplash(nav: NavController) {
         if (nav.isAtSplash) {
-            openHome(nav)
+            nav.openHome()
         }
     }
-
-    private fun openHome(nav: NavController) =
-        nav.navigate(R.id.homePageFragment, null, navOptions { popUpTo(R.id.splashScreenFragment) { inclusive = true } })
 }

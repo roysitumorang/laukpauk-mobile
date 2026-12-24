@@ -1,7 +1,7 @@
 package id.laukpauk.ui.voucher
 
-import id.laukpauk.R
 import id.laukpauk.ScreenTest
+import id.laukpauk.ui.nav.Screen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -22,7 +22,7 @@ class VoucherScreensTest : ScreenTest() {
         signIn()
         backend.answer("GET buyer/vouchers", """{"data":[$voucher,{"id":"v2","minimum_purchase":1000}]}""")
         backend.answer("GET buyer/vouchers/v1", """{"data":$voucher}""")
-        open(R.id.voucherFragment)
+        open(Screen.Vouchers())
         val texts = texts()
         assertEquals(1, texts.count { it == "Voucher Saya" })
         assertTrue(texts.toString(), "Berlaku hingga 31 Desember 2026" in texts)
@@ -35,7 +35,7 @@ class VoucherScreensTest : ScreenTest() {
     fun `no vouchers`() {
         signIn()
         backend.answer("GET buyer/vouchers", """{"data":null}""")
-        open(R.id.voucherFragment, "appBarTitle" to "Pilih Voucher")
+        open(Screen.Vouchers("Pilih Voucher"))
         assertTrue(texts().containsAll(listOf("Pilih Voucher", "Anda tidak memiliki voucher aktif apapun")))
     }
 
@@ -43,7 +43,7 @@ class VoucherScreensTest : ScreenTest() {
     fun `a voucher's detail, and choosing it for checkout and back`() {
         signIn()
         backend.answer("GET buyer/vouchers/v1", """{"data":$voucher}""")
-        open(R.id.detailVoucherFragment, "voucherId" to "v1")
+        open(Screen.VoucherDetail("v1"))
         val expected = listOf(
             "Detail Voucher", "Ongkir Hemat", "ONGKIR", "Voucher untuk mengurangi ongkos kirim", "Rp. 10.000",
             "Kode Voucher", "HEMAT", "Minimum Belanja", "Rp. 50.000", "Maksimum Penggunaan", "2 Kali Penggunaan",
@@ -66,7 +66,7 @@ class VoucherScreensTest : ScreenTest() {
     fun `a voucher that isn't there`() {
         signIn()
         backend.answer("GET buyer/vouchers/v1", "{}", 404)
-        open(R.id.detailVoucherFragment, "voucherId" to "v1")
+        open(Screen.VoucherDetail("v1"))
         assertTrue("Detail Voucher Tidak Ditemukan" in texts())
         assertFalse("Gunakan Voucher" in texts())
     }

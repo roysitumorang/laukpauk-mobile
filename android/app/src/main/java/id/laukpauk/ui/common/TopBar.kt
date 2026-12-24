@@ -21,7 +21,7 @@ import id.laukpauk.R
 import id.laukpauk.ui.theme.LaukpaukTheme
 
 /**
- * The top bar of the detail screens (`view_app_bar` in XML): white, back arrow, centred title, [actions] at the end, a
+ * The top bar of the detail screens: white, back arrow, centred title, [actions] at the end, a
  * hairline below. [onBack] is null for a first screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)

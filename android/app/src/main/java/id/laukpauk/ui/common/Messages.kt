@@ -1,64 +1,47 @@
 package id.laukpauk.ui.common
 
-import androidx.fragment.app.Fragment
-import androidx.navigation.fragment.findNavController
+import android.content.Context
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
-import id.laukpauk.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
-/** Snackbars and simple dialogs. */
-object Messages {
+/** The snackbar and the simple dialogs over the screens. */
+class Messages(private val scope: CoroutineScope) {
 
-    @JvmStatic
-    fun snack(fragment: Fragment, text: CharSequence) {
-        val view = fragment.view ?: return
-        Snackbar.make(view, text, Snackbar.LENGTH_SHORT).show()
-    }
+    val snackbar = SnackbarHostState()
+    private var shown: Job? = null
 
-    /** Text + "Lihat Keranjang" action that opens the cart. */
-    @JvmStatic
-    fun cartSnack(fragment: Fragment, text: CharSequence) {
-        val view = fragment.view ?: return
-        Snackbar.make(view, text, 2000)
-            .setAction(R.string.view_cart) {
-                if (fragment.isAdded) {
-                    fragment.findNavController().navigate(R.id.cartFragment)
-                }
+    /** Shows [text] in place of the one still shown. */
+    fun snack(text: String, action: String? = null, onAction: () -> Unit = {}) {
+        shown?.cancel()
+        shown = scope.launch {
+            if (snackbar.showSnackbar(text, action, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) {
+                onAction()
             }
-            .show()
-    }
-
-    /** Title, message, one OK button. */
-    @JvmStatic
-    fun info(fragment: Fragment, title: CharSequence?, message: CharSequence?, afterOk: Runnable?) {
-        if (!fragment.isAdded) {
-            return
         }
-        MaterialAlertDialogBuilder(fragment.requireContext())
-            .setTitle(title)
-            .setMessage(message)
-            .setCancelable(false)
-            .setPositiveButton(android.R.string.ok) { _, _ -> afterOk?.run() }
-            .show()
     }
 
-    /** Title, message, "Batal" / [yesLabel]. */
-    @JvmStatic
-    fun confirm(
-        fragment: Fragment,
-        title: CharSequence?,
-        message: CharSequence?,
-        yesLabel: CharSequence,
-        onYes: Runnable,
+    fun alert(
+        context: Context,
+        title: String,
+        message: String,
+        yes: String,
+        onYes: () -> Unit,
+        no: String?,
+        onNo: () -> Unit,
+        isCancelable: Boolean,
     ) {
-        if (!fragment.isAdded) {
-            return
-        }
-        MaterialAlertDialogBuilder(fragment.requireContext())
+        MaterialAlertDialogBuilder(context)
             .setTitle(title)
             .setMessage(message)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(yesLabel) { _, _ -> onYes.run() }
+            .setCancelable(isCancelable)
+            .setPositiveButton(yes) { _, _ -> onYes() }
+            .apply { if (no != null) setNegativeButton(no) { _, _ -> onNo() } }
             .show()
     }
 }

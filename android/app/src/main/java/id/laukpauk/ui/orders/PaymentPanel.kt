@@ -27,17 +27,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.getSystemService
 import androidx.core.graphics.createBitmap
-import androidx.fragment.app.Fragment
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.WriterException
 import com.google.zxing.qrcode.QRCodeWriter
 import id.laukpauk.R
 import id.laukpauk.data.model.orders.BuyerTransaction
-import id.laukpauk.ui.common.Messages
 import id.laukpauk.ui.common.PrimaryButton
 import id.laukpauk.ui.common.SecondaryButton
 import id.laukpauk.ui.common.openUrl
+import id.laukpauk.ui.nav.ScreenHost
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Dates
 
@@ -115,15 +114,15 @@ internal fun qrCode(content: String, size: Int): Bitmap? {
     return createBitmap(size, size, Bitmap.Config.RGB_565).apply { setPixels(pixels, 0, size, 0, 0, size, size) }
 }
 
-internal fun Fragment.copyPaymentCode(code: String) {
+internal fun ScreenHost.copyPaymentCode(code: String) {
     val clip = ClipData.newPlainText(getString(R.string.payment_code), code)
-    requireContext().getSystemService<ClipboardManager>()?.setPrimaryClip(clip)
-    Messages.snack(this, getString(R.string.payment_copied))
+    activity.getSystemService<ClipboardManager>()?.setPrimaryClip(clip)
+    snack(getString(R.string.payment_copied))
 }
 
-internal fun Fragment.openPaymentPage(url: String) {
+internal fun ScreenHost.openPaymentPage(url: String) {
     if (!openUrl(url)) {
-        Messages.snack(this, getString(R.string.payment_open_failed))
+        snack(getString(R.string.payment_open_failed))
     }
 }
 

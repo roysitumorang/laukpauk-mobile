@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,21 +34,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.Fragment
-import androidx.navigation.fragment.findNavController
 import id.laukpauk.R
-import id.laukpauk.di.AppContainer
-import id.laukpauk.ui.delivery.DeliveryFlow
+import id.laukpauk.ui.delivery.changeDelivery
+import id.laukpauk.ui.nav.Screen
+import id.laukpauk.ui.nav.ScreenHost
 import id.laukpauk.ui.theme.LaukpaukColors
 import id.laukpauk.ui.theme.LaukpaukTheme
 
 /** Longer delivery addresses are cut in the header. */
 internal const val ADDRESS_MAX = 30
 
-/** The header of a tab screen, with the app's delivery address and counters ([HeaderView] in XML screens). */
+/** The header of a tab screen, with the app's delivery address and counters. */
 @Composable
-fun BuyerHeader(screen: Fragment, modifier: Modifier = Modifier) {
-    val container = AppContainer.from(screen.requireContext())
+fun BuyerHeader(host: ScreenHost, modifier: Modifier = Modifier) {
+    val container = host.container
     val selection by container.deliveryRepository.selection().observeAsState()
     val cartCount by container.cartRepository.cartCount().observeAsState(0)
     val unreadCount by container.notificationRepository.unreadCount().observeAsState(0)
@@ -59,10 +59,10 @@ fun BuyerHeader(screen: Fragment, modifier: Modifier = Modifier) {
         address = selection?.takeIf { it.isSet }?.let { it.address.orEmpty() },
         cartCount = cartCount,
         unreadCount = unreadCount,
-        onAddress = { DeliveryFlow.change(screen, null) },
-        onSearch = { screen.findNavController().navigate(R.id.searchFragment) },
-        onCart = { screen.findNavController().navigate(R.id.cartFragment) },
-        onNotifications = { screen.findNavController().navigate(R.id.notificationFragment) },
+        onAddress = { host.changeDelivery() },
+        onSearch = { host.open(Screen.Search) },
+        onCart = { host.open(Screen.Cart) },
+        onNotifications = { host.open(Screen.Notifications) },
         modifier = modifier,
     )
 }

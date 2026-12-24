@@ -1,7 +1,7 @@
 package id.laukpauk.ui.promo
 
-import id.laukpauk.R
 import id.laukpauk.ScreenTest
+import id.laukpauk.ui.nav.Screen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,7 +20,7 @@ class PromoScreensTest : ScreenTest() {
     fun `the grid shows the items, filters them and opens one`() {
         backend.answer("GET buyer/promotions", """{"data":[$promotion]}""")
         backend.answer("GET buyer/promotions/p1", """{"data":$promotion}""")
-        open(R.id.promoFragment)
+        open(Screen.Promotions)
         var texts = texts()
         for (text in listOf(
             "Cari Produk Promo Di Sini", "Hemat 25.0 %", "Maks. 2 per pembeli", "Ayam Kampung · ekor", "Segar", "Rp. 60.000",
@@ -41,7 +41,7 @@ class PromoScreensTest : ScreenTest() {
         assertTrue("TEL" in texts())
 
         tap("Telur")
-        assertEquals("detailPromoItemFragment", screen)
+        assertEquals("PromotionItem", screen)
         assertTrue("TELUR" in texts())
         assertEquals(1, backend.lines.count { it == "GET buyer/promotions" })
     }
@@ -49,16 +49,16 @@ class PromoScreensTest : ScreenTest() {
     @Test
     fun `Beli asks for the product's units`() {
         backend.answer("GET buyer/promotions", """{"data":[$promotion]}""")
-        open(R.id.promoFragment)
+        open(Screen.Promotions)
         tap("Beli")
         assertTrue(backend.lines.toString(), "GET buyer/products/a" in backend.lines)
-        assertEquals("promoFragment", screen)
+        assertEquals("Promotions", screen)
     }
 
     @Test
     fun `the detail of the first item when none is asked for`() {
         backend.answer("GET buyer/promotions/p1", """{"data":$promotion}""")
-        open(R.id.detailPromoItemFragment, "promotionId" to "p1")
+        open(Screen.PromotionItem("p1"))
         val expected = listOf(
             "AYAM KAMPUNG", "UNGGAS", "Beli", "Akhir Tahun", "Rp. 60.000", "Khusus ekor · Maks. 2 per pembeli",
             "Keterangan Promo", "Selama persediaan ada", "Yuhuuu…", "Akan kami hubungi jika ada selisih timbangan ya…",
@@ -72,7 +72,7 @@ class PromoScreensTest : ScreenTest() {
     @Test
     fun `the detail of the item asked for`() {
         backend.answer("GET buyer/promotions/p1", """{"data":$promotion}""")
-        open(R.id.detailPromoItemFragment, "promotionId" to "p1", "idPromotionItem" to "i2")
+        open(Screen.PromotionItem("p1", itemId = "i2"))
         assertTrue("TELUR" in texts())
         assertTrue("Khusus  · Sudah dibeli" in texts())
     }
@@ -80,7 +80,7 @@ class PromoScreensTest : ScreenTest() {
     @Test
     fun `a promotion that has ended`() {
         backend.answer("GET buyer/promotions/p1", """{"data":null}""")
-        open(R.id.detailPromoItemFragment, "promotionId" to "p1")
+        open(Screen.PromotionItem("p1"))
         assertTrue("Detail Produk Tidak Ditemukan" in texts())
         assertFalse("Beli" in texts())
     }

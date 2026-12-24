@@ -3,8 +3,6 @@ package id.laukpauk.data.repository
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import id.laukpauk.data.model.event.TransactionEvent
 import id.laukpauk.data.remote.EventApi
 import id.laukpauk.data.remote.EventStream
@@ -42,18 +40,8 @@ class EventRepository(
     /** a stream was open, then dropped: tell the listeners to reload once it is back */
     private var dropped = false
 
-    /** Listens while owner is started (a fragment's view lifecycle owner), until it is destroyed. */
-    fun listen(owner: LifecycleOwner, listener: Listener) {
-        owner.lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) = add(listener)
-
-            override fun onStop(owner: LifecycleOwner) = remove(listener)
-
-            override fun onDestroy(owner: LifecycleOwner) = owner.lifecycle.removeObserver(this)
-        })
-    }
-
-    private fun add(listener: Listener) {
+    /** For a screen that shows now; [remove] the listener when it is hidden. */
+    fun add(listener: Listener) {
         listeners.add(listener)
         if (stream == null && listeners.size == 1) {
             retryMillis = FIRST_RETRY_MILLIS
@@ -62,7 +50,7 @@ class EventRepository(
         }
     }
 
-    private fun remove(listener: Listener) {
+    fun remove(listener: Listener) {
         listeners.remove(listener)
         if (listeners.isEmpty()) {
             close()

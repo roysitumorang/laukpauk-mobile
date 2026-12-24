@@ -63,10 +63,10 @@ class ProductDetailViewModel(
     }
 
     /** Back from Login after "Beli": adds the variant that was chosen then. */
-    fun onSignedIn(isSignedIn: Boolean) {
+    fun onSignedIn() {
         val pending = pendingVariantId
         pendingVariantId = null
-        if (isSignedIn && pending != null) {
+        if (pending != null) {
             addToCart(pending)
         }
     }

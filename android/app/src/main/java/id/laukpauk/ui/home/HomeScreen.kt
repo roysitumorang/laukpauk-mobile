@@ -1,6 +1,5 @@
 package id.laukpauk.ui.home
 
-import androidx.annotation.IdRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,6 +50,7 @@ import id.laukpauk.ui.common.AssetImage
 import id.laukpauk.ui.common.Images
 import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.RefreshBox
+import id.laukpauk.ui.nav.Screen
 import id.laukpauk.ui.theme.LaukpaukColors
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Currency
@@ -62,11 +62,11 @@ sealed interface WalletState {
 }
 
 /** The entries of the wallet card and the screens they open. */
-enum class WalletEntry(@StringRes val label: Int, @IdRes val destination: Int) {
-    WALLET(R.string.home_wallet_balance, R.id.walletHistoryFragment),
-    VOUCHER(R.string.home_wallet_voucher, R.id.voucherFragment),
-    POINTS(R.string.home_wallet_points, R.id.pointsHistoryFragment),
-    REFERRAL(R.string.home_wallet_code, R.id.referralCodeFragment),
+enum class WalletEntry(@StringRes val label: Int, val screen: Screen) {
+    WALLET(R.string.home_wallet_balance, Screen.WalletHistory()),
+    VOUCHER(R.string.home_wallet_voucher, Screen.Vouchers()),
+    POINTS(R.string.home_wallet_points, Screen.PointsHistory),
+    REFERRAL(R.string.home_wallet_code, Screen.ReferralCode),
 }
 
 /** The blocks of the home page. Null: not loaded yet. */

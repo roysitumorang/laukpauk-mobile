@@ -1,8 +1,8 @@
 package id.laukpauk.ui.recipe
 
 import android.content.Intent
-import id.laukpauk.R
 import id.laukpauk.ScreenTest
+import id.laukpauk.ui.nav.Screen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,14 +34,14 @@ class RecipeScreensTest : ScreenTest() {
                 {"id":"a2","stock_unit":"kg","selling_price":15000,"sale_price":12000}]}}""",
         )
         backend.answer("GET buyer/products/c", """{"data":{"variants":[]}}""")
-        open(R.id.recipeDetailFragment, "recipeId" to "r1")
+        open(Screen.RecipeDetail("r1"))
     }
 
     @Test
     fun `the list, a search and a recipe`() {
         backend.answer(list, recipes("Rendang", "Sayur Asem"))
         backend.answer("$list&q=asem", recipes("Sayur Asem"))
-        open(R.id.recipeFragment)
+        open(Screen.Recipes)
         assertTrue(texts().containsAll(listOf("RENDANG", "SAYUR ASEM", "Makanan rumahan yang enak dan  .. read more")))
         type(" asem ")
         imeAction()
@@ -50,8 +50,8 @@ class RecipeScreensTest : ScreenTest() {
         assertTrue("SAYUR ASEM" in texts())
         assertFalse("RENDANG" in texts())
         tap("SAYUR ASEM")
-        assertEquals("recipeDetailFragment", screen)
-        assertEquals("Sayur Asem", argument("recipeId"))
+        assertEquals("RecipeDetail", screen)
+        assertEquals("Sayur Asem", argument("id"))
         back()
         assertEquals(1, backend.lines.count { it == "$list&q=asem" })
     }
@@ -59,7 +59,7 @@ class RecipeScreensTest : ScreenTest() {
     @Test
     fun `no recipes, and a failure is told once`() {
         backend.answer(list, recipes())
-        open(R.id.recipeFragment)
+        open(Screen.Recipes)
         assertTrue("Tidak Ada Resep" in texts())
         backend.answer("$list&q=x", """{"message":"Server sibuk"}""", 500)
         type("x")
@@ -124,7 +124,7 @@ class RecipeScreensTest : ScreenTest() {
     @Test
     fun `a recipe that isn't there`() {
         backend.answer("GET buyer/recipes/r1", "{}", 404)
-        open(R.id.recipeDetailFragment, "recipeId" to "r1")
+        open(Screen.RecipeDetail("r1"))
         assertTrue("Detail Resep tidak Ditemukan !" in texts())
     }
 }

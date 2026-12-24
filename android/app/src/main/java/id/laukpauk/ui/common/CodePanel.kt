@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,13 +29,14 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
-import androidx.fragment.app.Fragment
 import id.laukpauk.R
 import id.laukpauk.data.repository.WhatsappCode
+import id.laukpauk.ui.nav.ScreenHost
 import id.laukpauk.ui.theme.LaukpaukTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.flow.drop
 
 @get:StringRes
 private val WhatsappCode.appName: Int
@@ -83,18 +83,18 @@ fun CodePanel(
  * Opens WhatsApp with the message already written, or the store's Telegram bot started with the code; for Telegram that
  * copies the code too, to paste when Telegram drops it from the link.
  */
-fun Fragment.sendCode(code: WhatsappCode) {
+fun ScreenHost.sendCode(code: WhatsappCode) {
     val app = getString(code.appName)
     if (code.isTelegram) {
-        requireContext().getSystemService<ClipboardManager>()?.let {
+        activity.getSystemService<ClipboardManager>()?.let {
             it.setPrimaryClip(ClipData.newPlainText(app, code.code))
-            Toast.makeText(requireContext(), R.string.whatsapp_code_copied, Toast.LENGTH_LONG).show()
+            toast(R.string.whatsapp_code_copied)
         }
     }
     try {
-        startActivity(Intent(Intent.ACTION_VIEW, code.link.toUri()))
+        activity.startActivity(Intent(Intent.ACTION_VIEW, code.link.toUri()))
     } catch (e: ActivityNotFoundException) {
-        Messages.snack(this, getString(R.string.whatsapp_code_no_app, app))
+        snack(getString(R.string.whatsapp_code_no_app, app))
     }
 }
 

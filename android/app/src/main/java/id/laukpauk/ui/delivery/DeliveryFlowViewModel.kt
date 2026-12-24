@@ -11,7 +11,6 @@ import id.laukpauk.data.repository.CartRepository
 import id.laukpauk.data.repository.DeliveryRepository
 import id.laukpauk.di.AppContainer
 import id.laukpauk.di.ViewModelFactory
-import id.laukpauk.util.Json
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,7 +47,7 @@ data class DeliveryState(
     val selected: DeliverySchedule? = null,
 )
 
-/** State machine of [DeliveryFlow.ask], the activity's, so it survives rotation; [DeliveryFlowDialogs] shows it. */
+/** State machine of [askDelivery], the activity's, so it survives rotation; [DeliveryFlowDialogs] shows it. */
 class DeliveryFlowViewModel(
     private val delivery: DeliveryRepository,
     private val cart: CartRepository,
@@ -194,28 +193,20 @@ class DeliveryFlowViewModel(
     /** True once for each [pickOnMap]: the map screen is opened then, not again after rotation. */
     fun takePinOpening(): Boolean = !isPinOpened.also { isPinOpened = true }
 
-    /** Which screen is on top during the PIN step; [result] takes what the map screen left on it. */
-    fun onScreen(isMap: Boolean, result: () -> String?) {
+    /** "Pilih" of the map screen, which closes then. */
+    fun pin(place: Place) = _state.update { it.copy(place = place) }
+
+    /** Which screen is on top during the PIN step. */
+    fun onScreen(isMap: Boolean) {
         if (isMap) {
             isPinSeen = true
         } else if (isPinSeen) {
             isPinSeen = false
-            onPinned(result())
+            onMapClosed()
         }
     }
 
-    /** The map screen closed: [json] = {formattedAddress, lat, lng}, or null when the buyer just went back. */
-    private fun onPinned(json: String?) {
-        if (json != null) {
-            val place = Json.parseObject(json)
-            _state.update {
-                it.copy(
-                    place = Place(
-                        Json.strOrNull(place, "lat"), Json.strOrNull(place, "lng"), Json.strOrNull(place, "formattedAddress"),
-                    ),
-                )
-            }
-        }
+    private fun onMapClosed() {
         val place = state.value.place
         if (place?.latitude == null || place.longitude == null) {
             cancelForm() // nothing detected or picked
