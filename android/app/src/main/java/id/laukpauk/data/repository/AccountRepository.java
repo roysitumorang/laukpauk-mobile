@@ -142,7 +142,7 @@ public class AccountRepository extends BaseRepository {
                 return CodeWait.<Boolean>waiting();
             }
             if (Json.isObject(Json.get(body, "data"))) {
-                session.updateCurrentUser(Json.object(body, "data"));
+                session.updateCurrentUser(Json.objectOrEmpty(body, "data"));
             }
             return CodeWait.done(true);
         }, result -> callback.onResult(result.isError() && result.code == 422 && TAKEN_NUMBER.equals(result.message)

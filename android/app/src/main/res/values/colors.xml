@@ -5,7 +5,7 @@
     <color name="grey">#7A7A7A</color>
     <color name="theme">#66CC99</color>
     <color name="green">#66CC99</color>
-    <!-- the palette of util/CustomColors -->
+    <!-- the app palette -->
     <color name="light_green">#5566CC99</color>
     <color name="dark_green">#FF18732D</color>
     <color name="alice_blue">#FFF0F8FF</color>
