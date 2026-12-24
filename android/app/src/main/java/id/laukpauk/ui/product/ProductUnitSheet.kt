@@ -1,190 +1,228 @@
-package id.laukpauk.ui.product;
+package id.laukpauk.ui.product
 
-import android.content.Context;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
-import android.text.style.StrikethroughSpan;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.widget.PopupMenu;
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
+import id.laukpauk.R
+import id.laukpauk.data.model.product.BuyerProduct
+import id.laukpauk.data.model.product.BuyerProductVariant
+import id.laukpauk.di.AppContainer
+import id.laukpauk.ui.common.AssetImage
+import id.laukpauk.ui.common.AuthGate
+import id.laukpauk.ui.common.Images
+import id.laukpauk.ui.common.MenuText
+import id.laukpauk.ui.common.Messages
+import id.laukpauk.ui.common.NetworkImage
+import id.laukpauk.ui.common.SmallButton
+import id.laukpauk.ui.common.showSheet
+import id.laukpauk.ui.theme.LaukpaukTheme
+import id.laukpauk.util.Currency
 
-import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
-
-import com.google.android.material.bottomsheet.BottomSheetDialog;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import id.laukpauk.R;
-import id.laukpauk.data.model.product.BuyerProduct;
-import id.laukpauk.data.model.product.BuyerProductVariant;
-import id.laukpauk.data.model.product.UnitSheetData;
-import id.laukpauk.databinding.ItemProductUnitOptionsBinding;
-import id.laukpauk.databinding.SheetProductUnitBinding;
-import id.laukpauk.di.AppContainer;
-import id.laukpauk.ui.common.AuthGate;
-import id.laukpauk.ui.common.Images;
-import id.laukpauk.ui.common.Messages;
-import id.laukpauk.util.Currency;
+private const val MAX_QUANTITY = 10
 
 /**
  * The "Pilihan Satuan" bottom sheet: pick a variant (unit) of a product and a quantity, and add it to the cart
- * ({@code POST buyer/cart}). The variants with their prices come with the product of {@code GET buyer/products/:id}.
+ * (`POST buyer/cart`).
  */
-final class ShowProductUnit {
+internal object ProductUnitSheet {
 
-    private final Fragment fragment;
-    private final AppContainer c;
-    private final BottomSheetDialog dialog;
-    private final SheetProductUnitBinding b;
-    private final List<Row> rows = new ArrayList<>();
-    @Nullable private Row selected;
-    private boolean adding;
-
-    private static final class Row {
-        BuyerProductVariant v;
-        ItemProductUnitOptionsBinding b;
-        int quantity = 1;
-    }
-
-    static void show(Fragment fragment, UnitSheetData data) {
-        new ShowProductUnit(fragment, data);
-    }
-
-    private ShowProductUnit(Fragment fragment, UnitSheetData data) {
-        this.fragment = fragment;
-        this.c = AppContainer.from(fragment.requireContext());
-        Context ctx = fragment.requireContext();
-        dialog = new BottomSheetDialog(ctx);
-        b = SheetProductUnitBinding.inflate(LayoutInflater.from(ctx));
-        dialog.setContentView(b.getRoot());
-
-        BuyerProduct p = data.product;
-        if (p != null) {
-            b.name.setText(p.name);
-            b.category.setText(p.categoryName != null && !p.categoryName.trim().isEmpty() ? p.categoryName
-                    : ctx.getString(R.string.product_category_unknown));
-            Images.circle(b.photo, Images.product(p.photo));
-        }
-        b.buy.setOnClickListener(v -> onBuy());
-
-        if (p == null || p.readyStock) {
-            showRows(p == null ? null : p.variants);
-        } else {
-            b.outOfStock.setVisibility(View.VISIBLE);
-        }
-        dialog.show();
-    }
-
-    private void showRows(@Nullable List<BuyerProductVariant> variants) {
-        LayoutInflater inflater = LayoutInflater.from(b.getRoot().getContext());
-        if (variants != null) {
-            for (BuyerProductVariant v : variants) {
-                if (v == null || v.id == null) {
-                    continue;
+    /** [product] is null when it could not be loaded. */
+    fun show(fragment: Fragment, product: BuyerProduct?) {
+        val cart = AppContainer.from(fragment.requireContext()).cartRepository
+        fragment.showSheet { dismiss ->
+            var isAdding by remember { mutableStateOf(false) }
+            ProductUnitSheetContent(product, isAdding) { variant, quantity ->
+                if (!AuthGate.isSignedIn(fragment)) {
+                    dismiss()
+                    fragment.findNavController().navigate(R.id.loginFragment)
+                    return@ProductUnitSheetContent
                 }
-                Row row = new Row();
-                row.v = v;
-                row.b = ItemProductUnitOptionsBinding.inflate(inflater, b.rows, false);
-                bindRow(row);
-                b.rows.addView(row.b.getRoot());
-                rows.add(row);
+                isAdding = true
+                cart.addVariant(variant.id, quantity) { result ->
+                    dismiss()
+                    if (fragment.isAdded) {
+                        tell(fragment, result.isSuccess, result.message)
+                    }
+                }
             }
-        }
-        if (rows.isEmpty()) {
-            Images.asset(b.emptyImage, "empty.png");
-            b.emptyRows.setVisibility(View.VISIBLE);
         }
     }
 
-    /** Unit, price (the selling price struck through when discounted), the discount, and a 1-10 quantity. */
-    private void bindRow(Row row) {
-        Context ctx = row.b.getRoot().getContext();
-        BuyerProductVariant v = row.v;
-        row.b.title.setText(v.stockUnit == null ? "" : v.stockUnit);
-        SpannableStringBuilder sb = new SpannableStringBuilder(Currency.formatRupiah(v.price(), 0) + " ");
-        if (v.hasDiscount() && v.price() < v.sellingPrice) {
-            int start = sb.length();
-            sb.append(" ").append(Currency.formatRupiah(v.sellingPrice, 0));
-            sb.setSpan(new ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.text_muted)), start, sb.length(),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            sb.setSpan(new StrikethroughSpan(), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    private fun tell(fragment: Fragment, isAdded: Boolean, reason: String?) {
+        if (isAdded) {
+            Messages.cartSnack(fragment, fragment.getString(R.string.product_cart_success))
+            return
         }
-        row.b.subtitle.setText(sb);
-        String discount = discountText(ctx, v);
-        row.b.maxOrder.setVisibility(discount == null ? View.GONE : View.VISIBLE);
-        row.b.maxOrder.setText(discount);
-        row.b.quantityBox.setVisibility(View.VISIBLE);
-        row.b.quantity.setText(String.valueOf(row.quantity));
-        row.b.quantityBox.setOnClickListener(view -> {
-            PopupMenu menu = new PopupMenu(ctx, row.b.quantityBox);
-            for (int q = 1; q <= 10; q++) {
-                menu.getMenu().add(0, q, q, String.valueOf(q));
-            }
-            menu.setOnMenuItemClickListener(item -> {
-                row.quantity = item.getItemId();
-                row.b.quantity.setText(String.valueOf(row.quantity));
-                select(row);
-                return true;
-            });
-            menu.show();
-        });
-        row.b.getRoot().setOnClickListener(view -> select(row));
-    }
-
-    /** "Diskon 10 %" / "Diskon Rp. 2.000", plus "untuk pembelian min. 3" when it starts from a quantity. */
-    @Nullable
-    private static String discountText(Context ctx, BuyerProductVariant v) {
-        if (!v.hasDiscount()) {
-            return null;
-        }
-        String text = v.discountType == BuyerProductVariant.DISCOUNT_PERCENTAGE
-                ? ctx.getString(R.string.product_discount, String.valueOf(v.discountRate))
-                : ctx.getString(R.string.product_discount_amount, Currency.formatRupiah(v.discountAmount, 0));
-        if (v.discountMinimumQuantity > 1) {
-            text = ctx.getString(R.string.product_discount_from_quantity, text, (int) v.discountMinimumQuantity);
-        }
-        return text;
-    }
-
-    private void select(Row row) {
-        selected = row;
-        for (Row r : rows) {
-            r.b.radio.setChecked(r == row);
-        }
-        b.buy.setVisibility(View.VISIBLE);
-    }
-
-    /** Adds the chosen variant to the cart; a signed-out buyer is sent to Login first. */
-    private void onBuy() {
-        Row row = selected;
-        if (row == null || adding) {
-            return;
-        }
-        if (!AuthGate.isSignedIn(fragment)) {
-            dialog.dismiss();
-            NavHostFragment.findNavController(fragment).navigate(R.id.loginFragment);
-            return;
-        }
-        adding = true;
-        b.buy.setEnabled(false);
-        c.cartRepository.addVariant(row.v.id, row.quantity, result -> {
-            dialog.dismiss();
-            if (!fragment.isAdded()) {
-                return;
-            }
-            if (result.isSuccess()) {
-                Messages.cartSnack(fragment, fragment.getString(R.string.product_cart_success));
-            } else {
-                String msg = fragment.getString(R.string.product_cart_failed);
-                String reason = result.message == null ? "" : result.message.trim();
-                Messages.info(fragment, fragment.getString(R.string.product_cart),
-                        reason.isEmpty() ? msg : msg + "\n" + reason, null);
-            }
-        });
+        val message = listOf(fragment.getString(R.string.product_cart_failed), reason.orEmpty().trim())
+        val title = fragment.getString(R.string.product_cart)
+        Messages.info(fragment, title, message.filter { it.isNotEmpty() }.joinToString("\n"), null)
     }
 }
+
+@Composable
+private fun ProductUnitSheetContent(
+    product: BuyerProduct?,
+    isAdding: Boolean,
+    onBuy: (BuyerProductVariant, Long) -> Unit,
+) {
+    val variants = remember(product) { product?.variants.orEmpty().filterNotNull().filter { it.id != null } }
+    var selected by remember { mutableStateOf<BuyerProductVariant?>(null) }
+    val quantities = remember { mutableStateMapOf<String?, Long>() }
+    val quantity = { variant: BuyerProductVariant -> quantities[variant.id] ?: 1L }
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 11.dp, vertical = 19.dp)) {
+        Column(Modifier.padding(horizontal = 7.5.dp)) {
+            Text(
+                stringResource(R.string.product_unit_options),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(stringResource(R.string.product_choose_unit_hint), style = MaterialTheme.typography.labelSmall)
+        }
+        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            About(product, Modifier.weight(1f))
+            selected?.let { SmallButton(stringResource(R.string.product_buy), { onBuy(it, quantity(it)) }, enabled = !isAdding) }
+        }
+        when {
+            product != null && !product.readyStock -> Text(
+                stringResource(R.string.product_out_of_stock),
+                Modifier.padding(top = 5.dp),
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.error,
+            )
+            variants.isEmpty() -> NoUnits()
+            else -> Column(Modifier.padding(top = 5.dp)) {
+                variants.forEach { variant ->
+                    UnitRow(variant, variant == selected, quantity(variant), { selected = variant }) {
+                        quantities[variant.id] = it
+                        selected = variant
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun About(product: BuyerProduct?, modifier: Modifier = Modifier) {
+    Row(modifier.padding(horizontal = 7.5.dp), Arrangement.spacedBy(15.dp), Alignment.CenterVertically) {
+        if (product != null) {
+            NetworkImage(Images.product(product.photo), null, Modifier.size(56.dp).clip(CircleShape))
+            Column {
+                Text(
+                    product.name.orEmpty(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    product.categoryName.orEmpty().ifBlank { stringResource(R.string.product_category_unknown) },
+                    Modifier.padding(top = 3.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** A unit with its price (the selling price struck through when discounted), its discount, and a quantity of 1 to 10. */
+@Composable
+private fun UnitRow(
+    variant: BuyerProductVariant,
+    isSelected: Boolean,
+    quantity: Long,
+    onSelect: () -> Unit,
+    onQuantity: (Long) -> Unit,
+) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onSelect).heightIn(min = 64.dp).padding(horizontal = 16.dp),
+        Arrangement.spacedBy(16.dp),
+        Alignment.CenterVertically,
+    ) {
+        RadioButton(isSelected, onClick = null)
+        Column(Modifier.weight(1f)) {
+            Text(variant.stockUnit.orEmpty(), style = MaterialTheme.typography.bodyMedium, fontSize = 14.sp)
+            Text(
+                buildAnnotatedString {
+                    append(Currency.formatRupiah(variant.price(), 0))
+                    if (variant.showsStrikePrice) {
+                        append("  ")
+                        withStyle(SpanStyle(muted, textDecoration = TextDecoration.LineThrough)) {
+                            append(Currency.formatRupiah(variant.sellingPrice, 0))
+                        }
+                    }
+                },
+                Modifier.padding(top = 5.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            discountText(variant)?.let {
+                Text(it, Modifier.padding(top = 2.5.dp), style = MaterialTheme.typography.bodySmall, color = muted)
+            }
+        }
+        MenuText(quantity.toString(), (1L..MAX_QUANTITY).toList(), { it.toString() }, onQuantity)
+    }
+}
+
+@Composable
+private fun NoUnits() {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        AssetImage("empty.png", null, Modifier.width(94.dp), ContentScale.FillWidth)
+        Text(
+            stringResource(R.string.product_without_price),
+            Modifier.padding(top = 5.dp, bottom = 15.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+internal fun previewProduct() = BuyerProduct().apply {
+    id = "p1"
+    name = "Ayam Kampung"
+    categoryName = "Unggas"
+    description = "Dipotong pagi ini"
+    readyStock = true
+    lowestSellingPrice = 36000
+    orders30Days = 1200
+    variants = listOf(previewVariant("ekor", 40000, 36000), previewVariant("kg", 50000))
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProductUnitSheetPreview() = LaukpaukTheme { ProductUnitSheetContent(previewProduct(), false) { _, _ -> } }

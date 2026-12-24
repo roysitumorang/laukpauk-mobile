@@ -32,7 +32,7 @@ class DetailPromoItemFragment : Fragment() {
             DetailPromoItemScreen(
                 state,
                 requireArguments().getString(ARG_PROMOTION_ITEM_ID),
-                onBuy = { ProductActions.buy(this, it.productId.orEmpty(), it.productName.orEmpty()) },
+                onBuy = { ProductActions.buy(this, it.productId) },
                 onRefresh = viewModel.promotion::refresh,
                 header = { BuyerHeader(this) },
             )

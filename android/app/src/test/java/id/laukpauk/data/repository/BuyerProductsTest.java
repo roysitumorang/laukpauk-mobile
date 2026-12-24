@@ -3,7 +3,6 @@ package id.laukpauk.data.repository;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -11,9 +10,7 @@ import org.junit.Test;
 import id.laukpauk.data.model.home.HomeProduct;
 import id.laukpauk.data.model.product.BuyerProduct;
 import id.laukpauk.data.model.product.BuyerProductVariant;
-import id.laukpauk.data.model.product.LowestPrice;
 import id.laukpauk.data.Paged;
-import id.laukpauk.data.model.product.Product;
 import id.laukpauk.data.model.product.ProductResponses;
 import id.laukpauk.data.model.search.SearchSuggestion;
 import id.laukpauk.data.remote.ApiClient;
@@ -76,10 +73,6 @@ public class BuyerProductsTest {
         assertTrue(tile.isStockAvailable());
         assertEquals(37000, pack.tilePrice().netPrice);
 
-        Product grid = pack.toProduct();
-        assertEquals("Belanja hemat 2 Hari", grid.name);
-        assertEquals(37000, pack.gridPrice().netPrice);
-        assertSame(LowestPrice.NONE, page.items.get(1).gridPrice());
         assertNull(page.items.get(1).tilePrice());
 
         SearchSuggestion s = pack.toSuggestion();

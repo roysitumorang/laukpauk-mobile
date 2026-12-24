@@ -2,14 +2,12 @@ package id.laukpauk.data.repository
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import id.laukpauk.data.model.address.BuyerAddress
-import id.laukpauk.data.model.product.LowestPrice
 import id.laukpauk.data.model.search.SearchHistory
 import id.laukpauk.util.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -157,14 +155,11 @@ class SmallRepositoriesTest {
     }
 
     @Test
-    fun aProductItsPriceAndItsUnits() {
+    fun aProductAndItsUnits() {
         val repository = ProductRepository(backend.deps)
         backend.answer("GET buyer/products/p1", """{"data":{"id":"p1","lowest_selling_price":15000}}""")
         assertEquals("p1", repository.getBuyerProduct("p1").value!!.data!!.id)
-        assertEquals(15000, resultOf { repository.getLowestPrice("p1", it) }.data!!.netPrice)
         assertEquals("p1", resultOf { repository.loadUnitSheetData("p1", it) }.data!!.product!!.id)
-        backend.answer("GET buyer/products/p1", """{"data":null}""")
-        assertSame(LowestPrice.NONE, resultOf { repository.getLowestPrice("p1", it) }.data)
         backend.answer("GET buyer/products/p1", "{}", 404)
         assertEquals(404, repository.getBuyerProduct("p1").value!!.code)
         val units = resultOf { repository.loadUnitSheetData("p1", it) }

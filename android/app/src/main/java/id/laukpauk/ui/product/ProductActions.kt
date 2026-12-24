@@ -1,43 +1,36 @@
-package id.laukpauk.ui.product;
+package id.laukpauk.ui.product
 
-import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
-import android.os.Bundle;
+import android.os.Bundle
+import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
+import id.laukpauk.R
+import id.laukpauk.di.AppContainer
 
-import id.laukpauk.R;
-import id.laukpauk.di.AppContainer;
-
-/**
- * "Beli" buttons shared by every product list:
- * the unit-picker bottom sheet (ShowProductUnit),
- * which adds to the cart.
- */
-public final class ProductActions {
-    private ProductActions() {}
-
-    /** Opens the product detail ({@code GET buyer/products/:id}), which shows packs (paket) too. */
-    public static void open(Fragment fragment, String productId) {
-        Bundle args = new Bundle();
-        args.putString("productId", productId);
-        NavHostFragment.findNavController(fragment).navigate(R.id.productDetailFragment, args);
-    }
+/** What tapping a product does in every product list. */
+object ProductActions {
 
     /** Guards against opening two sheets while a request is running. */
-    private static boolean busy;
+    private var isBusy = false
 
-    /** Opens the "Pilihan Satuan" sheet of a product, loaded with {@code GET buyer/products/:id}. */
-    public static void buy(Fragment fragment, String productId, @Nullable String productName) {
-        if (!fragment.isAdded() || busy) {
-            return;
+    /** Opens the product detail (`GET buyer/products/:id`), which shows packs (paket) too. */
+    @JvmStatic
+    fun open(fragment: Fragment, productId: String?) {
+        val args = Bundle().apply { putString("productId", productId) }
+        fragment.findNavController().navigate(R.id.productDetailFragment, args)
+    }
+
+    /** Opens the "Pilihan Satuan" sheet of a product ([ProductUnitSheet]), loaded with `GET buyer/products/:id`. */
+    fun buy(fragment: Fragment, productId: String?) {
+        if (!fragment.isAdded || isBusy) {
+            return
         }
-        busy = true;
-        AppContainer c = AppContainer.from(fragment.requireContext());
-        c.productRepository.loadUnitSheetData(productId, result -> {
-            busy = false;
-            if (fragment.isAdded() && result.isSuccess() && result.data != null) {
-                ShowProductUnit.show(fragment, result.data);
+        isBusy = true
+        AppContainer.from(fragment.requireContext()).productRepository.loadUnitSheetData(productId) { result ->
+            isBusy = false
+            val data = result.data
+            if (fragment.isAdded && data != null) {
+                ProductUnitSheet.show(fragment, data.product)
             }
-        });
+        }
     }
 }

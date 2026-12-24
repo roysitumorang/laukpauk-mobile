@@ -1,44 +1,90 @@
-package id.laukpauk.ui.product;
+package id.laukpauk.ui.product
 
-import androidx.annotation.Nullable;
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MediatorLiveData;
-import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import id.laukpauk.data.model.product.BuyerProductVariant
+import id.laukpauk.data.repository.CartRepository
+import id.laukpauk.data.repository.ProductRepository
+import id.laukpauk.ui.common.Reloader
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.product.BuyerProduct;
-import id.laukpauk.data.repository.ProductRepository;
+/** What the product detail does once. */
+sealed interface ProductDetailEvent {
+    data object SignIn : ProductDetailEvent
+    data object AddedToCart : ProductDetailEvent
+    data class NotAdded(val reason: String) : ProductDetailEvent
+}
 
-/** State of ProductDetail: the product ({@code GET buyer/products/:id}), with "Produk Serupa" in it. */
-public class ProductDetailViewModel extends ViewModel {
+/** State of the product detail (`GET buyer/products/:id`), with "Produk Serupa" in it, and its "Beli". */
+class ProductDetailViewModel(
+    repository: ProductRepository,
+    private val cart: CartRepository,
+    private val productId: String,
+) : ViewModel() {
 
-    private final ProductRepository repository;
-    private final String productId;
-    private final MediatorLiveData<Resource<BuyerProduct>> detail = new MediatorLiveData<>();
-    private LiveData<Resource<BuyerProduct>> detailSource;
+    val product = Reloader(viewModelScope) { repository.getBuyerProduct(productId) }
 
-    public ProductDetailViewModel(ProductRepository repository, String productId) {
-        this.repository = repository;
-        this.productId = productId;
-        load();
-        // once per opening of the detail (not on reloads or rotation)
-        repository.recordView(productId);
-    }
+    /** The variant chosen in "Pilihan Satuan" (kept across reloads); null for the first one. */
+    private val _variantId = MutableStateFlow<String?>(null)
+    val variantId: StateFlow<String?> = _variantId.asStateFlow()
+
+    private val _isAdding = MutableStateFlow(false)
+    val isAdding: StateFlow<Boolean> = _isAdding.asStateFlow()
+
+    private val _events = Channel<ProductDetailEvent>(Channel.BUFFERED)
+    val events: Flow<ProductDetailEvent> = _events.receiveAsFlow()
 
     /** The variant "Beli" was tapped for while signed out; added to the cart once the login succeeds. */
-    @Nullable public String pendingVariantId;
-    /** True while a variant is being added to the cart ("Beli" disabled). */
-    public boolean adding;
+    private var pendingVariantId: String? = null
 
-    public LiveData<Resource<BuyerProduct>> getDetail() {
-        return detail;
+    init {
+        product.start()
+        repository.recordView(productId) // once per opening of the detail (not on reloads or rotation)
     }
 
-    public void load() {
-        if (detailSource != null) {
-            detail.removeSource(detailSource);
+    fun choose(variant: BuyerProductVariant) {
+        _variantId.value = variant.id
+    }
+
+    /** "Beli": the variant goes to the cart; a signed-out buyer logs in first. */
+    fun buy(variant: BuyerProductVariant, isSignedIn: Boolean) {
+        val id = variant.id ?: return
+        if (isSignedIn) {
+            addToCart(id)
+        } else {
+            pendingVariantId = id
+            _events.trySend(ProductDetailEvent.SignIn)
         }
-        detailSource = repository.getBuyerProduct(productId);
-        detail.addSource(detailSource, detail::setValue);
+    }
+
+    /** Back from Login after "Beli": adds the variant that was chosen then. */
+    fun onSignedIn(isSignedIn: Boolean) {
+        val pending = pendingVariantId
+        pendingVariantId = null
+        if (isSignedIn && pending != null) {
+            addToCart(pending)
+        }
+    }
+
+    private fun addToCart(variantId: String) {
+        if (isAdding.value) {
+            return
+        }
+        _isAdding.value = true
+        cart.addVariant(variantId, 1) { result ->
+            _isAdding.value = false
+            _events.trySend(
+                if (result.isSuccess) {
+                    ProductDetailEvent.AddedToCart
+                } else {
+                    ProductDetailEvent.NotAdded(result.message.orEmpty().trim())
+                },
+            )
+        }
     }
 }
