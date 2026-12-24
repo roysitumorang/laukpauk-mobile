@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Regenerates app/src/main/java/id/laukpauk/di/AppContainer.java.
+"""Regenerates app/src/main/java/id/laukpauk/di/AppContainer.kt.
 
-Every repository of data/repository gets one singleton field `xxxRepository`. It is a file XxxRepository.java
-or XxxRepository.kt (both languages can be mixed) with a class that extends BaseRepository. Its constructor must
-start with the shared RepositoryDeps and may then take other repositories:
+Every repository of data/repository gets one singleton property `xxxRepository`. It is a file XxxRepository.kt with a
+class that extends BaseRepository. Its constructor must start with the shared RepositoryDeps and may then take other
+repositories:
 
-    public CartRepository(RepositoryDeps deps, DeliveryRepository delivery)
     class CartRepository(deps: RepositoryDeps, private val delivery: DeliveryRepository) : BaseRepository(deps)
 
 They are built in dependency order, and a cycle is an error. Run it after adding or removing a repository
@@ -19,7 +18,7 @@ import re
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "app", "src", "main", "java", "id", "laukpauk")
 REPO_DIR = os.path.join(SRC, "data", "repository")
-OUT = os.path.join(SRC, "di", "AppContainer.java")
+OUT = os.path.join(SRC, "di", "AppContainer.kt")
 
 
 def field(cls):
@@ -29,31 +28,22 @@ def field(cls):
 
 
 def parse(filename, text):
-    """The repositories that `filename` (XxxRepository.java or .kt) takes after RepositoryDeps in its constructor.
+    """The repositories that `filename` (XxxRepository.kt) takes after RepositoryDeps in its constructor.
 
     None for a file that isn't a repository (the helpers of data/repository). A file named like one that can't be
     read is an error: skipping it would leave it out of the container.
     """
     cls, ext = os.path.splitext(filename)
-    if ext not in (".java", ".kt") or not cls.endswith("Repository") or cls == "BaseRepository":
+    if not cls.endswith("Repository") or cls == "BaseRepository":
         return None
     text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
-    if ext == ".java":
-        found = re.search(r"\bpublic\s+(final\s+)?class\s+%s\s+extends\s+BaseRepository\b" % cls, text)
-        m = found and re.search(r"\bpublic\s+%s\s*\(([^()]*)\)" % cls, text)
-        what = "`public class %s extends BaseRepository` with a public constructor" % cls
-    else:
-        # class XxxRepository(deps: RepositoryDeps, private val other: OtherRepository) : BaseRepository(deps)
-        m = re.search(r"^(?:public\s+|final\s+|open\s+)*class\s+%s\s*(?:(?:@\w+\s+)?constructor\s*)?"
-                      r"\(([^()]*)\)\s*:\s*BaseRepository\s*\(" % cls, text, flags=re.M)
-        what = "`class %s(deps: RepositoryDeps, ...) : BaseRepository(deps)`" % cls
-    if not m:
-        raise SystemExit("%s: expected %s" % (filename, what))
-    declared = [p.strip() for p in m.group(1).split(",") if p.strip()]
-    if ext == ".java":
-        types = [p.split()[-2] for p in declared]
-    else:
-        types = [p.split(":")[-1].split("=")[0].strip() for p in declared]
+    # class XxxRepository(deps: RepositoryDeps, private val other: OtherRepository) : BaseRepository(deps)
+    m = re.search(r"^(?:public\s+|final\s+|open\s+)*class\s+%s\s*(?:(?:@\w+\s+)?constructor\s*)?"
+                  r"\(([^()]*)\)\s*:\s*BaseRepository\s*\(" % cls, text, flags=re.M)
+    if ext != ".kt" or not m:
+        raise SystemExit("%s: expected `class %s(deps: RepositoryDeps, ...) : BaseRepository(deps)` in %s.kt"
+                         % (filename, cls, cls))
+    types = [p.split(":")[-1].split("=")[0].strip() for p in m.group(1).split(",") if p.strip()]
     if not types or types[0] != "RepositoryDeps":
         raise SystemExit("%s: the constructor must start with RepositoryDeps" % filename)
     return types[1:]
@@ -70,10 +60,7 @@ def read_repositories(directory):
             types = parse(f, source.read())
         if types is None:
             continue
-        cls = os.path.splitext(f)[0]
-        if cls in params:
-            raise SystemExit("%s exists in both Java and Kotlin" % cls)
-        params[cls] = types
+        params[os.path.splitext(f)[0]] = types
     return params
 
 
@@ -100,61 +87,46 @@ def build_order(params):
 
 
 def render(params):
-    """The text of AppContainer.java."""
-    repos, order = list(params), build_order(params)
+    """The text of AppContainer.kt."""
+    imports = ["android.app.Application", "android.content.Context", "id.laukpauk.LaukpaukApp",
+               "id.laukpauk.data.local.Prefs", "id.laukpauk.data.local.SessionStore",
+               "id.laukpauk.data.remote.ApiClient", "id.laukpauk.data.repository.RepositoryDeps",
+               "id.laukpauk.util.AppExecutors"]
+    imports += ["id.laukpauk.data.repository." + r for r in params]
     lines = [
-        "package id.laukpauk.di;",
+        "package id.laukpauk.di",
         "",
         "// GENERATED by android/tools/gen_container.py - do not edit by hand; re-run the script instead.",
         "",
-        "import android.app.Application;",
-        "import android.content.Context;",
-        "",
-        "import id.laukpauk.LaukpaukApp;",
-        "import id.laukpauk.data.local.SessionStore;",
-        "import id.laukpauk.data.local.Prefs;",
-        "import id.laukpauk.data.remote.ApiClient;",
-        "import id.laukpauk.data.repository.RepositoryDeps;",
     ]
-    lines += ["import id.laukpauk.data.repository.%s;" % r for r in repos]
+    lines += ["import " + i for i in sorted(imports)]
     lines += [
-        "import id.laukpauk.util.AppExecutors;",
         "",
         "/**",
-        " * Composition root (manual dependency injection). Created once in {@link LaukpaukApp#onCreate()}.",
+        " * Composition root (manual dependency injection). Created once in [LaukpaukApp.onCreate].",
         " *",
-        " * Holds the app's singletons: infrastructure (preferences, session, HTTP client, executors) and one",
-        " * instance of every repository. ViewModels receive the repositories they need through their",
-        " * constructors, via {@link ViewModelFactory}; Fragments get the container with {@link #from(Context)}.",
+        " * Holds the app's singletons: infrastructure (preferences, session, HTTP client, executors) and one instance of",
+        " * every repository. ViewModels receive the repositories they need through their constructors, via",
+        " * [ViewModelFactory]; Fragments get the container with [from].",
         " */",
-        "public final class AppContainer {",
+        "class AppContainer(@JvmField val application: Application) {",
         "",
-        "    public final Application application;",
-        "    public final Prefs prefs;",
-        "    public final SessionStore session;",
-        "    public final ApiClient apiClient;",
-        "    public final AppExecutors executors;",
-        "    private final RepositoryDeps repositoryDeps;",
+        "    @JvmField val prefs = Prefs(application)",
+        "    @JvmField val session = SessionStore(prefs)",
+        "    @JvmField val apiClient = ApiClient(application, session)",
+        "    @JvmField val executors = AppExecutors()",
+        "    private val deps = RepositoryDeps(application, apiClient, session, prefs, executors)",
         "",
+        "    // in dependency order: a repository after the ones it takes",
     ]
-    lines += ["    public final %s %s;" % (r, field(r)) for r in repos]
+    lines += ["    @JvmField val %s = %s(%s)" % (field(r), r, ", ".join(["deps"] + [field(d) for d in params[r]]))
+              for r in build_order(params)]
     lines += [
         "",
-        "    public AppContainer(Application application) {",
-        "        this.application = application;",
-        "        this.prefs = new Prefs(application);",
-        "        this.session = new SessionStore(prefs);",
-        "        this.apiClient = new ApiClient(application, session);",
-        "        this.executors = new AppExecutors();",
-        "        this.repositoryDeps = new RepositoryDeps(application, apiClient, session, prefs, executors);",
-    ]
-    lines += ["        this.%s = new %s(%s);" % (field(r), r, ", ".join(["repositoryDeps"] + ["this." + field(d) for d in params[r]])) for r in order]
-    lines += [
-        "    }",
-        "",
-        "    /** The container of the running app, from any Context (Activity, Fragment's context, View, Application). */",
-        "    public static AppContainer from(Context context) {",
-        "        return ((LaukpaukApp) context.getApplicationContext()).appContainer();",
+        "    companion object {",
+        "        /** The container of the running app, from any Context (Activity, Fragment's context, View, Application). */",
+        "        @JvmStatic",
+        "        fun from(context: Context): AppContainer = (context.applicationContext as LaukpaukApp).appContainer()",
         "    }",
         "}",
         "",
