@@ -91,6 +91,8 @@
     <string name="account_delete_open_order">Masih ada pesanan yang berjalan. Akun bisa dihapus setelah semua pesanan selesai atau dibatalkan.</string>
     <string name="account_delete_pending_payout">Masih ada penarikan dana yang menunggu. Akun bisa dihapus setelah penarikan diproses.</string>
     <string name="account_delete_wallet">Saldo dompet Anda belum Rp0. Tarik dulu saldo Anda lewat Histori Dompet, lalu hapus akun.</string>
+    <string name="account_photo_change">Ubah Foto Profil</string>
+    <string name="account_more">Opsi lainnya</string>
     <string name="account_photo_title">Foto Profil</string>
     <string name="account_photo_desc">Anda dapat mengubah foto profil anda dengan pilihan di bawah ini</string>
     <string name="account_photo_save">Simpan Perubahan Foto Profil</string>

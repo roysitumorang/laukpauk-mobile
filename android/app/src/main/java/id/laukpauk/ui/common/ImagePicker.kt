@@ -4,15 +4,33 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.view.LayoutInflater
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import id.laukpauk.databinding.SheetAccountImageSourceBinding
+import id.laukpauk.R
 import id.laukpauk.di.AppContainer
+import id.laukpauk.ui.theme.LaukpaukTheme
 import java.io.File
 import java.io.IOException
 
@@ -55,18 +73,18 @@ class ImagePicker(private val fragment: Fragment, private val callback: Callback
         if (!fragment.isAdded) {
             return
         }
-        val dialog = BottomSheetDialog(fragment.requireContext())
-        val sheet = SheetAccountImageSourceBinding.inflate(LayoutInflater.from(fragment.requireContext()))
-        sheet.optionCamera.setOnClickListener {
-            dialog.dismiss()
-            openCamera()
+        fragment.showSheet { dismiss ->
+            ImageSources(
+                onCamera = {
+                    dismiss()
+                    openCamera()
+                },
+                onGallery = {
+                    dismiss()
+                    openGallery()
+                },
+            )
         }
-        sheet.optionGallery.setOnClickListener {
-            dialog.dismiss()
-            openGallery()
-        }
-        dialog.setContentView(sheet.root)
-        dialog.show()
     }
 
     private fun openCamera() {
@@ -128,3 +146,27 @@ class ImagePicker(private val fragment: Fragment, private val callback: Callback
         }
     }
 }
+
+@Composable
+private fun ImageSources(onCamera: () -> Unit, onGallery: () -> Unit) {
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Source(R.drawable.ic_camera_alt, stringResource(R.string.account_image_from_camera), onCamera)
+        Source(R.drawable.ic_photo_library, stringResource(R.string.account_image_from_gallery), onGallery)
+    }
+}
+
+@Composable
+private fun Source(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).height(56.dp).padding(horizontal = 16.dp),
+        Arrangement.spacedBy(32.dp),
+        Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(24.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ImageSourcesPreview() = LaukpaukTheme { ImageSources({}, {}) }
