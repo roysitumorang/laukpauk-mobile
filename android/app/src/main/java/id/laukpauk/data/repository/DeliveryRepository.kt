@@ -1,214 +1,165 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import java.util.Map;
-
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
-
-import androidx.annotation.Nullable;
-
-
-import java.time.ZonedDateTime;
-import java.util.ArrayList;
-import java.util.List;
-
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.local.SessionStore;
-import id.laukpauk.data.model.delivery.DeliveryPlans;
-import id.laukpauk.data.model.delivery.DeliveryResponses;
-import id.laukpauk.data.model.delivery.DeliverySelection;
-import id.laukpauk.data.model.delivery.DeliverySchedule;
-import id.laukpauk.data.model.delivery.PlaceSuggestion;
-import id.laukpauk.data.remote.DeliveryApi;
-import id.laukpauk.util.Json;
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import id.laukpauk.data.Resource
+import id.laukpauk.data.local.SessionStore
+import id.laukpauk.data.model.delivery.DeliveryPlans
+import id.laukpauk.data.model.delivery.DeliveryResponses
+import id.laukpauk.data.model.delivery.DeliverySchedule
+import id.laukpauk.data.model.delivery.DeliverySelection
+import id.laukpauk.data.model.delivery.PlaceSuggestion
+import id.laukpauk.data.remote.DeliveryApi
+import id.laukpauk.util.Json
+import java.time.ZonedDateTime
 
 /**
  * The buyer's delivery address + schedule, stored on the device. Observed by the header, the product buy flow, the
  * cart and checkout.
- *
- * OWNER: the delivery slice. The public methods below are a CONTRACT used by other slices: keep their
- * signatures; add whatever else the delivery screens need (schedule list, reverse geocoding, ...).
  */
-public class DeliveryRepository extends BaseRepository {
+class DeliveryRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
-    /** Shown when the address text is unknown. */
-    public static final String DEFAULT_ADDRESS = "Merdeka Walk Medan";
+    private val api: DeliveryApi = api(DeliveryApi::class.java)
+    private val selection = MutableLiveData(read())
 
-    private final MutableLiveData<DeliverySelection> selection = new MutableLiveData<>();
-
-    private final DeliveryApi api;
-
-    public DeliveryRepository(RepositoryDeps deps) {
-        super(deps);
-        this.api = api(DeliveryApi.class);
-        selection.setValue(read());
-    }
-
-    /** The current selection; never null ({@link DeliverySelection#NOT_SET}). Observe it for changes. */
-    public LiveData<DeliverySelection> selection() {
-        return selection;
-    }
+    /** The current selection; never null ([DeliverySelection.NOT_SET]). Observe it for changes. */
+    fun selection(): LiveData<DeliverySelection> = selection
 
     /** The current selection right now (main thread). */
-    public DeliverySelection current() {
-        DeliverySelection s = selection.getValue();
-        return s != null ? s : DeliverySelection.NOT_SET;
-    }
+    fun current(): DeliverySelection = selection.value ?: DeliverySelection.NOT_SET
 
     /** Re-reads the stored selection and publishes it (main thread). */
-    public void reload() {
-        selection.setValue(read());
+    fun reload() {
+        selection.value = read()
     }
 
     /**
-     * Moves the saved address/schedule into the "copied*" keys (restorable if the buyer abandons choosing a new
-     * one), removes the saved ones and marks the selection unset.
+     * Moves the saved address/schedule into the "copied*" keys (restorable if the buyer abandons choosing a new one),
+     * removes the saved ones and marks the selection unset.
      */
-    public void clear() {
-        copy(SessionStore.KEY_SAVED_LATITUDE, SessionStore.KEY_COPIED_LATITUDE);
-        copy(SessionStore.KEY_SAVED_LONGITUDE, SessionStore.KEY_COPIED_LONGITUDE);
-        copy(SessionStore.KEY_SAVED_SCHEDULE_CODE, SessionStore.KEY_COPIED_SCHEDULE_CODE);
-        copy(SessionStore.KEY_SAVED_SCHEDULE, SessionStore.KEY_COPIED_SCHEDULE);
-        copy(SessionStore.KEY_SAVED_ADDRESS, SessionStore.KEY_COPIED_ADDRESS);
-        prefs.remove(SessionStore.KEY_SAVED_LATITUDE);
-        prefs.remove(SessionStore.KEY_SAVED_LONGITUDE);
-        prefs.remove(SessionStore.KEY_SAVED_SCHEDULE_CODE);
-        prefs.remove(SessionStore.KEY_SAVED_SCHEDULE);
-        prefs.remove(SessionStore.KEY_SAVED_ADDRESS);
-        prefs.setBool(SessionStore.KEY_DELIVERY_SET, false);
-        reload();
+    fun clear() {
+        for ((saved, copied) in SAVED_TO_COPIED) {
+            setIfAny(copied, prefs.getString(saved))
+            prefs.remove(saved)
+        }
+        prefs.setBool(SessionStore.KEY_DELIVERY_SET, false)
+        reload()
     }
 
     /** Forgets the copied address/schedule. */
-    public void clearCopied() {
-        prefs.remove(SessionStore.KEY_COPIED_LATITUDE);
-        prefs.remove(SessionStore.KEY_COPIED_LONGITUDE);
-        prefs.remove(SessionStore.KEY_COPIED_SCHEDULE_CODE);
-        prefs.remove(SessionStore.KEY_COPIED_SCHEDULE);
-        prefs.remove(SessionStore.KEY_COPIED_ADDRESS);
+    fun clearCopied() {
+        SAVED_TO_COPIED.values.forEach { prefs.remove(it) }
     }
-
 
     // ------------------------------------------------------------------ schedule / geocoding / places
 
     /**
      * The schedules the (signed-in) buyer can choose from: the delivery times of the current delivery plan,
-     * {@code GET buyer/delivery_plans/now}; empty when no plan covers now (404).
+     * `GET buyer/delivery_plans/now`; empty when no plan covers now (404).
      */
-    public void loadSchedule(ResultCallback<List<DeliverySchedule>> callback) {
-        enqueue(api.deliveryPlanNow(), (DeliveryResponses.PlanNow body) ->
-                DeliveryPlans.toSchedules(body == null ? null : body.data, ZonedDateTime.now()), r -> {
-            if (!r.isSuccess() && r.code == 404) {
-                callback.onResult(Resource.success(new ArrayList<DeliverySchedule>()));
-            } else {
-                callback.onResult(r);
-            }
-        });
+    fun loadSchedule(callback: ResultCallback<List<DeliverySchedule>>) {
+        enqueue(api.deliveryPlanNow(), { DeliveryPlans.toSchedules(it?.data, ZonedDateTime.now()) }) { r ->
+            callback.onResult(if (r.code == 404) Resource.success(emptyList()) else r)
+        }
     }
 
-    /**
-     * The formatted address of the first geocoding result, "Alamat Tidak diketahui"
-     * when there is none; ERROR when the request failed.
-     */
-    public void reverseGeocode(String latitude, String longitude, ResultCallback<String> callback) {
-        enqueue(api.reverseGeocode(latitude, longitude), body -> {
-            if (body != null && body.data != null && body.data.address != null && !body.data.address.isEmpty()) {
-                return body.data.address;
-            }
-            return "Alamat Tidak diketahui";
-        }, callback);
+    /** The address at the point, "Alamat Tidak diketahui" when there is none; ERROR when the request failed. */
+    fun reverseGeocode(latitude: String, longitude: String, callback: ResultCallback<String>) {
+        enqueue(
+            api.reverseGeocode(latitude, longitude),
+            { it?.data?.address.orEmpty().ifEmpty { "Alamat Tidak diketahui" } },
+            callback,
+        )
     }
 
     /** The backend's place search (empty list for an empty query). */
-    public void searchPlaces(String query, ResultCallback<List<PlaceSuggestion>> callback) {
-        if (query == null || query.isEmpty()) {
-            callback.onResult(Resource.success(new ArrayList<>()));
-            return;
+    fun searchPlaces(query: String?, callback: ResultCallback<List<PlaceSuggestion>>) {
+        if (query.isNullOrEmpty()) {
+            callback.onResult(Resource.success(emptyList()))
+            return
         }
-        enqueue(api.searchPlaces(query), body -> {
-            List<PlaceSuggestion> list = new ArrayList<>();
-            if (body != null && body.data != null) {
-                for (DeliveryResponses.PlaceResult r : body.data) {
-                    if (r == null || r.latitude == null || r.longitude == null) {
-                        continue;
-                    }
-                    // the suggestion only moves the map: the saved point is where the buyer leaves the pin
-                    try {
-                        list.add(new PlaceSuggestion(r.name != null ? r.name : "", r.address != null ? r.address : "",
-                                Double.parseDouble(r.latitude), Double.parseDouble(r.longitude)));
-                    } catch (NumberFormatException e) {
-                        // an unreadable coordinate: left out
-                    }
-                }
-            }
-            return list;
-        }, callback);
+        enqueue(api.searchPlaces(query), { it?.data.orEmpty().filterNotNull().mapNotNull(::suggestion) }, callback)
+    }
+
+    /**
+     * The place to move the map to (the saved point is where the buyer leaves the pin); null when its coordinates
+     * can't be read.
+     */
+    private fun suggestion(r: DeliveryResponses.PlaceResult): PlaceSuggestion? {
+        val latitude = r.latitude?.toDoubleOrNull() ?: return null
+        val longitude = r.longitude?.toDoubleOrNull() ?: return null
+        return PlaceSuggestion(r.name.orEmpty(), r.address.orEmpty(), latitude, longitude)
     }
 
     // ------------------------------------------------------------------ save
 
     /**
-     * {@code completed} = the buyer chose address + schedule: saves them and marks the selection set. Not completed:
-     * restores the copied selection when it is complete, otherwise leaves the selection unset. Calls
-     * {@link #reload()}; the callback (main thread) gets true when a selection is set afterwards.
+     * [completed] = the buyer chose address + schedule: saves them and marks the selection set. Not completed:
+     * restores the copied selection when it is complete, otherwise leaves the selection unset. Calls [reload]; the
+     * callback (main thread) gets true when a selection is set afterwards.
      */
-    public void save(boolean completed, @Nullable String latitude, @Nullable String longitude,
-                     @Nullable String deliveryScheduleCode, @Nullable String address, @Nullable Map<String, Object> deliveryScheduleMap,
-                     ResultCallback<Boolean> callback) {
-        String cLat = prefs.getString(SessionStore.KEY_COPIED_LATITUDE);
-        String cLng = prefs.getString(SessionStore.KEY_COPIED_LONGITUDE);
-        String cCode = prefs.getString(SessionStore.KEY_COPIED_SCHEDULE_CODE);
-        String cAddress = prefs.getString(SessionStore.KEY_COPIED_ADDRESS);
-        String cMap = prefs.getString(SessionStore.KEY_COPIED_SCHEDULE);
-        boolean copiedComplete = cLat != null && cLng != null && cCode != null && cAddress != null && cMap != null;
-
-        boolean isSet = completed || copiedComplete;
-        String mapText = deliveryScheduleMap != null ? Json.toJson(deliveryScheduleMap) : null;
-        if (!completed) {
-            latitude = cLat;
-            longitude = cLng;
-            deliveryScheduleCode = cCode;
-            address = cAddress;
-            mapText = cMap;
+    fun save(
+        completed: Boolean,
+        latitude: String?,
+        longitude: String?,
+        deliveryScheduleCode: String?,
+        address: String?,
+        deliveryScheduleMap: Map<String, *>?,
+        callback: ResultCallback<Boolean>,
+    ) {
+        val copied = SAVED_TO_COPIED.mapValues { (_, copiedKey) -> prefs.getString(copiedKey) }
+        val chosen = if (completed) {
+            mapOf(
+                SessionStore.KEY_SAVED_LATITUDE to latitude,
+                SessionStore.KEY_SAVED_LONGITUDE to longitude,
+                SessionStore.KEY_SAVED_SCHEDULE_CODE to deliveryScheduleCode,
+                SessionStore.KEY_SAVED_SCHEDULE to deliveryScheduleMap?.let { Json.toJson(it) },
+                SessionStore.KEY_SAVED_ADDRESS to address,
+            )
+        } else {
+            copied
         }
-        if (isSet) {
-            prefs.setBool(SessionStore.KEY_DELIVERY_SET, true);
-            if (latitude != null) {
-                prefs.setString(SessionStore.KEY_SAVED_LATITUDE, latitude);
-            }
-            if (longitude != null) {
-                prefs.setString(SessionStore.KEY_SAVED_LONGITUDE, longitude);
-            }
-            if (deliveryScheduleCode != null) {
-                prefs.setString(SessionStore.KEY_SAVED_SCHEDULE_CODE, deliveryScheduleCode);
-            }
-            if (mapText != null) {
-                prefs.setString(SessionStore.KEY_SAVED_SCHEDULE, mapText);
-            }
-            if (address != null) {
-                prefs.setString(SessionStore.KEY_SAVED_ADDRESS, address);
-            }
+        if (completed || copied.values.none { it == null }) {
+            prefs.setBool(SessionStore.KEY_DELIVERY_SET, true)
+            chosen.forEach { (key, value) -> setIfAny(key, value) }
         }
-        reload();
-        callback.onResult(Resource.success(current().isSet));
+        reload()
+        callback.onResult(Resource.success(current().isSet))
     }
 
-    private void copy(String from, String to) {
-        String v = prefs.getString(from);
-        if (v != null) {
-            prefs.setString(to, v);
+    private fun setIfAny(key: String, value: String?) {
+        if (value != null) {
+            prefs.setString(key, value)
         }
     }
 
-    private DeliverySelection read() {
-        boolean isSet = session.isDeliveryAddressAndScheduleSet();
-        String address = prefs.getString(SessionStore.KEY_SAVED_ADDRESS);
-        Map<String, Object> schedule = session.savedDeliveryScheduleMap();
-        String day = schedule != null ? Json.strOrNull(schedule, DeliverySchedule.KEY_DAY) : null;
+    private fun read(): DeliverySelection {
+        val isSet = session.isDeliveryAddressAndScheduleSet
+        val address = prefs.getString(SessionStore.KEY_SAVED_ADDRESS)
         if (!isSet && address == null) {
-            return DeliverySelection.NOT_SET;
+            return DeliverySelection.NOT_SET
         }
-        return new DeliverySelection(isSet, prefs.getString(SessionStore.KEY_SAVED_LATITUDE), prefs.getString(SessionStore.KEY_SAVED_LONGITUDE),
-                address != null ? address : DEFAULT_ADDRESS, prefs.getString(SessionStore.KEY_SAVED_SCHEDULE_CODE), day);
+        return DeliverySelection(
+            isSet,
+            session.savedLatitude,
+            session.savedLongitude,
+            address ?: DEFAULT_ADDRESS,
+            prefs.getString(SessionStore.KEY_SAVED_SCHEDULE_CODE),
+            Json.strOrNull(session.savedDeliveryScheduleMap(), DeliverySchedule.KEY_DAY),
+        )
+    }
+
+    companion object {
+        /** Shown when the address text is unknown. */
+        const val DEFAULT_ADDRESS = "Merdeka Walk Medan"
+
+        /** Each stored part of the selection, and where it is kept while the buyer chooses a new one. */
+        private val SAVED_TO_COPIED = mapOf(
+            SessionStore.KEY_SAVED_LATITUDE to SessionStore.KEY_COPIED_LATITUDE,
+            SessionStore.KEY_SAVED_LONGITUDE to SessionStore.KEY_COPIED_LONGITUDE,
+            SessionStore.KEY_SAVED_SCHEDULE_CODE to SessionStore.KEY_COPIED_SCHEDULE_CODE,
+            SessionStore.KEY_SAVED_SCHEDULE to SessionStore.KEY_COPIED_SCHEDULE,
+            SessionStore.KEY_SAVED_ADDRESS to SessionStore.KEY_COPIED_ADDRESS,
+        )
     }
 }

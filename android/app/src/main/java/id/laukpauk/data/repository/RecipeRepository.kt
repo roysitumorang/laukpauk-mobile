@@ -1,89 +1,63 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import androidx.annotation.Nullable;
-import androidx.lifecycle.LiveData;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
-import id.laukpauk.data.Paged;
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.product.BuyerProductVariant;
-import id.laukpauk.data.model.product.ProductResponses;
-import id.laukpauk.data.model.recipe.BuyerRecipe;
-import id.laukpauk.data.model.recipe.BuyerRecipeResponses;
-import id.laukpauk.data.remote.ProductApi;
-import id.laukpauk.data.remote.RecipeApi;
+import androidx.lifecycle.LiveData
+import id.laukpauk.data.Paged
+import id.laukpauk.data.Resource
+import id.laukpauk.data.model.product.BuyerProductVariant
+import id.laukpauk.data.model.recipe.BuyerRecipe
+import id.laukpauk.data.model.recipe.BuyerRecipeResponses
+import id.laukpauk.data.remote.ProductApi
+import id.laukpauk.data.remote.RecipeApi
 
 /**
- * Recipes ({@code GET buyer/recipes}, {@code GET buyer/recipes/:id} with guides and items), the variants of an
- * ingredient's product ({@code GET buyer/products/:id}) and "Belanja Resep" ({@code POST buyer/cart}).
+ * Recipes (`GET buyer/recipes`, `GET buyer/recipes/:id` with guides and items), the variants of an ingredient's
+ * product (`GET buyer/products/:id`) and "Belanja Resep" (`POST buyer/cart`).
  */
-public class RecipeRepository extends BaseRepository {
+class RecipeRepository(deps: RepositoryDeps, private val cart: CartRepository) : BaseRepository(deps) {
 
-    /** Recipes per page of {@code GET buyer/recipes}. */
-    public static final int PAGE_LIMIT = 25;
+    private val api: RecipeApi = api(RecipeApi::class.java)
+    private val productApi: ProductApi = api(ProductApi::class.java)
 
-    private final RecipeApi api;
-    private final ProductApi productApi;
-    private final CartRepository cart;
-
-    public RecipeRepository(RepositoryDeps deps, CartRepository cart) {
-        super(deps);
-        this.api = api(RecipeApi.class);
-        this.productApi = api(ProductApi.class);
-        this.cart = cart;
+    /** `GET buyer/recipes`: the first page; [q] (the name searched) or null. */
+    fun getBuyerRecipes(q: String?, callback: ResultCallback<Paged<BuyerRecipe>>) {
+        enqueue(api.buyerRecipes(PAGE_LIMIT, q?.trim()?.takeIf { it.isNotEmpty() }), { page(it) }, callback)
     }
 
-    /** {@code GET buyer/recipes}: the first page; {@code q} (the name searched) or null. */
-    public void getBuyerRecipes(@Nullable String q, ResultCallback<Paged<BuyerRecipe>> callback) {
-        String query = q == null || q.trim().isEmpty() ? null : q.trim();
-        enqueue(api.buyerRecipes(PAGE_LIMIT, query), RecipeRepository::page, callback);
+    /** The page at [next] (`data.links.next` of the previous page). */
+    fun getBuyerRecipesPage(next: String, callback: ResultCallback<Paged<BuyerRecipe>>) {
+        enqueue(api.buyerRecipesPage(next), { page(it) }, callback)
     }
 
-    /** The page at {@code next} ({@code data.links.next} of the previous page). */
-    public void getBuyerRecipesPage(String next, ResultCallback<Paged<BuyerRecipe>> callback) {
-        enqueue(api.buyerRecipesPage(next), RecipeRepository::page, callback);
-    }
+    /** `GET buyer/recipes/:id`: the recipe with its guides and items; ERROR 404 when it is not there. */
+    fun getBuyerRecipe(recipeId: String?): LiveData<Resource<BuyerRecipe>> =
+        load(api.buyerRecipe(recipeId.orEmpty())) { it?.data }
 
-    /** Rows and next-page URL of a {@code GET buyer/recipes} page. */
-    public static Paged<BuyerRecipe> page(@Nullable BuyerRecipeResponses.Page body) {
-        BuyerRecipeResponses.PageData data = body == null ? null : body.data;
-        if (data == null) {
-            return Paged.empty();
-        }
-        List<BuyerRecipe> rows = new ArrayList<>();
-        if (data.rows != null) {
-            for (BuyerRecipe r : data.rows) {
-                if (r != null) {
-                    rows.add(r);
-                }
-            }
-        }
-        return new Paged<>(rows, data.links == null ? null : data.links.next);
-    }
-
-    /** {@code GET buyer/recipes/:id}: the recipe with its guides and items; ERROR 404 when it is not there. */
-    public LiveData<Resource<BuyerRecipe>> getBuyerRecipe(String recipeId) {
-        return load(api.buyerRecipe(recipeId == null ? "" : recipeId),
-                (BuyerRecipeResponses.One body) -> body == null ? null : body.data);
-    }
-
-    /** The variants of an ingredient's product ({@code GET buyer/products/:id}); empty when it has none. */
-    public void getProductVariants(String productId, ResultCallback<List<BuyerProductVariant>> callback) {
-        enqueue(productApi.buyerProduct(productId == null ? "" : productId),
-                (ProductResponses.BuyerProductDetail body) -> body == null || body.data == null
-                        || body.data.variants == null ? new ArrayList<BuyerProductVariant>() : body.data.variants,
-                callback);
+    /** The variants of an ingredient's product (`GET buyer/products/:id`); empty when it has none. */
+    fun getProductVariants(productId: String?, callback: ResultCallback<List<BuyerProductVariant>>) {
+        enqueue(
+            productApi.buyerProduct(productId.orEmpty()),
+            { it?.data?.variants.orEmpty().filterNotNull() },
+            callback,
+        )
     }
 
     /**
-     * "Belanja Resep": adds the picked variants and quantities to the buyer's cart in one {@code POST buyer/cart};
+     * "Belanja Resep": adds the picked variants and quantities to the buyer's cart in one `POST buyer/cart`;
      * SUCCESS(true) when it was saved.
      */
-    public void shopRecipe(Map<String, Long> quantities, ResultCallback<Boolean> callback) {
-        cart.addVariants(quantities, r -> callback.onResult(r.isSuccess()
-                ? Resource.success(true) : Resource.<Boolean>error(r.message, r.code)));
+    fun shopRecipe(quantities: Map<String, Long>, callback: ResultCallback<Boolean>) {
+        cart.addVariants(quantities) { r ->
+            callback.onResult(if (r.isSuccess) Resource.success(true) else Resource.error(r.message, r.code))
+        }
+    }
+
+    companion object {
+        /** Recipes per page of `GET buyer/recipes`. */
+        const val PAGE_LIMIT = 25
+
+        /** Rows and next-page URL of a `GET buyer/recipes` page. */
+        @JvmStatic
+        fun page(body: BuyerRecipeResponses.Page?): Paged<BuyerRecipe> =
+            Paged(body?.data?.rows.orEmpty().filterNotNull(), body?.data?.links?.next)
     }
 }

@@ -1,258 +1,197 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import androidx.annotation.Nullable;
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.cart.BuyerCart;
-import id.laukpauk.data.model.cart.BuyerCartItem;
-import id.laukpauk.data.model.cart.CartResponses;
-import id.laukpauk.data.remote.CartApi;
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import id.laukpauk.data.Resource
+import id.laukpauk.data.model.cart.BuyerCart
+import id.laukpauk.data.remote.CartApi
 
 /**
- * The shopping cart: its lines, the header's cart badge and the clean-up after an order.
- *
- * The first block of public methods is a CONTRACT used by other slices (header badge, product buy sheet,
- * checkout, payment results); the rest serves the cart screens.
+ * The shopping cart: its lines, the header's cart badge and the clean-up after an order. Used by the cart screens, the
+ * header, the product buy sheet, checkout and the recipes.
  */
-public class CartRepository extends BaseRepository {
+class CartRepository(deps: RepositoryDeps, private val delivery: DeliveryRepository) : BaseRepository(deps) {
 
-    private final CartApi api;
-    private final DeliveryRepository delivery;
-    private final MutableLiveData<Integer> cartCount = new MutableLiveData<>(0);
-
-    public CartRepository(RepositoryDeps deps, DeliveryRepository delivery) {
-        super(deps);
-        this.api = api(CartApi.class);
-        this.delivery = delivery;
-    }
+    private val api: CartApi = api(CartApi::class.java)
+    private val cartCount = MutableLiveData(0)
 
     /** Number of items in the cart (header badge). */
-    public LiveData<Integer> cartCount() {
-        return cartCount;
-    }
+    fun cartCount(): LiveData<Int> = cartCount
 
-    /** Reloads {@link #cartCount()}: the total quantity of {@code GET buyer/cart}; 0 when signed out or on failure. */
-    public void refreshCartCount() {
+    /** Reloads [cartCount]: the total quantity of `GET buyer/cart`; 0 when signed out or on failure. */
+    fun refreshCartCount() {
         if (authToken().isEmpty()) {
-            cartCount.setValue(0);
-            return;
+            cartCount.value = 0
+            return
         }
-        enqueue(api.buyerCart(), CartRepository::cartOf, r -> setCount(r.isSuccess() ? r.data : null));
+        enqueue(api.buyerCart(), { it?.data }) { r -> setCount(r.data) }
     }
 
-    private void setCount(@Nullable BuyerCart cart) {
-        cartCount.setValue(cart == null ? 0 : (int) Math.min(Integer.MAX_VALUE, Math.max(0, cart.quantity)));
-    }
-
-    @Nullable
-    private static BuyerCart cartOf(@Nullable CartResponses.BuyerCartEnvelope body) {
-        return body == null ? null : body.data;
+    private fun setCount(cart: BuyerCart?) {
+        cartCount.value = (cart?.quantity ?: 0L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
     }
 
     /**
-     * The signed-in buyer's cart ({@code GET buyer/cart}) with each item's product and price; an empty cart when
-     * signed out (buyers add to the cart only after logging in). Also updates the header badge.
+     * The signed-in buyer's cart (`GET buyer/cart`) with each item's product and price; an empty cart when signed out
+     * (buyers add to the cart only after logging in). Also updates the header badge.
      */
-    public LiveData<Resource<BuyerCart>> buyerCart() {
+    fun buyerCart(): LiveData<Resource<BuyerCart>> {
         if (authToken().isEmpty()) {
-            cartCount.setValue(0);
-            return new MutableLiveData<>(Resource.success(new BuyerCart()));
+            cartCount.value = 0
+            return MutableLiveData(Resource.success(BuyerCart()))
         }
-        MutableLiveData<Resource<BuyerCart>> live = new MutableLiveData<>(Resource.loading());
-        enqueue(api.buyerCart(), CartRepository::cartOf, r -> {
-            if (r.isSuccess()) {
-                setCount(r.data);
+        val live = MutableLiveData<Resource<BuyerCart>>(Resource.loading())
+        enqueue(api.buyerCart(), { it?.data }) { r ->
+            if (r.isSuccess) {
+                setCount(r.data)
             }
-            live.setValue(r.isSuccess() && r.data == null ? Resource.success(new BuyerCart()) : r);
-        });
-        return live;
+            live.value = if (r.isSuccess && r.data == null) Resource.success(BuyerCart()) else r
+        }
+        return live
     }
 
     /**
-     * Adds {@code quantity} of a product variant to the signed-in buyer's cart. {@code POST buyer/cart} replaces
-     * the whole cart, so the current cart is read first ({@code GET buyer/cart}) and sent back with the variant's
-     * quantity increased (or the variant appended). On success the header badge shows the cart's total quantity.
+     * Adds [quantity] of a product variant to the signed-in buyer's cart. `POST buyer/cart` replaces the whole cart,
+     * so the current cart is read first (`GET buyer/cart`) and sent back with the variant's quantity increased (or
+     * the variant appended). On success the header badge shows the cart's total quantity.
      */
-    public void addVariant(String variantId, long quantity, ResultCallback<BuyerCart> callback) {
-        updateCart(cart -> cartBody(cart, variantId, quantity), callback);
+    fun addVariant(variantId: String?, quantity: Long, callback: ResultCallback<BuyerCart>) {
+        updateCart(callback) { cart -> cartBody(cart, variantId, quantity) }
     }
 
-    /** Adds several variants at once ({@code variantId -> quantity}); one read-then-save. */
-    public void addVariants(Map<String, Long> quantities, ResultCallback<BuyerCart> callback) {
-        updateCart(cart -> cartBody(cart, quantities, null), callback);
+    /** Adds several variants at once (`variantId -> quantity`); one read-then-save. */
+    fun addVariants(quantities: Map<String, Long>, callback: ResultCallback<BuyerCart>) {
+        updateCart(callback) { cart -> cartBody(cart, quantities, null) }
     }
 
     /**
-     * Same as {@link #addVariants}, and a variant not in the cart yet gets its note from {@code notes}
-     * ({@code variantId -> note}); one already in the cart keeps its own, or takes the given one when it has none.
-     * Sent with {@code skip_unavailable}: the variants that are gone or out of stock are left out and listed in the
-     * saved cart's {@link BuyerCart#skippedProductVariantIds}, instead of failing the save.
+     * Same as [addVariants], and a variant not in the cart yet gets its note from [notes] (`variantId -> note`); one
+     * already in the cart keeps its own, or takes the given one when it has none. Sent with `skip_unavailable`: the
+     * variants that are gone or out of stock are left out and listed in the saved cart's
+     * [BuyerCart.skippedProductVariantIds], instead of failing the save.
      */
-    public void addAvailableVariants(Map<String, Long> quantities, Map<String, String> notes,
-                                     ResultCallback<BuyerCart> callback) {
-        updateCart(cart -> {
-            Map<String, Object> body = cartBody(cart, quantities, notes);
-            body.put("skip_unavailable", true);
-            return body;
-        }, callback);
+    fun addAvailableVariants(
+        quantities: Map<String, Long>,
+        notes: Map<String, String?>,
+        callback: ResultCallback<BuyerCart>,
+    ) {
+        updateCart(callback) { cart -> cartBody(cart, quantities, notes) + ("skip_unavailable" to true) }
     }
 
-    /** Sets a variant's quantity in the cart; 0 removes it. Same read-then-save as {@link #addVariant}. */
-    public void setVariantQuantity(String variantId, long quantity, ResultCallback<BuyerCart> callback) {
-        updateCart(cart -> quantityBody(cart, variantId, quantity), callback);
+    /** Sets a variant's quantity in the cart; 0 removes it. Same read-then-save as [addVariant]. */
+    fun setVariantQuantity(variantId: String?, quantity: Long, callback: ResultCallback<BuyerCart>) {
+        updateCart(callback) { cart -> quantityBody(cart, variantId, quantity) }
     }
 
     /** Sets an item's note ("Catatan Tambahan"); an empty note removes it. Same read-then-save. */
-    public void setVariantNote(String variantId, String note, ResultCallback<BuyerCart> callback) {
-        updateCart(cart -> noteBody(cart, variantId, note), callback);
+    fun setVariantNote(variantId: String?, note: String?, callback: ResultCallback<BuyerCart>) {
+        updateCart(callback) { cart -> noteBody(cart, variantId, note) }
     }
 
-    /** Empties the buyer's cart ({@code POST buyer/cart} with no items). */
-    public void clearBuyerCart(ResultCallback<BuyerCart> callback) {
-        updateCart(cart -> body(cart, new ArrayList<Map<String, Object>>()), callback);
+    /** Empties the buyer's cart (`POST buyer/cart` with no items). */
+    fun clearBuyerCart(callback: ResultCallback<BuyerCart>) {
+        updateCart(callback) { cart -> requestBody(cart, emptyList()) }
     }
 
-    private interface CartChange {
-        Map<String, Object> body(@Nullable BuyerCart current);
-    }
-
-    /** {@code GET buyer/cart}, then {@code POST buyer/cart} with the changed items; updates the badge on success. */
-    private void updateCart(CartChange change, ResultCallback<BuyerCart> callback) {
-        enqueue(api.buyerCart(), CartRepository::cartOf, current -> {
-            if (!current.isSuccess()) {
-                callback.onResult(Resource.<BuyerCart>error(current.message, current.code));
-                return;
+    /** `GET buyer/cart`, then `POST buyer/cart` with the changed items; updates the badge on success. */
+    private fun updateCart(callback: ResultCallback<BuyerCart>, change: (BuyerCart?) -> Map<String, Any?>) {
+        enqueue(api.buyerCart(), { it?.data }) { current ->
+            if (!current.isSuccess) {
+                callback.onResult(current)
+                return@enqueue
             }
-            enqueue(api.saveBuyerCart(change.body(current.data)), CartRepository::cartOf, saved -> {
-                if (saved.isSuccess()) {
-                    setCount(saved.data);
+            enqueue(api.saveBuyerCart(change(current.data)), { it?.data }) { saved ->
+                if (saved.isSuccess) {
+                    setCount(saved.data)
                 }
-                callback.onResult(saved);
-            });
-        });
-    }
-
-    /** The {@code POST buyer/cart} body: the cart's items with {@code quantity} more of {@code variantId}. */
-    static Map<String, Object> cartBody(@Nullable BuyerCart cart, String variantId, long quantity) {
-        List<Map<String, Object>> items = new ArrayList<>();
-        boolean found = false;
-        for (BuyerCartItem item : itemsOf(cart)) {
-            long q = item.quantity;
-            if (item.productVariantId.equals(variantId)) {
-                q += quantity;
-                found = true;
+                callback.onResult(saved)
             }
-            items.add(row(item.productVariantId, q, item.note));
         }
-        if (!found) {
-            items.add(row(variantId, quantity, null));
-        }
-        return body(cart, items);
     }
 
     /**
-     * The {@code POST buyer/cart} body: the cart's items with each variant's quantity added (new ones appended), and
-     * {@code notes} (null = none) for the added variants without a note.
+     * After an order: clears the used voucher and the saved and copied delivery selection, and refreshes the cart
+     * count. The buyer's cart is not touched here: creating a transaction empties it on the backend, and "Kosongkan
+     * keranjang" empties it with [clearBuyerCart]. SUCCESS(true) when done.
      */
-    static Map<String, Object> cartBody(@Nullable BuyerCart cart, Map<String, Long> quantities,
-                                        @Nullable Map<String, String> notes) {
-        List<Map<String, Object>> items = new ArrayList<>();
-        java.util.Set<String> added = new java.util.HashSet<>();
-        for (BuyerCartItem item : itemsOf(cart)) {
-            long q = item.quantity;
-            Long more = quantities.get(item.productVariantId);
-            if (more != null) {
-                q += more;
-                added.add(item.productVariantId);
+    fun clearTransactionSession(callback: ResultCallback<Boolean>) {
+        session.clearUsedVoucher()
+        delivery.clear()
+        delivery.clearCopied()
+        refreshCartCount()
+        callback.onResult(Resource.success(true))
+    }
+
+    /** An item of the cart as it is sent back. */
+    private data class Line(val variantId: String?, val quantity: Long, val note: String?)
+
+    companion object {
+
+        /** The `POST buyer/cart` body: the cart's items with [quantity] more of [variantId]. */
+        internal fun cartBody(cart: BuyerCart?, variantId: String?, quantity: Long): Map<String, Any?> {
+            val lines = linesOf(cart)
+            if (lines.none { it.variantId == variantId }) {
+                return requestBody(cart, lines + Line(variantId, quantity, null))
             }
-            String note = item.note;
-            if (more != null && (note == null || note.trim().isEmpty()) && notes != null) {
-                note = notes.get(item.productVariantId);
+            return requestBody(
+                cart,
+                lines.map { if (it.variantId == variantId) it.copy(quantity = it.quantity + quantity) else it },
+            )
+        }
+
+        /**
+         * The `POST buyer/cart` body: the cart's items with each variant's quantity added (new ones appended), and
+         * [notes] (null = none) for the added variants without a note.
+         */
+        internal fun cartBody(
+            cart: BuyerCart?,
+            quantities: Map<String, Long>,
+            notes: Map<String, String?>?,
+        ): Map<String, Any?> {
+            val lines = linesOf(cart)
+            val kept = lines.map { line ->
+                val more = quantities[line.variantId] ?: return@map line
+                val note = if (line.note.isNullOrBlank() && notes != null) notes[line.variantId] else line.note
+                line.copy(quantity = line.quantity + more, note = note)
             }
-            items.add(row(item.productVariantId, q, note));
+            val present = lines.map { it.variantId }.toSet()
+            val added = quantities.filter { (id, quantity) -> id !in present && quantity > 0 }
+                .map { (id, quantity) -> Line(id, quantity, notes?.get(id)) }
+            return requestBody(cart, kept + added)
         }
-        for (Map.Entry<String, Long> e : quantities.entrySet()) {
-            if (!added.contains(e.getKey()) && e.getValue() != null && e.getValue() > 0) {
-                items.add(row(e.getKey(), e.getValue(), notes == null ? null : notes.get(e.getKey())));
+
+        /** The `POST buyer/cart` body with [variantId] at [quantity]; left out when 0 or less. */
+        internal fun quantityBody(cart: BuyerCart?, variantId: String?, quantity: Long): Map<String, Any?> =
+            requestBody(
+                cart,
+                linesOf(cart).map { if (it.variantId == variantId) it.copy(quantity = quantity) else it }
+                    .filter { it.quantity > 0 },
+            )
+
+        /** The `POST buyer/cart` body with [variantId]'s note set to [note] (trimmed). */
+        internal fun noteBody(cart: BuyerCart?, variantId: String?, note: String?): Map<String, Any?> =
+            requestBody(
+                cart,
+                linesOf(cart).map { if (it.variantId == variantId) it.copy(note = note?.trim()) else it },
+            )
+
+        /** The cart's items that can be sent back (a variant id and a positive quantity). */
+        private fun linesOf(cart: BuyerCart?): List<Line> = cart?.items.orEmpty().filterNotNull()
+            .filter { it.productVariantId != null && it.quantity > 0 }
+            .map { Line(it.productVariantId, it.quantity, it.note) }
+
+        /**
+         * `{"id": <cart id, left out while all zeros>, "items": [...]}`. Every item carries its note: the saved cart
+         * takes the items exactly as sent.
+         */
+        private fun requestBody(cart: BuyerCart?, lines: List<Line>): Map<String, Any?> = buildMap {
+            val id = cart?.id
+            if (!id.isNullOrEmpty() && id.any { it != '0' && it != '-' }) {
+                put("id", id)
             }
+            put("items", lines.map {
+                mapOf("product_variant_id" to it.variantId, "quantity" to it.quantity, "note" to it.note.orEmpty())
+            })
         }
-        return body(cart, items);
-    }
-
-    /** The {@code POST buyer/cart} body with {@code variantId} at {@code quantity}; left out when 0 or less. */
-    static Map<String, Object> quantityBody(@Nullable BuyerCart cart, String variantId, long quantity) {
-        List<Map<String, Object>> items = new ArrayList<>();
-        for (BuyerCartItem item : itemsOf(cart)) {
-            long q = item.productVariantId.equals(variantId) ? quantity : item.quantity;
-            if (q > 0) {
-                items.add(row(item.productVariantId, q, item.note));
-            }
-        }
-        return body(cart, items);
-    }
-
-    /** The {@code POST buyer/cart} body with {@code variantId}'s note set to {@code note} (trimmed). */
-    static Map<String, Object> noteBody(@Nullable BuyerCart cart, String variantId, @Nullable String note) {
-        List<Map<String, Object>> items = new ArrayList<>();
-        for (BuyerCartItem item : itemsOf(cart)) {
-            String n = item.productVariantId.equals(variantId) ? (note == null ? "" : note.trim()) : item.note;
-            items.add(row(item.productVariantId, item.quantity, n));
-        }
-        return body(cart, items);
-    }
-
-    /** The cart's items that can be sent back (a variant id and a positive quantity). */
-    private static List<BuyerCartItem> itemsOf(@Nullable BuyerCart cart) {
-        List<BuyerCartItem> list = new ArrayList<>();
-        if (cart != null && cart.items != null) {
-            for (BuyerCartItem item : cart.items) {
-                if (item != null && item.productVariantId != null && item.quantity > 0) {
-                    list.add(item);
-                }
-            }
-        }
-        return list;
-    }
-
-    /** One item of the body. Every item carries its note: the saved cart takes the items exactly as sent. */
-    private static Map<String, Object> row(String variantId, long quantity, @Nullable String note) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("product_variant_id", variantId);
-        row.put("quantity", quantity);
-        row.put("note", note == null ? "" : note);
-        return row;
-    }
-
-    /** {@code {"id": <cart id, left out while all zeros>, "items": [...]}}. */
-    private static Map<String, Object> body(@Nullable BuyerCart cart, List<Map<String, Object>> items) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        if (cart != null && cart.id != null && !cart.id.isEmpty() && !cart.id.matches("[0-]+")) {
-            body.put("id", cart.id);
-        }
-        body.put("items", items);
-        return body;
-    }
-
-    /**
-     * After an order: clears the used voucher and the saved and
-     * copied delivery selection, and refreshes the cart count. The buyer's cart is not touched here: creating a
-     * transaction empties it on the backend, and "Kosongkan keranjang" empties it with {@link #clearBuyerCart}.
-     * SUCCESS(true) when done.
-     */
-    public void clearTransactionSession(ResultCallback<Boolean> callback) {
-        session.clearUsedVoucher();
-        delivery.clear();
-        delivery.clearCopied();
-        refreshCartCount();
-        callback.onResult(Resource.success(true));
     }
 }

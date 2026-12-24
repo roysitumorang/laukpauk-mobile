@@ -29,7 +29,7 @@ class ShoppingRepositoriesTest {
     private val checkout by lazy {
         CheckoutRepository(backend.deps, SettingRepository(backend.deps), AddressRepository(backend.deps))
     }
-    private val home by lazy { HomeRepository(backend.deps, delivery, VoucherRepository(backend.deps)) }
+    private val home by lazy { HomeRepository(backend.deps, VoucherRepository(backend.deps)) }
 
     private fun inHours(hours: Long) = OffsetDateTime.now().plusHours(hours).truncatedTo(ChronoUnit.SECONDS).toString()
 

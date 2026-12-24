@@ -1,312 +1,237 @@
-package id.laukpauk.data.repository;
+package id.laukpauk.data.repository
 
-import java.util.Map;
-
-import androidx.annotation.Nullable;
-import androidx.lifecycle.LiveData;
-
-
-import java.time.ZonedDateTime;
-import java.util.ArrayList;
-import java.util.List;
-
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.account.AccountResponses;
-import id.laukpauk.data.model.account.UserDetail;
-import id.laukpauk.data.model.address.BuyerAddress;
-import id.laukpauk.data.model.cart.BuyerCart;
-import id.laukpauk.data.model.cart.BuyerCartItem;
-import id.laukpauk.data.model.cart.CartResponses;
-import id.laukpauk.data.model.checkout.CheckoutInit;
-import id.laukpauk.data.model.checkout.ShippingSchedule;
-import id.laukpauk.data.model.delivery.DeliveryPlans;
-import id.laukpauk.data.model.delivery.DeliveryResponses;
-import id.laukpauk.data.model.promotion.BuyerPromotion;
-import id.laukpauk.data.model.promotion.BuyerPromotionResponses;
-import id.laukpauk.data.model.voucher.Voucher;
-import id.laukpauk.data.model.setting.BuyerSetting;
-import id.laukpauk.data.remote.CartApi;
-import id.laukpauk.data.remote.CheckoutApi;
-import id.laukpauk.data.remote.DeliveryApi;
-import id.laukpauk.data.remote.VoucherApi;
-import id.laukpauk.data.remote.UserApi;
-import id.laukpauk.util.Currency;
-import id.laukpauk.util.Json;
-import retrofit2.Call;
+import androidx.lifecycle.LiveData
+import id.laukpauk.data.Resource
+import id.laukpauk.data.model.address.BuyerAddress
+import id.laukpauk.data.model.cart.BuyerCartItem
+import id.laukpauk.data.model.checkout.CheckoutInit
+import id.laukpauk.data.model.checkout.ShippingSchedule
+import id.laukpauk.data.model.delivery.DeliveryPlans
+import id.laukpauk.data.model.promotion.BuyerPromotion
+import id.laukpauk.data.model.setting.BuyerSetting
+import id.laukpauk.data.model.voucher.Voucher
+import id.laukpauk.data.remote.CartApi
+import id.laukpauk.data.remote.CheckoutApi
+import id.laukpauk.data.remote.DeliveryApi
+import id.laukpauk.data.remote.UserApi
+import id.laukpauk.data.remote.VoucherApi
+import id.laukpauk.util.Currency
+import java.time.ZonedDateTime
 
 /**
  * Checkout: the cart total, the buyer's details, wallet and points, the delivery cost, vouchers and promo codes. The
- * cart is read with the saved delivery coordinates; the cart itself is edited by CartRepository.
+ * cart itself is edited by [CartRepository].
  */
-public class CheckoutRepository extends BaseRepository {
+class CheckoutRepository(
+    deps: RepositoryDeps,
+    private val settings: SettingRepository,
+    private val addresses: AddressRepository,
+) : BaseRepository(deps) {
 
-    /** {@link #checkPrerequisites}: the account is not verified yet (OTP verification screen). */
-    public static final int STEP_NOT_VERIFIED = 1;
-    /** The OTP registration was not completed. */
-    public static final int STEP_OTP_NOT_COMPLETED = 2;
-    /** The saved delivery schedule is already closed. */
-    public static final int STEP_SCHEDULE_CLOSED = 3;
-    /** All good: load the checkout data. */
-    public static final int STEP_OK = 4;
+    private val api: CheckoutApi = api(CheckoutApi::class.java)
+    private val cartApi: CartApi = api(CartApi::class.java)
+    private val deliveryApi: DeliveryApi = api(DeliveryApi::class.java)
+    private val userApi: UserApi = api(UserApi::class.java)
+    private val vouchers: VoucherApi = api(VoucherApi::class.java)
 
-    private final CheckoutApi api;
-    private final CartApi cartApi;
-    private final DeliveryApi deliveryApi;
-    private final UserApi userApi;
-    private final SettingRepository settings;
-    private final AddressRepository addresses;
-    private final VoucherApi vouchers;
+    /**
+     * The cart items (by variant) the buyer unchecked on Keranjang: checkout orders the rest, and the unchecked stay
+     * in the cart. Kept while the app runs; out-of-stock items are never ordered.
+     */
+    private val uncheckedVariantIds = HashSet<String>()
 
-    public CheckoutRepository(RepositoryDeps deps, SettingRepository settings, AddressRepository addresses) {
-        super(deps);
-        this.api = api(CheckoutApi.class);
-        this.cartApi = api(CartApi.class);
-        this.deliveryApi = api(DeliveryApi.class);
-        this.userApi = api(UserApi.class);
-        this.settings = settings;
-        this.addresses = addresses;
-        this.vouchers = api(VoucherApi.class);
-    }
-
-    private interface Next<R> {
-        void run(R value);
-    }
-
-    /** Counts down finished requests; runs {@code done} after the last one. */
-    private static final class Join {
-        private int left;
-        private final Runnable done;
-
-        Join(int count, Runnable done) {
-            this.left = count;
-            this.done = done;
-        }
-
-        void step() {
+    /** Counts down finished requests; runs [done] after the last one. */
+    private class Join(private var left: Int, private val done: () -> Unit) {
+        fun step() {
             if (--left == 0) {
-                done.run();
+                done()
             }
         }
     }
 
-    /** enqueue() that always continues: {@code fallback} replaces a failed or empty answer. */
-    private <T, R> void call(Call<T> call, Mapper<T, R> mapper, R fallback, Next<R> next) {
-        enqueue(call, mapper, (Resource<R> res) -> next.run(res.isSuccess() && res.data != null ? res.data : fallback));
-    }
-
-    private static String nz(@Nullable String s) {
-        return s == null ? "" : s;
-    }
-
     /** The saved delivery schedule, or null. */
-    @Nullable
-    public ShippingSchedule savedSchedule() {
-        Map<String, Object> o = session.savedDeliveryScheduleMap();
-        return o == null ? null : deps.apiClient.fromTree(o, ShippingSchedule.class);
-    }
-
-    private String savedLatitude() {
-        return nz(session.getSavedLatitude());
-    }
-
-    private String savedLongitude() {
-        return nz(session.getSavedLongitude());
-    }
+    fun savedSchedule(): ShippingSchedule? =
+        deps.apiClient.fromTree(session.savedDeliveryScheduleMap(), ShippingSchedule::class.java)
 
     /**
-     * Steps before checkout: the buyer's mobile phone is confirmed ({@code mobile_phone_confirmed_at} of the
-     * signed-in user, set by {@code POST buyer/users/mobile_phone/confirm}), then the schedule is still open.
-     * Result is one of the STEP_ constants.
+     * Steps before checkout: the buyer's mobile phone is confirmed (`mobile_phone_confirmed_at` of the signed-in user,
+     * set by `POST buyer/users/mobile_phone/confirm`), then the schedule is still open. Result is one of the STEP_
+     * constants.
      */
-    public void checkPrerequisites(ResultCallback<Integer> callback) {
-        if (!session.isMobilePhoneConfirmed()) {
-            callback.onResult(Resource.success(STEP_NOT_VERIFIED));
-            return;
-        }
-        checkScheduleOpened(callback);
-    }
-
-    /**
-     * The saved schedule is still open when it is one of the options of {@code GET buyer/delivery_plans/now} that
-     * has not started yet; no plan covering now (404) closes it. When the plan can't be read (no connection),
-     * checkout goes on and the backend checks the delivery time.
-     */
-    private void checkScheduleOpened(ResultCallback<Integer> callback) {
-        ShippingSchedule j = savedSchedule();
-        if (j == null) {
-            callback.onResult(Resource.success(STEP_OK));
-            return;
-        }
-        String deliveryTime = j.deliveryTime != null && !j.deliveryTime.trim().isEmpty() ? j.deliveryTime : j.code;
-        enqueue(deliveryApi.deliveryPlanNow(), (DeliveryResponses.PlanNow body) -> body == null ? null : body.data,
-                r -> {
-                    if (!r.isSuccess() && r.code != 404) {
-                        callback.onResult(Resource.success(STEP_OK));
-                        return;
-                    }
-                    boolean open = DeliveryPlans.isOpen(r.isSuccess() ? r.data : null, deliveryTime, ZonedDateTime.now());
-                    callback.onResult(Resource.success(open ? STEP_OK : STEP_SCHEDULE_CLOSED));
-                });
-    }
-
-    /** Checkout goes on only for a grand total above 0 (validated in the app; the backend has no minimum). */
-    public static boolean hasPositiveTotal(long grandTotal) {
-        return grandTotal > 0;
-    }
-
-    /** Totals, delivery cost, wallet, points, buyer details. Always SUCCESS. */
-    /**
-     * The cart items (by variant) the buyer unchecked on Keranjang: checkout orders the rest, and the unchecked
-     * stay in the cart. Kept while the app runs; out-of-stock items are never ordered.
-     */
-    private final java.util.Set<String> uncheckedVariantIds = new java.util.HashSet<>();
-
-    public boolean isOrdered(@androidx.annotation.Nullable BuyerCartItem item) {
-        return item != null && item.productReadyStock && item.quantity > 0
-                && !uncheckedVariantIds.contains(item.productVariantId);
-    }
-
-    public void setOrdered(@androidx.annotation.Nullable String variantId, boolean ordered) {
-        if (variantId == null) {
-            return;
-        }
-        if (ordered) {
-            uncheckedVariantIds.remove(variantId);
+    fun checkPrerequisites(callback: ResultCallback<Int>) {
+        if (session.isMobilePhoneConfirmed) {
+            checkScheduleOpened(callback)
         } else {
-            uncheckedVariantIds.add(variantId);
+            callback.onResult(Resource.success(STEP_NOT_VERIFIED))
+        }
+    }
+
+    /**
+     * The saved schedule is still open when it is one of the options of `GET buyer/delivery_plans/now` that has not
+     * started yet; no plan covering now (404) closes it. When the plan can't be read (no connection), checkout goes on
+     * and the backend checks the delivery time.
+     */
+    private fun checkScheduleOpened(callback: ResultCallback<Int>) {
+        val schedule = savedSchedule()
+        if (schedule == null) {
+            callback.onResult(Resource.success(STEP_OK))
+            return
+        }
+        val deliveryTime = schedule.deliveryTime?.takeIf { it.isNotBlank() } ?: schedule.code
+        enqueue(deliveryApi.deliveryPlanNow(), { it?.data }) { r ->
+            val unknown = !r.isSuccess && r.code != 404
+            val open = unknown || DeliveryPlans.isOpen(r.data, deliveryTime, ZonedDateTime.now())
+            callback.onResult(Resource.success(if (open) STEP_OK else STEP_SCHEDULE_CLOSED))
+        }
+    }
+
+    // ------------------------------------------------------------------ what is ordered
+
+    fun isOrdered(item: BuyerCartItem?): Boolean = item != null && item.productReadyStock && item.quantity > 0 &&
+        item.productVariantId !in uncheckedVariantIds
+
+    fun setOrdered(variantId: String?, ordered: Boolean) {
+        when {
+            variantId == null -> return
+            ordered -> uncheckedVariantIds.remove(variantId)
+            else -> uncheckedVariantIds.add(variantId)
         }
     }
 
     /** After an order: the items left in the cart are checked again. */
-    public void resetOrdered() {
-        uncheckedVariantIds.clear();
+    fun resetOrdered() {
+        uncheckedVariantIds.clear()
     }
 
-    /** The cart items checkout orders: those checked on Keranjang and in stock. */
-    public java.util.List<BuyerCartItem> orderedItems(@androidx.annotation.Nullable java.util.List<BuyerCartItem> items) {
-        java.util.List<BuyerCartItem> ordered = new java.util.ArrayList<>();
-        if (items != null) {
-            for (BuyerCartItem item : items) {
-                if (isOrdered(item)) {
-                    ordered.add(item);
-                }
+    // ------------------------------------------------------------------ the checkout screen's data
+
+    /** Totals, delivery cost, wallet, points, buyer details. Always SUCCESS. */
+    fun loadInit(callback: ResultCallback<CheckoutInit>) {
+        val latitude = session.savedLatitude
+        val longitude = session.savedLongitude
+        enqueue(cartApi.buyerCart(), { it?.data }) { r ->
+            val d = CheckoutInit()
+            // only the items checked on Keranjang are ordered; the rest stay in the cart
+            val ordered = r.data?.items.orEmpty().filterNotNull().filter { isOrdered(it) }
+            d.cartId = r.data?.id
+            d.cartItems = ordered
+            d.shoppingTotal = ordered.sumOf { it.lineTotal() }
+            // "Total Harga (N Barang)": the ordered items' total quantity
+            d.goodsCount = ordered.sumOf { it.quantity }
+            d.enough = hasPositiveTotal(d.shoppingTotal)
+            if (d.enough) {
+                loadRest(d, latitude, longitude, callback)
+            } else {
+                callback.onResult(Resource.success(d))
             }
         }
-        return ordered;
     }
 
-    public void loadInit(ResultCallback<CheckoutInit> callback) {
-        final CheckoutInit d = new CheckoutInit();
-        final String lat = savedLatitude();
-        final String lng = savedLongitude();
-        // the shopping total is the ordered items of the buyer's cart (GET buyer/cart): Σ unit price × quantity
-        this.<CartResponses.BuyerCartEnvelope, BuyerCart>call(cartApi.buyerCart(),
-                b -> b.data, null, cart -> {
-                    // only the items checked on Keranjang are ordered; the rest stay in the cart
-                    java.util.List<BuyerCartItem> ordered = orderedItems(cart == null ? null : cart.items);
-                    long total = 0L;
-                    long count = 0L;
-                    for (BuyerCartItem item : ordered) {
-                        total += item.lineTotal();
-                        count += Math.max(0L, item.quantity);
-                    }
-                    d.shoppingTotal = total;
-                    d.cartId = cart == null ? null : cart.id;
-                    d.cartItems = ordered;
-                    // "Total Harga (N Barang)": the ordered items' total quantity
-                    d.goodsCount = count;
-                    if (!hasPositiveTotal(total)) {
-                        callback.onResult(Resource.success(d));
-                        return;
-                    }
-                    d.enough = true;
-                    loadRest(d, lat, lng, callback);
-                });
-    }
-
-    private void loadRest(final CheckoutInit d, String lat, String lng, ResultCallback<CheckoutInit> callback) {
-        final Join all = new Join(2, () -> callback.onResult(Resource.success(d)));
-
+    private fun loadRest(
+        d: CheckoutInit,
+        latitude: String?,
+        longitude: String?,
+        callback: ResultCallback<CheckoutInit>,
+    ) {
+        val all = Join(2) { callback.onResult(Resource.success(d)) }
         // the buyer (GET buyer/users/me): name, phone, wallet and points
-        this.<AccountResponses.Me, UserDetail>call(userApi.me(), UserRepository::me, null, user -> {
-            if (user != null) {
-                d.name = nz(user.name);
-                d.phoneNumber = nz(user.phoneNumber);
-                d.myWalletTotal = user.walletOrZero();
-                d.point = user.pointsOrZero();
+        enqueue(userApi.me(), { it?.data }) { r ->
+            r.data?.let { user ->
+                d.name = user.name.orEmpty()
+                d.phoneNumber = user.phoneNumber.orEmpty()
+                d.myWalletTotal = user.walletOrZero()
+                d.point = user.pointsOrZero()
             }
-            all.step();
-        });
-        loadShipping(d, lat, lng, all);
+            all.step()
+        }
+        loadShipping(d, latitude, longitude, all)
     }
 
     /**
-     * The delivery cost: {@code distance_km} of the delivery address ({@code GET buyer/delivery_addresses}, the
-     * address at the saved point) times {@code delivery_cost_per_km} of {@code GET buyer/setting}. Without both,
-     * {@code complete} stays false.
+     * The delivery cost: `distance_km` of the delivery address (`GET buyer/delivery_addresses`, the address at the
+     * saved point) times `delivery_cost_per_km` of `GET buyer/setting`. Without both, `complete` stays false.
      */
-    private void loadShipping(final CheckoutInit d, String lat, String lng, final Join all) {
-        final BuyerAddress[] address = {null};
-        final BuyerSetting[] setting = {null};
-        final Join inner = new Join(2, () -> {
-            if (address[0] != null) {
+    private fun loadShipping(d: CheckoutInit, latitude: String?, longitude: String?, all: Join) {
+        var address: BuyerAddress? = null
+        var setting: BuyerSetting? = null
+        val both = Join(2) {
+            address?.let {
                 // "Alamat Lengkap Penerima": street_address of the chosen delivery address
-                d.address = nz(address[0].streetAddress);
-                d.deliveryAddressId = address[0].id;
+                d.address = it.streetAddress.orEmpty()
+                d.deliveryAddressId = it.id
             }
-            if (address[0] != null && setting[0] != null) {
-                d.distanceKm = address[0].distanceKm;
-                d.deliveryCostPerKm = setting[0].deliveryCostPerKm;
-                d.voucherEnabled = setting[0].voucherEnabled;
-                d.totalShippingFee = deliveryCost(d.distanceKm, d.deliveryCostPerKm);
-                d.shippingFeeExplanation = explanation(d.distanceKm, d.deliveryCostPerKm);
-                d.complete = true;
+            val at = address
+            val costs = setting
+            if (at != null && costs != null) {
+                d.distanceKm = at.distanceKm
+                d.deliveryCostPerKm = costs.deliveryCostPerKm
+                d.voucherEnabled = costs.voucherEnabled
+                d.totalShippingFee = deliveryCost(d.distanceKm, d.deliveryCostPerKm)
+                d.shippingFeeExplanation = explanation(d.distanceKm, d.deliveryCostPerKm)
+                d.complete = true
             }
-            all.step();
-        });
-        addresses.list(r -> {
-            address[0] = r.isSuccess() ? AddressRepository.at(r.data, lat, lng) : null;
-            inner.step();
-        });
-        settings.getBuyerSetting(r -> {
-            setting[0] = r.isSuccess() ? r.data : null;
-            inner.step();
-        });
+            all.step()
+        }
+        addresses.list { r ->
+            address = AddressRepository.at(r.data, latitude, longitude)
+            both.step()
+        }
+        settings.getBuyerSetting { r ->
+            setting = r.data
+            both.step()
+        }
     }
 
-    /** Delivery cost in rupiah: the distance (whole km) times the cost per km. */
-    public static long deliveryCost(long distanceKm, long costPerKm) {
-        return Math.max(0, distanceKm) * Math.max(0, costPerKm);
-    }
-
-    static String explanation(long distanceKm, long costPerKm) {
-        return "Ongkir dihitung dari jarak pengantaran " + Currency.formatUnit(distanceKm, "KM")
-                + " dengan tarif " + Currency.formatRupiah(costPerKm, 0) + " per km.";
-    }
+    // ------------------------------------------------------------------ vouchers and promo codes
 
     /**
-     * The buyer's vouchers usable for this cart grand total ({@code GET buyer/vouchers?purchase=...}): active, with
-     * {@code minimum_purchase} at most the total. Empty list when none (also on 404).
+     * The buyer's vouchers usable for this cart grand total (`GET buyer/vouchers?purchase=...`): active, with
+     * `minimum_purchase` at most the total.
      */
-    public LiveData<Resource<List<Voucher>>> getVouchers(long cartGrandTotal) {
-        return load(vouchers.buyerVouchers(Math.max(0, cartGrandTotal)), VoucherRepository::rows);
-    }
+    fun getVouchers(cartGrandTotal: Long): LiveData<Resource<List<Voucher>>> =
+        load(vouchers.buyerVouchers(cartGrandTotal.coerceAtLeast(0))) { VoucherRepository.rows(it) }
 
     /** Voucher chosen: remembers it as the used voucher. */
-    public void selectVoucher(Voucher voucher) {
-        session.setUsedVoucher(voucher.id);
+    fun selectVoucher(voucher: Voucher) {
+        session.usedVoucher = voucher.id
     }
 
-    public void clearUsedVoucher() {
-        session.clearUsedVoucher();
+    fun clearUsedVoucher() {
+        session.clearUsedVoucher()
     }
 
     /**
-     * {@code GET buyer/promotions/:promo_code}: SUCCESS with the promotion when the buyer can use the code; ERROR 404
-     * when the code is not valid for them (unknown, inactive, out of its dates or over the buyer's quota).
+     * `GET buyer/promotions/:promo_code`: SUCCESS with the promotion when the buyer can use the code; ERROR 404 when
+     * the code is not valid for them (unknown, inactive, out of its dates or over the buyer's quota).
      */
-    public void getBuyerPromotion(String promoCode, ResultCallback<BuyerPromotion> callback) {
-        enqueue(api.buyerPromotion(promoCode), (BuyerPromotionResponses.One body) -> body == null ? null : body.data,
-                callback);
+    fun getBuyerPromotion(promoCode: String, callback: ResultCallback<BuyerPromotion>) {
+        enqueue(api.buyerPromotion(promoCode), { it?.data }, callback)
+    }
+
+    companion object {
+        /** [checkPrerequisites]: the account is not verified yet (OTP verification screen). */
+        const val STEP_NOT_VERIFIED = 1
+
+        /** The OTP registration was not completed. */
+        const val STEP_OTP_NOT_COMPLETED = 2
+
+        /** The saved delivery schedule is already closed. */
+        const val STEP_SCHEDULE_CLOSED = 3
+
+        /** All good: load the checkout data. */
+        const val STEP_OK = 4
+
+        /** Checkout goes on only for a grand total above 0 (validated in the app; the backend has no minimum). */
+        @JvmStatic
+        fun hasPositiveTotal(grandTotal: Long): Boolean = grandTotal > 0
+
+        /** Delivery cost in rupiah: the distance (whole km) times the cost per km. */
+        @JvmStatic
+        fun deliveryCost(distanceKm: Long, costPerKm: Long): Long =
+            distanceKm.coerceAtLeast(0) * costPerKm.coerceAtLeast(0)
+
+        private fun explanation(distanceKm: Long, costPerKm: Long): String =
+            "Ongkir dihitung dari jarak pengantaran ${Currency.formatUnit(distanceKm, "KM")}" +
+                " dengan tarif ${Currency.formatRupiah(costPerKm, 0)} per km."
     }
 }
