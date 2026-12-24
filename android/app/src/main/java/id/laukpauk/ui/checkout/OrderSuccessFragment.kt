@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The order was placed (`POST buyer/transactions`). Arguments: [ARG_TRANSACTION] (the transaction as JSON text),
- * `removeTransactionSession` (empties the cart and the delivery selection).
+ * `removeTransactionSession` (forgets the voucher and the delivery selection).
  */
 class OrderSuccessFragment : Fragment() {
 

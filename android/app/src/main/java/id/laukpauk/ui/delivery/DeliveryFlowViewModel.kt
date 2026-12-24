@@ -48,7 +48,7 @@ data class DeliveryState(
     val selected: DeliverySchedule? = null,
 )
 
-/** State machine of [DeliveryFlow.ask], the activity's, so it survives rotation; [DeliveryFlowHost] shows it. */
+/** State machine of [DeliveryFlow.ask], the activity's, so it survives rotation; [DeliveryFlowDialogs] shows it. */
 class DeliveryFlowViewModel(
     private val delivery: DeliveryRepository,
     private val cart: CartRepository,

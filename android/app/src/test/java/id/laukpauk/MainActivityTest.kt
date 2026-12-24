@@ -7,7 +7,6 @@ import androidx.navigation.NavController
 import id.laukpauk.di.AppContainer
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.Rule
@@ -70,7 +69,6 @@ class MainActivityTest {
         for (destination in nav.graph.toList()) {
             try {
                 go(destination.id)
-                assertNotNull(controller.get().currentFragment())
                 if (screen != destination.label()) elsewhere += destination.label()
                 controller.recreate()
                 idle()

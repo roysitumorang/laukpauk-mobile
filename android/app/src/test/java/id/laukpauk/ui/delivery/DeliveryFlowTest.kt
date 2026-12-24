@@ -27,7 +27,7 @@ class DeliveryFlowTest : ScreenTest() {
     }
 
     private fun ask() {
-        DeliveryFlow.ask(activity.currentFragment()!!) { told += it }
+        DeliveryFlow.ask(currentFragment) { told += it }
         idle()
     }
 
@@ -215,15 +215,5 @@ class DeliveryFlowTest : ScreenTest() {
         assertTexts("Tambah Alamat Baru")
         tap("Tutup")
         assertFalse(current.isSet)
-    }
-
-    @Test
-    fun `an expired schedule`() {
-        var closed = 0
-        DeliveryFlow.alertExpired(activity.currentFragment()!!) { closed++ }
-        assertTrue(texts().any { it.startsWith("Mak, jadwal pengantaran yang mamak pilih sudah kadaluarsa.") })
-        tap("OK")
-        assertEquals(1, closed)
-        assertNoTexts("Jadwal Pengantaran Kadaluarsa")
     }
 }

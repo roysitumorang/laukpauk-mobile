@@ -29,7 +29,7 @@ public class BuyerNotificationsTest {
         BuyerNotification order = e.data.rows.get(0);
         BuyerNotification message = e.data.rows.get(1);
         assertFalse(order.isRead());
-        assertEquals("t1", MainRouter.transactionIdOf(order.link()));
+        assertEquals("t1", MainRouter.INSTANCE.transactionIdOf(order.link()));
         assertTrue(message.isRead());
         assertNull(message.link());
         assertEquals("https://api.laukpauk.id/photos/p.jpg", message.photo);
