@@ -39,11 +39,15 @@ import id.laukpauk.util.AppExecutors
  * every repository. ViewModels receive the repositories they need through their constructors, via
  * [ViewModelFactory]; Fragments get the container with [from].
  */
-class AppContainer(@JvmField val application: Application) {
+class AppContainer internal constructor(
+    @JvmField val application: Application,
+    createApiClient: (SessionStore) -> ApiClient,
+) {
+    constructor(application: Application) : this(application, { ApiClient(application, it) })
 
     @JvmField val prefs = Prefs(application)
     @JvmField val session = SessionStore(prefs)
-    @JvmField val apiClient = ApiClient(application, session)
+    @JvmField val apiClient = createApiClient(session)
     @JvmField val executors = AppExecutors()
     private val deps = RepositoryDeps(application, apiClient, session, prefs, executors)
 
