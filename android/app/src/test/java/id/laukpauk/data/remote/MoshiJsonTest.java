@@ -24,6 +24,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
+import id.laukpauk.data.model.checkout.CheckoutInit;
+import id.laukpauk.data.model.delivery.DeliverySchedule;
+import id.laukpauk.data.model.delivery.DeliverySelection;
+import id.laukpauk.data.model.delivery.PlaceSuggestion;
 import id.laukpauk.data.model.home.Content;
 import id.laukpauk.data.model.home.ContentItem;
 import id.laukpauk.data.model.home.WalletInfo;
@@ -124,7 +128,8 @@ public class MoshiJsonTest {
     private static final Set<Class<?>> NOT_JSON = new HashSet<>(Arrays.asList(
             BuyerSetting.Contact.class, Content.class, ContentItem.class, WalletInfo.class, Product.class,
             UnitSheetData.class, id.laukpauk.data.model.home.LowestPrice.class,
-            id.laukpauk.data.model.product.LowestPrice.class));
+            id.laukpauk.data.model.product.LowestPrice.class, CheckoutInit.class, DeliverySchedule.class,
+            DeliverySelection.class, PlaceSuggestion.class));
 
     /** Every other class in data/model must be readable by Moshi: a Kotlin one needs @JsonClass. */
     @Test
