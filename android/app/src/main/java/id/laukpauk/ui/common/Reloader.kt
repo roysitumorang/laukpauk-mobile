@@ -53,8 +53,12 @@ class Reloader<T>(private val scope: CoroutineScope, private val fetch: () -> Li
         load()
     }
 
-    fun load() {
+    /** [keepsResult]: the last answer stays while this one loads; false when it is about something else. */
+    fun load(keepsResult: Boolean = true) {
         job?.cancel()
+        if (!keepsResult) {
+            _state.value = LoadState()
+        }
         val source = fetch()
         job = scope.launch {
             source.asFlow().collect { answer ->

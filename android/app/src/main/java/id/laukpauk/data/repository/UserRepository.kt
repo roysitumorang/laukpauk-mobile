@@ -22,12 +22,6 @@ class UserRepository(deps: RepositoryDeps, private val vouchers: VoucherReposito
     /** The signed-in buyer (`GET buyer/users/me`); data is null on an empty answer. */
     fun getDetailUser(): LiveData<Resource<UserDetail>> = load(api.me()) { it?.data }
 
-    /** The wallet balance: `wallet` of `GET buyer/users/me`. */
-    fun getWalletTotal(): LiveData<Resource<Long>> = load(api.me()) { it?.data?.walletOrZero() ?: 0L }
-
-    /** The buyer's points: `points` of `GET buyer/users/me`. */
-    fun getPoint(): LiveData<Resource<Long>> = load(api.me()) { it?.data?.pointsOrZero() ?: 0L }
-
     /** How many vouchers the buyer has for the cart grand total (see [VoucherRepository.countForCart]). */
     fun getVoucherCount(): LiveData<Resource<Int>> {
         val live = MutableLiveData<Resource<Int>>(Resource.loading())

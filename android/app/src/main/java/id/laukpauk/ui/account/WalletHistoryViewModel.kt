@@ -1,108 +1,148 @@
-package id.laukpauk.ui.account;
+package id.laukpauk.ui.account
 
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MediatorLiveData;
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import id.laukpauk.R
+import id.laukpauk.data.Resource
+import id.laukpauk.data.model.account.BuyerPayout
+import id.laukpauk.data.model.account.BuyerWallet
+import id.laukpauk.data.repository.SettingRepository
+import id.laukpauk.data.repository.UserRepository
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+/** What is typed in "Tarik Dana". */
+data class PayoutRequest(
+    val amount: Long,
+    val bankName: String,
+    val accountNumber: String,
+    val accountHolder: String,
+    val note: String,
+)
 
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.account.BuyerWallet;
-import id.laukpauk.data.model.account.BuyerPayout;
-import id.laukpauk.data.repository.PagedList;
-import id.laukpauk.data.repository.BaseRepository;
-import id.laukpauk.data.repository.SettingRepository;
-import id.laukpauk.data.repository.UserRepository;
+/** What is wrong with the amount of a payout. */
+sealed interface AmountError {
+    data object BelowMinimum : AmountError
+    data object ExceedsWallet : AmountError
 
-/** HistoriDompet: the wallet history ({@code GET buyer/wallets}) in tabs Semua / Potongan Transaksi / Pengembalian. */
-public class WalletHistoryViewModel extends ViewModel {
+    /** The backend's message. */
+    data class Other(val message: String) : AmountError
+}
 
-    /** The tabs' {@code wallet_transfer_type}s, in order: all, spent on transactions, refunds. */
-    @SuppressWarnings("unchecked")
-    static final List<Integer>[] TAB_TYPES = new List[]{null, Collections.singletonList(BuyerWallet.TYPE_PAYMENT),
-            Arrays.asList(BuyerWallet.TYPE_CANCELLATION_REFUND, BuyerWallet.TYPE_REVISION_REFUND,
-                    BuyerWallet.TYPE_PAYOUT_REJECTED)};
+/** The open "Tarik Dana" form. */
+data class PayoutForm(
+    val amountError: AmountError? = null,
+    val isBankMissing: Boolean = false,
+    val isNumberWrong: Boolean = false,
+    val isHolderMissing: Boolean = false,
+    val isSending: Boolean = false,
+) {
+    val isValid: Boolean
+        get() = amountError == null && !isBankMissing && !isNumberWrong && !isHolderMissing
+}
 
-    private final UserRepository repository;
-    private final SettingRepository settings;
-    /** The latest payout ("Tarik Dana"), for the card above the history; null without one. */
-    private final MutableLiveData<BuyerPayout> payout = new MutableLiveData<>();
-    /** The setting's minimum_payout_amount; 0 until it is read. */
-    private final MutableLiveData<Long> minimumPayout = new MutableLiveData<>(0L);
-    private final MutableLiveData<Integer> type = new MutableLiveData<>(0);
-    private final MediatorLiveData<Resource<List<BuyerWallet>>> history = new MediatorLiveData<>();
-    private PagedList<BuyerWallet> source;
-    private boolean loaded;
+data class PayoutState(
+    /** The latest payout, for the card above the history; null without one. */
+    val latest: BuyerPayout? = null,
+    /** The setting's `minimum_payout_amount`; 0 until it is read. */
+    val minimum: Long = 0,
+    /** Null: not open. */
+    val form: PayoutForm? = null,
+)
 
-    public WalletHistoryViewModel(UserRepository repository, SettingRepository settings, int initialType) {
-        this.repository = repository;
-        this.settings = settings;
-        type.setValue(initialType);
+/** Histori Dompet: the wallet history in tabs, and "Tarik Dana". */
+class WalletHistoryViewModel(
+    private val repository: UserRepository,
+    private val settings: SettingRepository,
+    initialTab: Int,
+) : ViewModel() {
+
+    val history = History(viewModelScope, initialTab) { tab ->
+        loadPayout()
+        repository.getWallets(TAB_TYPES[tab])
     }
 
-    public LiveData<Integer> getType() {
-        return type;
-    }
+    private val _payout = MutableStateFlow(PayoutState())
+    val payout: StateFlow<PayoutState> = _payout.asStateFlow()
 
-    public LiveData<Resource<List<BuyerWallet>>> getHistory() {
-        return history;
-    }
+    private val _messages = Channel<Int>(Channel.BUFFERED)
 
-    public boolean isLoaded() {
-        return loaded;
-    }
+    /** String resources, each told once. */
+    val messages: Flow<Int> = _messages.receiveAsFlow()
 
-    public void selectType(int value) {
-        Integer current = type.getValue();
-        if (current == null || current != value) {
-            type.setValue(value);
-            load();
+    /** The latest payout and the minimum, with each load of the history. */
+    private fun loadPayout() {
+        repository.latestPayout { r -> if (r.isSuccess) _payout.update { it.copy(latest = r.data) } }
+        settings.getBuyerSetting { r ->
+            r.data?.let { setting -> _payout.update { it.copy(minimum = setting.minimumPayoutAmount) } }
         }
     }
 
-    public LiveData<BuyerPayout> getPayout() {
-        return payout;
-    }
+    fun openForm() = _payout.update { it.copy(form = PayoutForm()) }
 
-    public LiveData<Long> getMinimumPayout() {
-        return minimumPayout;
-    }
+    fun closeForm() = _payout.update { it.copy(form = null) }
 
-    /** "Tarik Dana": on success the history, the wallet and the payout card are reloaded. */
-    public void requestPayout(long amount, String bankName, String bankAccountNumber, String bankAccountHolder,
-                              String note, BaseRepository.ResultCallback<BuyerPayout> callback) {
-        repository.requestPayout(amount, bankName, bankAccountNumber, bankAccountHolder, note, result -> {
-            if (result.isSuccess()) {
-                load();
+    fun send(request: PayoutRequest) {
+        val form = PayoutForm(
+            AmountError.BelowMinimum.takeIf { request.amount < payout.value.minimum.coerceAtLeast(1) },
+            isBankMissing = request.bankName.isEmpty(),
+            isNumberWrong = !DIGITS.matches(request.accountNumber.replace(" ", "")),
+            isHolderMissing = request.accountHolder.isEmpty(),
+        )
+        _payout.update { it.copy(form = form.copy(isSending = form.isValid)) }
+        if (form.isValid) {
+            with(request) {
+                repository.requestPayout(amount, bankName, accountNumber, accountHolder, note, ::take)
             }
-            callback.onResult(result);
-        });
+        }
     }
 
-    /** First open, a tab change and pull-to-refresh: the history, the latest payout and the minimum. */
-    public void load() {
-        loaded = true;
-        repository.latestPayout(r -> payout.setValue(r.isSuccess() ? r.data : payout.getValue()));
-        settings.getBuyerSetting(r -> {
-            if (r.isSuccess() && r.data != null) {
-                minimumPayout.setValue(r.data.minimumPayoutAmount);
+    /** On success the history, the wallet and the payout card are reloaded. */
+    private fun take(answer: Resource<BuyerPayout>) {
+        val message = answer.message.orEmpty()
+        when {
+            answer.isSuccess -> {
+                history.rows.load()
+                close(R.string.account_payout_sent)
             }
-        });
-        if (source != null) {
-            history.removeSource(source.rows());
+            message == UserRepository.PAYOUT_PENDING -> close(R.string.account_payout_pending_exists)
+            message == UserRepository.PAYOUT_EXCEEDS_WALLET -> refuse(AmountError.ExceedsWallet)
+            message.startsWith("amount:") -> refuse(AmountError.Other(message))
+            else -> {
+                refuse(null)
+                _messages.trySend(R.string.account_payout_failed)
+            }
         }
-        Integer j = type.getValue();
-        source = repository.getWallets(TAB_TYPES[j == null || j < 0 || j >= TAB_TYPES.length ? 0 : j]);
-        history.addSource(source.rows(), history::setValue);
     }
 
-    /** The next page, when the buyer scrolls to the end of the list. */
-    public void loadMore() {
-        if (source != null) {
-            source.loadMore();
-        }
+    private fun close(@StringRes message: Int) {
+        closeForm()
+        _messages.trySend(message)
+    }
+
+    private fun refuse(error: AmountError?) =
+        _payout.update { it.copy(form = it.form?.copy(amountError = error, isSending = false)) }
+
+    companion object {
+        /** The tab of what transactions took from the wallet. */
+        const val TAB_DEDUCTIONS = 1
+
+        /** The tabs' `wallet_transfer_type`s, in order: all, spent on transactions, refunds. */
+        private val TAB_TYPES = listOf(
+            null,
+            listOf(BuyerWallet.TYPE_PAYMENT),
+            listOf(BuyerWallet.TYPE_CANCELLATION_REFUND, BuyerWallet.TYPE_REVISION_REFUND, BuyerWallet.TYPE_PAYOUT_REJECTED),
+        )
+
+        private val DIGITS = Regex("\\d+")
+
+        /** Digits only ("50.000" and "50000" alike); 0 when there are none. */
+        fun parseAmount(value: String): Long = value.filter { it in '0'..'9' }.toLongOrNull() ?: 0
     }
 }
