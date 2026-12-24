@@ -8,15 +8,15 @@ import com.squareup.moshi.JsonClass
  */
 @JsonClass(generateAdapter = true)
 open class HomeProduct {
-    @JvmField var id: String? = null
-    @JvmField var name: String? = null
-    @JvmField var photo: String? = null
-    @JvmField var productCategoryName: String? = null
-    @JvmField var shortDescription: String? = null
+    var id: String? = null
+    var name: String? = null
+    var photo: String? = null
+    var productCategoryName: String? = null
+    var shortDescription: String? = null
     /** Missing = available. */
-    @JvmField var stockAvailable: Boolean? = null
+    var stockAvailable: Boolean? = null
     /** Active promos; only "is there any" matters (dynamic: array, or false/"" when none). */
-    @JvmField var promo: Any? = null
+    var promo: Any? = null
 
     val isStockAvailable: Boolean
         get() = stockAvailable ?: true

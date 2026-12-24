@@ -9,7 +9,6 @@
     <string name="checkout_total">TOTAL</string>
     <string name="checkout_pay">Bayar</string>
     <string name="checkout_form_incomplete">Anda harus melengkapi terlebih dahulu data - data yang diperlukan</string>
-    <string name="checkout_ok">OK</string>
     <string name="checkout_load_failed">Data checkout gagal dimuat. Tarik ke bawah untuk mencoba lagi.</string>
     <string name="checkout_insufficient">Anda tidak dapat checkout karena total belanja anda Rp 0. Tambahkan produk ke keranjang dulu ya!</string>
     <string name="checkout_schedule_closed_title">Jadwal Pengantaran</string>

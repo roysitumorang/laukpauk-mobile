@@ -106,7 +106,6 @@ android {
 
     buildFeatures {
         buildConfig = true
-        viewBinding = true
         compose = true
     }
 
@@ -134,7 +133,6 @@ dependencies {
 
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 
-    // AndroidX / Material
     // Jetpack Compose: the BOM sets the versions of all androidx.compose libraries. The next one (2026.11.01), and
     // Coil 3.7.0, need compileSdk 37.1.
     def composeBom = platform('androidx.compose:compose-bom:2026.09.00')
@@ -154,16 +152,10 @@ dependencies {
     implementation 'androidx.core:core:1.20.0'
     // applies src/main/baseline-prof.txt on installs that don't come from Play
     implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
-    implementation 'androidx.recyclerview:recyclerview:1.4.0'
-    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
-    implementation 'androidx.viewpager2:viewpager2:1.1.0'
-    implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
 
     // Architecture: ViewModel + LiveData, Navigation (single-Activity app)
     implementation 'androidx.lifecycle:lifecycle-viewmodel:2.11.1'
     implementation 'androidx.lifecycle:lifecycle-livedata:2.11.1'
-    implementation 'androidx.lifecycle:lifecycle-common-java8:2.11.1'
     implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1'
     implementation 'androidx.navigation:navigation-compose:2.10.2'
     // the screens' routes (ui/nav/Screen)
@@ -178,7 +170,6 @@ dependencies {
     // Writes the JSON adapters of the Kotlin DTOs (@JsonClass(generateAdapter = true)) at build time
     ksp 'com.squareup.moshi:moshi-kotlin-codegen:1.15.2'
     kspTest 'com.squareup.moshi:moshi-kotlin-codegen:1.15.2'
-    implementation 'com.github.bumptech.glide:glide:5.0.10'
 
     // Google Play services: location and the map
     implementation 'com.google.android.gms:play-services-maps:20.1.0'

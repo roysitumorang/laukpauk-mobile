@@ -10,11 +10,11 @@ import java.time.format.DateTimeParseException
  * it (a wa.me message, or the store's bot started with the code), the challenge to poll with, and when it expires.
  */
 class WhatsappCode(
-    @JvmField val code: String,
-    @JvmField val challenge: String,
-    @JvmField val channel: String,
-    @JvmField val link: String,
-    @JvmField val expiresAtMillis: Long,
+    val code: String,
+    val challenge: String,
+    val channel: String,
+    val link: String,
+    val expiresAtMillis: Long,
 ) {
 
     /** The code goes through Telegram rather than WhatsApp. */
@@ -29,7 +29,6 @@ class WhatsappCode(
          * From the backend's data (`code, challenge, channel, link, expired_at`); an older backend answers only
          * `whatsapp` for the link, meaning WhatsApp. Null when it isn't one.
          */
-        @JvmStatic
         fun from(data: Map<String, *>?): WhatsappCode? {
             val code = Json.str(data, "code")
             val challenge = Json.str(data, "challenge")

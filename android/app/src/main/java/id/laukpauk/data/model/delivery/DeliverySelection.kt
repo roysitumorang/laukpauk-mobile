@@ -9,15 +9,14 @@ package id.laukpauk.data.model.delivery
  * @property dayDelivery The schedule's day label (sent as `dayDelivery`).
  */
 class DeliverySelection(
-    @JvmField val isSet: Boolean,
-    @JvmField val latitude: String?,
-    @JvmField val longitude: String?,
-    @JvmField val address: String?,
-    @JvmField val deliveryScheduleCode: String?,
-    @JvmField val dayDelivery: String?,
+    val isSet: Boolean,
+    val latitude: String?,
+    val longitude: String?,
+    val address: String?,
+    val deliveryScheduleCode: String?,
+    val dayDelivery: String?,
 ) {
     companion object {
-        @JvmField
         val NOT_SET = DeliverySelection(false, null, null, null, null, null)
     }
 }

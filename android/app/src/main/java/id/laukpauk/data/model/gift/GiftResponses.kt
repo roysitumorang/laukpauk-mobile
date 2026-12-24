@@ -7,6 +7,6 @@ object GiftResponses {
     /** `GET buyer/gifts`: the gifts valid now in `data` ([] while gifts are off). */
     @JsonClass(generateAdapter = true)
     class Gifts {
-        @JvmField var data: List<Gift?>? = null
+        var data: List<Gift?>? = null
     }
 }

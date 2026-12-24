@@ -9,9 +9,9 @@ import com.squareup.moshi.JsonClass
 @JsonClass(generateAdapter = true)
 class SearchHistory() {
     /** The server's id; null on the phone. */
-    @JvmField var id: String? = null
-    @JvmField var title: String? = null
-    @JvmField var onTime: String? = null
+    var id: String? = null
+    var title: String? = null
+    var onTime: String? = null
 
     constructor(title: String?, onTime: String?) : this(null, title, onTime)
 

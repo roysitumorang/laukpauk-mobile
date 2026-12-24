@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import id.laukpauk.ui.theme.LaukpaukColors
 import id.laukpauk.ui.theme.LaukpaukTheme
 
-/** One of several choices: light green when chosen, a grey outline otherwise (`Widget.Laukpauk.Chip.Choice` in XML). */
+/** One of several choices: light green when chosen, a grey outline otherwise. */
 @Composable
 fun ChoiceChip(
     text: String,

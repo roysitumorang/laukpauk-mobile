@@ -6,6 +6,5 @@ import id.laukpauk.BuildConfig
 object Environment {
 
     /** A development build: shows developer tools such as the payment simulation. */
-    @JvmStatic
     fun isDevelopment(): Boolean = BuildConfig.ENVIRONMENT == "development"
 }

@@ -1,4 +1,4 @@
-# Laukpauk — native Android (Java)
+# Laukpauk — native Android (Kotlin)
 
 The Laukpauk buyer app. Package name `id.laukpauk`, so it ships as an update to the existing Play listing; users of
 the app's first version stay signed in (`data/local/Prefs` moves that version's stored values into the app's own
@@ -72,7 +72,7 @@ Data layer                                              data/repository/XxxRepos
 | `data/remote` | Retrofit interfaces, `ApiClient` (OkHttp + Moshi; JSON bodies, and the `X-Version-Code`, `X-Request-Id` and `Authorization: Bearer` headers on every backend request), `LenientJsonAdapterFactory` (the backend sends `"1"`/`1`/`true`, `""`/`false` for missing objects) |
 | `data/model/<feature>` | typed JSON DTOs: public fields named like the JSON keys, `@Json(name = …)` where they differ. Genuinely dynamic payloads are untyped trees (`Map<String, Object>` / `List<Object>`, read with `util/Json`; whole numbers are `Long`, see `util/JsonTreeAdapter`). A DTO needs `@JsonClass(generateAdapter = true)` and nullable strings, objects and lists; `KotlinDtoTest` shows the pattern |
 | `data/local` | `Prefs` (the stored values; moves the first version's values over once, so its users stay signed in) and `SessionStore` |
-| `di` | `AppContainer` (generated) and `ViewModelFactory` |
+| `di` | `AppContainer` (generated) |
 | `util` | stateless helpers and constants (`Json`, `Currency`, `ServerPath`, …) |
 
 ### Navigation
@@ -177,13 +177,14 @@ notification opens `MainActivity` with the data as extras and `MainRouter.handle
 | Need | Library |
 | --- | --- |
 | HTTP | Retrofit 3 + OkHttp 5 + Moshi (`data/remote`) |
-| State | ViewModel + LiveData, shared state in repositories (`cartCount()`, `selection()`, `unreadCount()`) |
+| Screens | Jetpack Compose, Material 3, Navigation Compose |
+| Images | Coil |
+| State | ViewModel + `StateFlow`; shared state as LiveData in repositories (`cartCount()`, `selection()`, `unreadCount()`) |
 | Stored values | `SharedPreferences` (`data/local/Prefs`) |
 | Location and map | Play services Fused Location, Maps SDK `MapView` |
 | Push notifications | Firebase Cloud Messaging (`push/`, `data/repository/PushRepository`) |
 | App links | Android App Links (`lp.me`). Firebase Dynamic Links shut down on Aug 25, 2025; `lp2021.page.link` links return 404 |
 | Photos | Photo picker / camera (`ui/common/ImagePicker`) |
-| Carousels | `ViewPager2` / RecyclerView |
 | Opening links, calls, sharing | `ACTION_VIEW` / `ACTION_DIAL` / `ACTION_SEND` |
 
 ## Not verified yet

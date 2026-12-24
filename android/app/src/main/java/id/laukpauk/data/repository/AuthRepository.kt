@@ -27,10 +27,10 @@ class AuthRepository(
      * required"); null otherwise.
      */
     class LoginResult internal constructor(
-        @JvmField val authenticated: Boolean,
-        @JvmField val message: String = "",
-        @JvmField val phoneConfirmed: Boolean = false,
-        @JvmField val otp: WhatsappCode? = null,
+        val authenticated: Boolean,
+        val message: String = "",
+        val phoneConfirmed: Boolean = false,
+        val otp: WhatsappCode? = null,
     )
 
     /**
@@ -39,9 +39,9 @@ class AuthRepository(
      * @property failed true when the server refused the registration (a 4xx answer) or sent no user.
      */
     class RegisterResult internal constructor(
-        @JvmField val success: Boolean,
-        @JvmField val failed: Boolean,
-        @JvmField val message: String,
+        val success: Boolean,
+        val failed: Boolean,
+        val message: String,
     )
 
     private val api: AuthApi = api(AuthApi::class.java)

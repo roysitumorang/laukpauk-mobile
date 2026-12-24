@@ -3,6 +3,8 @@ package id.laukpauk.ui.delivery
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import id.laukpauk.data.Resource
 import id.laukpauk.data.model.address.BuyerAddress
 import id.laukpauk.data.model.delivery.DeliverySchedule
@@ -10,7 +12,6 @@ import id.laukpauk.data.repository.AddressRepository
 import id.laukpauk.data.repository.CartRepository
 import id.laukpauk.data.repository.DeliveryRepository
 import id.laukpauk.di.AppContainer
-import id.laukpauk.di.ViewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -247,8 +248,8 @@ class DeliveryFlowViewModel(
     companion object {
         fun of(activity: ComponentActivity): DeliveryFlowViewModel {
             val c = AppContainer.from(activity)
-            val factory = ViewModelFactory.of {
-                DeliveryFlowViewModel(c.deliveryRepository, c.cartRepository, c.addressRepository)
+            val factory = viewModelFactory {
+                initializer { DeliveryFlowViewModel(c.deliveryRepository, c.cartRepository, c.addressRepository) }
             }
             return ViewModelProvider(activity, factory)[DeliveryFlowViewModel::class.java]
         }

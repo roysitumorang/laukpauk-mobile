@@ -12,40 +12,40 @@ import java.util.Locale
 /** A buyer voucher (`GET buyer/vouchers` -> `data[]`). */
 @JsonClass(generateAdapter = true)
 class Voucher {
-    @JvmField var id: String? = null
-    @JvmField var name: String? = null
+    var id: String? = null
+    var name: String? = null
     /** Full URL of the picture (`photo_url`; `photo` is its file name). */
-    @Json(name = "photo_url") @JvmField var photo: String? = null
-    @Json(name = "minimum_purchase") @JvmField var minimumShopping: Long = 0
+    @Json(name = "photo_url") var photo: String? = null
+    @Json(name = "minimum_purchase") var minimumShopping: Long = 0
     /** The deduction in rupiah. */
-    @Json(name = "discount") @JvmField var value: Long = 0
+    @Json(name = "discount") var value: Long = 0
     /** How many times a buyer may use it. */
-    @Json(name = "quota_per_buyer") @JvmField var quotaPerBuyer: Long = 0
-    @Json(name = "voucher_type") @JvmField var voucherType: Int = 0
-    @Json(name = "voucher_type_name") @JvmField var voucherTypeName: String? = null
-    @JvmField var code: String? = null
-    @JvmField var description: String? = null
+    @Json(name = "quota_per_buyer") var quotaPerBuyer: Long = 0
+    @Json(name = "voucher_type") var voucherType: Int = 0
+    @Json(name = "voucher_type_name") var voucherTypeName: String? = null
+    var code: String? = null
+    var description: String? = null
     /** e.g. "2026-11-01T00:00:00+07:00". */
-    @Json(name = "effective_start_date") @JvmField var effectiveStartDate: String? = null
-    @Json(name = "effective_end_date") @JvmField var effectiveEndDate: String? = null
+    @Json(name = "effective_start_date") var effectiveStartDate: String? = null
+    @Json(name = "effective_end_date") var effectiveEndDate: String? = null
     /** Time of day with its UTC offset, e.g. "0001-01-01T08:00:00+07:00" (the date part is not used). */
-    @Json(name = "effective_start_time") @JvmField var effectiveStartTime: String? = null
-    @Json(name = "effective_end_time") @JvmField var effectiveEndTime: String? = null
+    @Json(name = "effective_start_time") var effectiveStartTime: String? = null
+    @Json(name = "effective_end_time") var effectiveEndTime: String? = null
     /**
      * The products the voucher doesn't apply to, with all their variants: their cart items count toward neither the
      * minimum purchase nor the discount. The list (`GET buyer/vouchers`) answers their ids, the detail also
      * their names and photos.
      */
-    @Json(name = "excluded_products_count") @JvmField var excludedProductsCount: Long = 0
-    @Json(name = "excluded_product_ids") @JvmField var excludedProductIds: List<String?>? = null
-    @Json(name = "excluded_products") @JvmField var excludedProducts: List<ExcludedProduct?>? = null
+    @Json(name = "excluded_products_count") var excludedProductsCount: Long = 0
+    @Json(name = "excluded_product_ids") var excludedProductIds: List<String?>? = null
+    @Json(name = "excluded_products") var excludedProducts: List<ExcludedProduct?>? = null
 
     /** A product the voucher doesn't apply to (`excluded_products[]` of the detail). */
     @JsonClass(generateAdapter = true)
     class ExcludedProduct {
-        @Json(name = "product_id") @JvmField var productId: String? = null
-        @Json(name = "product_name") @JvmField var productName: String? = null
-        @Json(name = "product_photo_url") @JvmField var productPhoto: String? = null
+        @Json(name = "product_id") var productId: String? = null
+        @Json(name = "product_name") var productName: String? = null
+        @Json(name = "product_photo_url") var productPhoto: String? = null
     }
 
     /** The voucher reduces the delivery cost; otherwise the shopping cost. */

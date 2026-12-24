@@ -48,7 +48,6 @@ class VoucherRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
     companion object {
         /** `data` of `GET buyer/vouchers`, never null. */
-        @JvmStatic
         fun rows(body: VoucherResponses.BuyerVouchers?): List<Voucher> = body?.data.orEmpty().filterNotNull()
     }
 }

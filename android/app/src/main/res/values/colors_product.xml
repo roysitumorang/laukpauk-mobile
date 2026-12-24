@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="product_overlay">#CFFFFFFF</color>
-    <color name="product_ripple">#33000000</color>
 </resources>

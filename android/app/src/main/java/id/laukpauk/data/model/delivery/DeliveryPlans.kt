@@ -21,7 +21,6 @@ object DeliveryPlans {
      * session (Pagi / Siang / Sore / Malam), hours ("08:00 - 09:00" with `delivery_time_interval`); a slot that
      * has already started is shown closed. `code` and `raw.delivery_time` keep the backend's text.
      */
-    @JvmStatic
     fun toSchedules(plan: DeliveryPlan?, now: ZonedDateTime): List<DeliverySchedule> {
         val times = plan?.deliveryTimes ?: return emptyList()
         val interval = parseGoDuration(plan.deliveryTimeInterval)
@@ -51,7 +50,6 @@ object DeliveryPlans {
      * Whether a saved schedule ([deliveryTime], exactly as the plan sent it) can still be ordered: it is one
      * of the plan's `delivery_times` and has not started yet.
      */
-    @JvmStatic
     fun isOpen(plan: DeliveryPlan?, deliveryTime: String?, now: ZonedDateTime): Boolean {
         if (deliveryTime.isNullOrBlank()) {
             return false
@@ -60,7 +58,6 @@ object DeliveryPlans {
     }
 
     /** True when a saved delivery plan option has started (its `delivery_time` is past). */
-    @JvmStatic
     fun isPast(deliveryTime: Any?, now: ZonedDateTime): Boolean {
         val start = parseTime(deliveryTime?.toString() ?: return false) ?: return false
         return !start.toZonedDateTime().isAfter(now)

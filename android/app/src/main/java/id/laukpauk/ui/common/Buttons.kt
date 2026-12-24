@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import id.laukpauk.ui.theme.LaukpaukTheme
 
-/** Dark green with white text (`Widget.Laukpauk.Button` in XML). [isSmall]: 34dp high, for a card. */
+/** Dark green with white text. [isSmall]: 34dp high, for a card. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -73,7 +73,7 @@ fun SmallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
-/** White with a dark green outline (`Widget.Laukpauk.Button.Outlined` in XML). [isSmall]: 34dp high, for a card. */
+/** White with a dark green outline. [isSmall]: 34dp high, for a card. */
 @Composable
 fun SecondaryButton(
     text: String,

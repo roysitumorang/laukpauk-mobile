@@ -6,29 +6,29 @@ import com.squareup.moshi.JsonClass
 /** One row of `GET buyer/wallets`: a change to the buyer's wallet (signed; the wallet is their sum). */
 @JsonClass(generateAdapter = true)
 class BuyerWallet {
-    @JvmField var id: String? = null
-    @Json(name = "wallet_transfer_type") @JvmField var walletTransferType: Int = 0
-    @JvmField var amount: Long = 0
-    @JvmField var description: String? = null
-    @Json(name = "transaction_reference_number") @JvmField var transactionReferenceNumber: String? = null
-    @Json(name = "created_at") @JvmField var createdAt: String? = null
+    var id: String? = null
+    @Json(name = "wallet_transfer_type") var walletTransferType: Int = 0
+    var amount: Long = 0
+    var description: String? = null
+    @Json(name = "transaction_reference_number") var transactionReferenceNumber: String? = null
+    @Json(name = "created_at") var createdAt: String? = null
 
     /** `GET buyer/wallets`: the backend envelope; `data` is a page. */
     @JsonClass(generateAdapter = true)
     class Envelope {
-        @JvmField var data: Page? = null
+        var data: Page? = null
     }
 
     @JsonClass(generateAdapter = true)
     class Page {
-        @JvmField var links: Links? = null
-        @JvmField var rows: List<BuyerWallet?>? = null
+        var links: Links? = null
+        var rows: List<BuyerWallet?>? = null
     }
 
     /** `next` is the full URL of the next page; empty on the last one. */
     @JsonClass(generateAdapter = true)
     class Links {
-        @JvmField var next: String? = null
+        var next: String? = null
     }
 
     companion object {

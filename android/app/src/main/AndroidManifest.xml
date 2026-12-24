@@ -73,7 +73,7 @@
         </activity>
 
         <!-- Push notifications: Firebase Cloud Messaging (push/PushMessagingService). Firebase is initialised in
-             code from laukpauk.properties (AppStartup), so the automatic init from google-services.json is off. -->
+             code from laukpauk.properties (PushSetup), so the automatic init from google-services.json is off. -->
         <service
             android:name=".push.PushMessagingService"
             android:exported="false">

@@ -30,12 +30,13 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import id.laukpauk.di.AppContainer
-import id.laukpauk.di.ViewModelFactory
 import id.laukpauk.ui.common.Messages
 import id.laukpauk.ui.common.openUrl
 import id.laukpauk.ui.delivery.DeliveryFlowDialogs
@@ -70,7 +71,7 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: AppViewModel by viewModels {
         val updates = AppUpdateManagerFactory.create(applicationContext)
-        ViewModelFactory.of { AppViewModel(container.session, container.cartRepository, updates) }
+        viewModelFactory { initializer { AppViewModel(container.session, container.cartRepository, updates) } }
     }
 
     /** Links and tapped notifications, for [MainRouter]. */

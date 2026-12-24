@@ -7,6 +7,6 @@ object CartResponses {
     /** `GET/POST buyer/cart`: the backend envelope; the cart is in `data`. */
     @JsonClass(generateAdapter = true)
     class BuyerCartEnvelope {
-        @JvmField var data: BuyerCart? = null
+        var data: BuyerCart? = null
     }
 }

@@ -7,14 +7,14 @@ import id.laukpauk.util.Json
  * stored as the saved delivery schedule (SessionStore.KEY_SAVED_SCHEDULE); the expiry check reads its
  * [KEY_DELIVERY_TIME].
  */
-class DeliverySchedule(@JvmField val raw: Map<String, Any?>) {
+class DeliverySchedule(val raw: Map<String, Any?>) {
 
-    @JvmField val code: String? = Json.strOrNull(raw, KEY_CODE)
-    @JvmField val day: String = Json.str(raw, KEY_DAY)
-    @JvmField val session: String = Json.str(raw, KEY_SESSION)
-    @JvmField val timeRange: String = Json.str(raw, KEY_TIME_RANGE)
-    @JvmField val isFull: Boolean = Json.bool(raw, KEY_IS_FULL)
-    @JvmField val isOpened: Boolean = Json.bool(raw, KEY_IS_OPENED)
+    val code: String? = Json.strOrNull(raw, KEY_CODE)
+    val day: String = Json.str(raw, KEY_DAY)
+    val session: String = Json.str(raw, KEY_SESSION)
+    val timeRange: String = Json.str(raw, KEY_TIME_RANGE)
+    val isFull: Boolean = Json.bool(raw, KEY_IS_FULL)
+    val isOpened: Boolean = Json.bool(raw, KEY_IS_OPENED)
 
     /** Tappable only when neither full nor closed. */
     val isSelectable: Boolean
@@ -51,7 +51,6 @@ class DeliverySchedule(@JvmField val raw: Map<String, Any?>) {
          * A schedule saved by an older version, with its Indonesian field names ([OLD_FIELDS]; setOn is dropped),
          * renamed in place.
          */
-        @JvmStatic
         fun renameOldFields(saved: MutableMap<String, Any?>): MutableMap<String, Any?> {
             for ((old, new) in OLD_FIELDS) {
                 if (old in saved) {

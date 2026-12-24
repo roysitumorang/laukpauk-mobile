@@ -8,15 +8,15 @@ import id.laukpauk.data.model.gift.Gift
 @JsonClass(generateAdapter = true)
 class BuyerCart {
     /** All zeros while the buyer has no cart yet. */
-    @JvmField var id: String? = null
-    @Json(name = "user_id") @JvmField var userId: String? = null
+    var id: String? = null
+    @Json(name = "user_id") var userId: String? = null
     /** Total quantity of all items. */
-    @JvmField var quantity: Long = 0
-    @JvmField var items: List<BuyerCartItem?>? = null
+    var quantity: Long = 0
+    var items: List<BuyerCartItem?>? = null
     /** The gift the cart reached (it goes with the order); null without one or while gifts are off. */
-    @JvmField var gift: Gift? = null
+    var gift: Gift? = null
     /** The variants a save with `skip_unavailable` left out (gone or out of stock); null otherwise. */
-    @Json(name = "skipped_product_variant_ids") @JvmField var skippedProductVariantIds: List<String?>? = null
+    @Json(name = "skipped_product_variant_ids") var skippedProductVariantIds: List<String?>? = null
 
     /** The cart's value: the sum of the items' [BuyerCartItem.lineTotal]. */
     fun total(): Long = items.orEmpty().sumOf { it?.lineTotal() ?: 0 }

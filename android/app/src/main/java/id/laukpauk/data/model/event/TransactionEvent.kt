@@ -9,7 +9,7 @@ import com.squareup.moshi.JsonClass
  */
 @JsonClass(generateAdapter = true)
 class TransactionEvent {
-    @JvmField var id: String? = null
-    @JvmField var event: String? = null
-    @Json(name = "unread_notifications") @JvmField var unreadNotifications: Long = 0
+    var id: String? = null
+    var event: String? = null
+    @Json(name = "unread_notifications") var unreadNotifications: Long = 0
 }

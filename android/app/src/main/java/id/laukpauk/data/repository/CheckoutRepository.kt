@@ -222,11 +222,9 @@ class CheckoutRepository(
         const val STEP_OK = 4
 
         /** Checkout goes on only for a grand total above 0 (validated in the app; the backend has no minimum). */
-        @JvmStatic
         fun hasPositiveTotal(grandTotal: Long): Boolean = grandTotal > 0
 
         /** Delivery cost in rupiah: the distance (whole km) times the cost per km. */
-        @JvmStatic
         fun deliveryCost(distanceKm: Long, costPerKm: Long): Long =
             distanceKm.coerceAtLeast(0) * costPerKm.coerceAtLeast(0)
 

@@ -31,7 +31,7 @@ import id.laukpauk.R
 import id.laukpauk.ui.theme.LaukpaukTheme
 
 /**
- * The pill-shaped search field ([SearchBox] in XML screens). The keyboard's search key and the search button call
+ * The pill-shaped search field. The keyboard's search key and the search button call
  * [onSearch]; the clear button, there while there is text, empties the field and calls [onClear].
  * Create [state] with `rememberTextFieldState(initialText)`; it keeps the text across rotation.
  */

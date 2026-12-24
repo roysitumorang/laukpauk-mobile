@@ -4,8 +4,6 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
-import android.widget.AdapterView
-import android.widget.EditText
 import android.widget.TextView
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.node.RootForTest
@@ -50,8 +48,7 @@ internal fun NavDestination.screenName(): String =
     route!!.substringBefore('/').substringBefore('?').substringAfterLast('.')
 
 /**
- * Tests a screen in the running app: `answer(...)`, [open] it, then look at the [texts] on it and [tap] them. Works the
- * same for screens in XML and in Compose, so that a test can be written before a screen is converted.
+ * Tests a screen in the running app: `answer(...)`, [open] it, then look at the [texts] on it and [tap] them.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = FakeBackendApp::class)
@@ -102,7 +99,7 @@ abstract class ScreenTest {
         }
         Snapshot.sendApplyNotifications()
         compose.mainClock.advanceTimeByFrame()
-        // not waitForIdle(), which waits 2 seconds for a Compose screen on an XML one
+        // not waitForIdle(), which waits for animations that never end
         shadowOf(Looper.getMainLooper()).idle()
     }
 
@@ -169,15 +166,6 @@ abstract class ScreenTest {
         }
         when (view) {
             is RootForTest -> collect(view.semanticsOwner.unmergedRootSemanticsNode, into)
-            is EditText -> into += Node(
-                view.text.toString().ifEmpty { view.hint?.toString() },
-                { view.performClick() },
-                {
-                    view.requestFocus()
-                    view.setText(it)
-                },
-                { view.onEditorAction(view.imeOptions) },
-            )
             is TextView -> into += Node(
                 view.text.toString().ifEmpty { view.contentDescription?.toString().orEmpty() },
                 { tap(view) },
@@ -190,17 +178,7 @@ abstract class ScreenTest {
     }
 
     private fun tap(view: View) {
-        // a row of a menu
-        val row = generateSequence(view) { it.parent as? View }.firstOrNull { it.parent is AdapterView<*> }
-        if (row != null) {
-            val list = row.parent as AdapterView<*>
-            val position = list.getPositionForView(row)
-            list.performItemClick(row, position, list.getItemIdAtPosition(position))
-            return
-        }
         val target = generateSequence(view) { it.parent as? View }.firstOrNull { it.isClickable }
-            // a label beside the picture that is tapped
-            ?: (view.parent as ViewGroup).children.firstOrNull { it.hasOnClickListeners() }
             ?: throw AssertionError("nothing to tap at $view")
         if (target.isEnabled) {
             target.performClick()
