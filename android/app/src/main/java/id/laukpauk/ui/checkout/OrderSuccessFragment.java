@@ -77,7 +77,7 @@ public class OrderSuccessFragment extends Fragment {
 
     private void bindPayment(@Nullable BuyerTransaction t) {
         binding.paymentInfo.setText(paymentInfo(t));
-        id.laukpauk.ui.orders.PaymentPanel.bind(this, binding.paymentPanel, t);
+        id.laukpauk.ui.orders.PaymentPanelView.bind(this, binding.paymentPanel, t);
     }
 
     /** Loads the order again and shows its payment; a failure keeps what is shown. */

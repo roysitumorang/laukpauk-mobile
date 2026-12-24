@@ -1,30 +1,31 @@
-package id.laukpauk.ui.orders;
+package id.laukpauk.ui.orders
 
-import static org.junit.Assert.assertEquals;
+import id.laukpauk.data.model.orders.BuyerTransaction
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
-import org.junit.Test;
+class PaymentPanelTest {
 
-import java.util.Arrays;
-import java.util.Collections;
-
-import id.laukpauk.data.model.orders.BuyerTransaction;
-
-public class PaymentPanelTest {
+    private fun instructions(title: String?, vararg steps: String) =
+        instructions(
+            BuyerTransaction.PaymentInstructions().also {
+                it.title = title
+                it.steps = steps.toList()
+            },
+        )
 
     @Test
-    public void instructions_numbersTheStepsUnderTheTitle() {
-        BuyerTransaction.PaymentInstructions i = new BuyerTransaction.PaymentInstructions();
-        i.title = "Cara bayar QRIS";
-        i.steps = Arrays.asList("Buka aplikasi bank", "Pindai kode", "Konfirmasi");
-        assertEquals("Cara bayar QRIS\n1. Buka aplikasi bank\n2. Pindai kode\n3. Konfirmasi", PaymentPanel.instructions(i));
+    fun `numbers the steps under the title`() {
+        assertEquals(
+            "Cara bayar QRIS\n1. Buka aplikasi bank\n2. Pindai kode\n3. Konfirmasi",
+            instructions("Cara bayar QRIS", "Buka aplikasi bank", "Pindai kode", "Konfirmasi"),
+        )
+        assertEquals("1. Bayar", instructions("", "Bayar"))
     }
 
     @Test
-    public void instructions_emptyWithoutSteps() {
-        assertEquals("", PaymentPanel.instructions(null));
-        BuyerTransaction.PaymentInstructions i = new BuyerTransaction.PaymentInstructions();
-        i.title = "Cara bayar";
-        i.steps = Collections.emptyList();
-        assertEquals("", PaymentPanel.instructions(i));
+    fun `empty without steps`() {
+        assertEquals("", instructions(null))
+        assertEquals("", instructions("Cara bayar"))
     }
 }

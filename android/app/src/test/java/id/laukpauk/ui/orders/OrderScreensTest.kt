@@ -242,6 +242,16 @@ class OrderScreensTest : ScreenTest() {
         open(R.id.repeatOrderFragment, "transactionId" to "1")
         assertTexts("Repeat Order", "Nomor Transaksi #LP-1", "Item Belanjaan", "Bayam 2 x ikat", "Rp. 10.000", "Catatan : yang segar", "Tempe 1 x papan")
         assertNoTexts("Hilang 1 x ")
+
+        backend.answer("GET buyer/cart", """{"data":{"id":"c1","items":[]}}""")
+        tap("Masukkan ke keranjang")
+        assertTexts("Gagal menambahkan ke keranjang belanjaan, coba lagi!")
+        backend.answer("POST buyer/cart", """{"data":{"id":"c1","items":[],"skipped_product_variant_ids":["v2"]}}""")
+        tap("Masukkan ke keranjang")
+        assertTexts("Berhasil menambahkan ke keranjang! Yang sudah tidak tersedia: Tempe.")
+        backend.answer("POST buyer/cart", """{"data":{"id":"c1","items":[],"skipped_product_variant_ids":["v1","v2"]}}""")
+        tap("Masukkan ke keranjang")
+        assertTexts("Semua belanjaan ini sudah tidak tersedia atau stoknya habis.")
     }
 
     @Test

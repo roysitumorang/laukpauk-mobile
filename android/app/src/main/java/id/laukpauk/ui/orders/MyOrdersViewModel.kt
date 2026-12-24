@@ -1,234 +1,102 @@
-package id.laukpauk.ui.orders;
+package id.laukpauk.ui.orders
 
-import androidx.annotation.Nullable;
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import id.laukpauk.R
+import id.laukpauk.data.model.orders.BuyerTransaction
+import id.laukpauk.data.repository.PagedList
+import id.laukpauk.data.repository.TransactionRepository
+import id.laukpauk.ui.common.Reloader
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.List;
-import java.util.Locale;
-import java.util.TimeZone;
+/** The tabs of Riwayat Transaksi, with the status each one shows (null: any). */
+enum class OrderTab(@StringRes val label: Int, val status: Int?) {
+    /** Created today, filtered by [OrderFilter.todayStatus]. */
+    TODAY(R.string.orders_tab_today, null),
+    ALL(R.string.orders_tab_all, null),
+    UNPAID(R.string.orders_tab_unpaid, BuyerTransaction.STATUS_PENDING),
+    PAID(R.string.orders_tab_paid, BuyerTransaction.STATUS_PAID),
+    PROCESSED(R.string.orders_tab_in_process, BuyerTransaction.STATUS_PROCESSED),
+    SHIPPED(R.string.orders_tab_in_transit, BuyerTransaction.STATUS_SHIPPED),
+    COMPLETED(R.string.orders_tab_completed, BuyerTransaction.STATUS_COMPLETED),
+    CANCELLED(R.string.orders_tab_cancelled, BuyerTransaction.STATUS_CANCELLED),
+}
 
-import id.laukpauk.data.Paged;
-import id.laukpauk.data.Resource;
-import id.laukpauk.data.model.orders.BuyerTransaction;
-import id.laukpauk.data.model.setting.BuyerSetting;
-import id.laukpauk.data.repository.BaseRepository;
-import id.laukpauk.data.repository.SettingRepository;
-import id.laukpauk.data.repository.TransactionRepository;
+data class OrderFilter(
+    val tab: OrderTab = OrderTab.TODAY,
+    /** The status chosen under "Hari Ini"; null = all. */
+    val todayStatus: Int? = null,
+    /** The creation dates of the other tabs. */
+    val start: LocalDate? = null,
+    val end: LocalDate? = null,
+)
 
 /**
- * State of Pesanan Saya ({@code GET buyer/transactions}): the tab ("Hari Ini" with its status dropdown, or a
- * status tab: {@code status}), the date range
- * ({@code created_at_start} / {@code created_at_end}) and the list, which grows page by page ({@code data.links.next}).
+ * State of Riwayat Transaksi (`GET buyer/transactions`): the filter and the list, which grows page by page
+ * (`data.links.next`).
  */
-public class MyOrdersViewModel extends ViewModel {
+class MyOrdersViewModel(private val repository: TransactionRepository, initialTab: OrderTab) : ViewModel() {
 
-    /** Tab 0: the transactions created today, filtered by the status dropdown ({@link #setTodayStatus}). */
-    static final int TAB_TODAY = 0;
+    private val _filter = MutableStateFlow(OrderFilter(initialTab))
+    val filter: StateFlow<OrderFilter> = _filter.asStateFlow()
 
-    /**
-     * The status of each tab: Hari Ini (the dropdown's), Semua, Belum Bayar, Dibayar, Diproses, Dikirim, Selesai,
-     * Dibatalkan.
-     */
-    static final Integer[] TAB_STATUS = {null, null, BuyerTransaction.STATUS_PENDING, BuyerTransaction.STATUS_PAID,
-            BuyerTransaction.STATUS_PROCESSED, BuyerTransaction.STATUS_SHIPPED, BuyerTransaction.STATUS_COMPLETED,
-            BuyerTransaction.STATUS_CANCELLED};
+    private var pages: PagedList<BuyerTransaction>? = null
+    val orders = Reloader(viewModelScope) { firstPage(filter.value).also { pages = it }.rows() }
 
-    private final TransactionRepository repository;
-    private final SettingRepository settings;
+    private val _messages = Channel<Int>(Channel.BUFFERED)
 
-    private final MutableLiveData<Resource<List<BuyerTransaction>>> list = new MutableLiveData<>();
-    private final List<BuyerTransaction> rows = new ArrayList<>();
-    @Nullable private String next;
-    private boolean loadingMore;
-    /** Bumped on every reload, so a late answer for an old filter is dropped. */
-    private int generation;
+    /** String resources, each told once. */
+    val messages: Flow<Int> = _messages.receiveAsFlow()
 
-    private int tab;
-    /** The status chosen in the "Hari Ini" dropdown; null = all. */
-    @Nullable private Integer todayStatus;
-    private String startDate = "";
-    private String endDate = "";
-    private boolean started;
-
-    public MyOrdersViewModel(TransactionRepository repository, SettingRepository settings, int initialTab) {
-        this.repository = repository;
-        this.settings = settings;
-        this.tab = initialTab;
-    }
-
-    public LiveData<Resource<List<BuyerTransaction>>> getList() {
-        return list;
-    }
-
-    public int getTab() {
-        return tab;
-    }
-
-    @Nullable
-    public Integer getTodayStatus() {
-        return todayStatus;
-    }
-
-    /** The "Hari Ini" dropdown: one of {@link BuyerTransaction#STATUSES}, or null for all. */
-    public void setTodayStatus(@Nullable Integer value) {
-        if (value == null ? todayStatus != null : !value.equals(todayStatus)) {
-            todayStatus = value;
-            load();
+    fun filter(filter: OrderFilter) {
+        if (filter != _filter.value) {
+            _filter.value = filter
+            orders.load(keepsResult = false)
         }
     }
 
-    public String getStartDate() {
-        return startDate;
-    }
-
-    public String getEndDate() {
-        return endDate;
-    }
-
-    public boolean hasDateRange() {
-        return !startDate.isEmpty() || !endDate.isEmpty();
-    }
-
-    /** First load only (a rotation keeps the list). */
-    public void start() {
-        if (!started) {
-            started = true;
-            load();
-        }
-    }
-
-    public void selectTab(int newTab) {
-        if (newTab != tab) {
-            tab = newTab;
-            load();
-        }
-    }
-
-    /** {@code value} "yyyy-MM-dd" (the day picked), "" to clear. */
-    public void setStartDate(String value) {
-        startDate = value;
-        load();
-    }
-
-    public void setEndDate(String value) {
-        endDate = value;
-        load();
-    }
-
-    public void clearDates() {
-        startDate = "";
-        endDate = "";
-        load();
-    }
-
-    /** Reloads the first page for the current tab and dates. */
-    public void load() {
-        final int gen = ++generation;
-        rows.clear();
-        next = null;
-        loadingMore = false;
-        list.setValue(Resource.loading());
-        Integer status;
-        String start;
-        String end;
-        if (tab == TAB_TODAY) {
-            // created today, in the phone's time zone
-            String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date());
-            status = todayStatus;
-            start = dayStart(today);
-            end = dayEnd(today);
+    private fun firstPage(filter: OrderFilter) = PagedList { next, callback ->
+        if (next != null) {
+            repository.getBuyerTransactionsPage(next, callback)
+        } else if (filter.tab == OrderTab.TODAY) {
+            val today = LocalDate.now()
+            repository.getBuyerTransactions(filter.todayStatus, dayStart(today), dayEnd(today), callback)
         } else {
-            status = tab >= 0 && tab < TAB_STATUS.length ? TAB_STATUS[tab] : null;
-            start = dayStart(startDate);
-            end = dayEnd(endDate);
+            repository.getBuyerTransactions(filter.tab.status, dayStart(filter.start), dayEnd(filter.end), callback)
         }
-        repository.getBuyerTransactions(status, start, end, r -> {
-            if (gen != generation) {
-                return;
-            }
-            if (!r.isSuccess() || r.data == null) {
-                list.setValue(Resource.error(r.message, r.code));
-                return;
-            }
-            take(r.data);
-        });
     }
 
     /** The next page, when there is one and none is loading. */
-    public void loadMore() {
-        if (next == null || loadingMore) {
-            return;
-        }
-        loadingMore = true;
-        final int gen = generation;
-        repository.getBuyerTransactionsPage(next, r -> {
-            if (gen != generation) {
-                return;
+    fun loadMore() {
+        pages?.loadMore()
+    }
+
+    fun confirmReceived(transactionId: String, complaint: String) =
+        repository.orderReceived(transactionId, complaint) { result ->
+            if (result.isSuccess && result.data == true) {
+                orders.load()
             }
-            loadingMore = false;
-            if (r.isSuccess() && r.data != null) {
-                take(r.data);
-            }
-        });
-    }
-
-    private void take(Paged<BuyerTransaction> page) {
-        rows.addAll(page.items);
-        next = page.next;
-        list.setValue(Resource.success(new ArrayList<>(rows)));
-    }
-
-    /** 00:00:00 of the day in the phone's time zone, as RFC 3339 in UTC; null for "". */
-    @Nullable
-    static String dayStart(String day) {
-        return bound(day, false);
-    }
-
-    /** 23:59:59 of the day in the phone's time zone, as RFC 3339 in UTC; null for "". */
-    @Nullable
-    static String dayEnd(String day) {
-        return bound(day, true);
-    }
-
-    @Nullable
-    private static String bound(@Nullable String day, boolean end) {
-        if (day == null || day.isEmpty()) {
-            return null;
+            _messages.trySend(receivedMessage(result, complaint))
         }
-        try {
-            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-            in.setLenient(false);
-            Calendar c = Calendar.getInstance();
-            c.setTime(in.parse(day));
-            if (end) {
-                c.set(Calendar.HOUR_OF_DAY, 23);
-                c.set(Calendar.MINUTE, 59);
-                c.set(Calendar.SECOND, 59);
-            }
-            // UTC with "Z": no "+" in the query string
-            SimpleDateFormat out = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
-            out.setTimeZone(TimeZone.getTimeZone("UTC"));
-            return out.format(c.getTime());
-        } catch (java.text.ParseException e) {
-            return null;
-        }
-    }
 
-    public void orderReceived(String transactionId, String complaint, BaseRepository.ResultCallback<Boolean> callback) {
-        repository.orderReceived(transactionId, complaint, callback);
-    }
+    companion object {
+        /** 00:00:00 of the day in the phone's time zone, as RFC 3339 in UTC (no "+" in the query string). */
+        internal fun dayStart(day: LocalDate?): String? = utc(day, LocalTime.MIN)
 
-    /**
-     * Where "Konfirmasi pembayaran" goes ({@link BuyerSetting#contact()}): the store's Telegram when codes go through
-     * Telegram and it has a Telegram number, otherwise its WhatsApp; null when there is neither.
-     */
-    public void confirmationContact(BaseRepository.ResultCallback<BuyerSetting.Contact> callback) {
-        settings.getBuyerSetting(r ->
-                callback.onResult(Resource.success(r.isSuccess() && r.data != null ? r.data.contact() : null)));
+        /** 23:59:59 of the day. */
+        internal fun dayEnd(day: LocalDate?): String? = utc(day, LocalTime.of(23, 59, 59))
+
+        private fun utc(day: LocalDate?, time: LocalTime): String? =
+            day?.atTime(time)?.atZone(ZoneId.systemDefault())?.toInstant()?.let { DateTimeFormatter.ISO_INSTANT.format(it) }
     }
 }
