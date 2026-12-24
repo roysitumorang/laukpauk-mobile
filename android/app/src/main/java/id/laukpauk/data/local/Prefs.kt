@@ -1,125 +1,100 @@
-package id.laukpauk.data.local;
+package id.laukpauk.data.local
 
-import android.content.Context;
-import android.content.SharedPreferences;
+import android.content.Context
+import android.content.SharedPreferences
 
 /**
- * The values the app keeps between launches (SharedPreferences file {@link #FILE_NAME}), by plain key names such as
+ * The values the app keeps between launches (SharedPreferences file [FILE_NAME]), by plain key names such as
  * "authToken". At the first start after an update from the app's first version, its values are moved here from that
- * version's file ({@link #OLD_FILE_NAME}, keys prefixed {@link #OLD_KEY_PREFIX}), so its users stay signed in and
- * keep their delivery address.
+ * version's file ([OLD_FILE_NAME], keys prefixed [OLD_KEY_PREFIX]), so its users stay signed in and keep their
+ * delivery address.
  */
-public final class Prefs {
-    private final SharedPreferences sp;
+class Prefs internal constructor(private val sp: SharedPreferences, old: SharedPreferences) {
 
-    /** Created once by {@link id.laukpauk.di.AppContainer}; dependencies are injected, never looked up. */
-    public Prefs(Context context) {
-        this(context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE),
-                context.getSharedPreferences(OLD_FILE_NAME, Context.MODE_PRIVATE));
+    /** Created once by [id.laukpauk.di.AppContainer]; dependencies are injected, never looked up. */
+    constructor(context: Context) : this(
+        context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE),
+        context.getSharedPreferences(OLD_FILE_NAME, Context.MODE_PRIVATE),
+    )
+
+    init {
+        moveOldFile(old)
     }
 
-    Prefs(SharedPreferences sp, SharedPreferences old) {
-        this.sp = sp;
-        moveOldFile(old);
-    }
-
-    public static final String FILE_NAME = "laukpauk";
-    /** The file and key prefix of the app's first version, whose framework named them. */
-    public static final String OLD_FILE_NAME = "FlutterSharedPreferences";
-    public static final String OLD_KEY_PREFIX = "flutter.";
-
-    /** Moves every value of {@link #OLD_FILE_NAME} into {@link #FILE_NAME}, once; then empties the old file. */
-    private void moveOldFile(SharedPreferences old) {
-        java.util.Map<String, ?> values = old.getAll();
+    /** Moves every value of [OLD_FILE_NAME] into [FILE_NAME], once; then empties the old file. */
+    private fun moveOldFile(old: SharedPreferences) {
+        val values = old.all
         if (values.isEmpty()) {
-            return;
+            return
         }
-        SharedPreferences.Editor editor = sp.edit();
-        for (java.util.Map.Entry<String, ?> e : values.entrySet()) {
-            String key = e.getKey();
-            if (!key.startsWith(OLD_KEY_PREFIX)) {
-                continue;
-            }
-            key = key.substring(OLD_KEY_PREFIX.length());
-            Object value = e.getValue();
-            if (value instanceof Boolean) {
-                editor.putBoolean(key, (Boolean) value);
-            } else if (value instanceof Long) {
-                editor.putLong(key, (Long) value);
-            } else if (value instanceof Integer) {
-                editor.putInt(key, (Integer) value);
-            } else if (value instanceof Float) {
-                editor.putFloat(key, (Float) value);
-            } else if (value instanceof String) {
-                editor.putString(key, (String) value);
+        val editor = sp.edit()
+        for ((key, value) in values) {
+            if (key.startsWith(OLD_KEY_PREFIX)) {
+                editor.putAny(key.removePrefix(OLD_KEY_PREFIX), value)
             }
         }
         // written before the old file is emptied, so a crash in between moves them again next time
-        editor.commit();
-        old.edit().clear().commit();
+        editor.commit()
+        old.edit().clear().commit()
     }
 
-    public String getString(String key) {
-        return sp.getString(key, null);
+    fun getString(key: String): String? = sp.getString(key, null)
+
+    fun getString(key: String, defaultValue: String): String = getString(key) ?: defaultValue
+
+    fun getBool(key: String, defaultValue: Boolean): Boolean = try {
+        sp.getBoolean(key, defaultValue)
+    } catch (e: ClassCastException) {
+        defaultValue
     }
 
-    public String getString(String key, String defaultValue) {
-        String v = sp.getString(key, null);
-        return v != null ? v : defaultValue;
-    }
+    fun contains(key: String): Boolean = sp.contains(key)
 
-    public boolean getBool(String key, boolean defaultValue) {
-        try {
-            return sp.getBoolean(key, defaultValue);
-        } catch (ClassCastException e) {
-            return defaultValue;
-        }
-    }
-
-    public boolean contains(String key) {
-        return sp.contains(key);
-    }
-
-    public void setString(String key, String value) {
+    /** Stores [value]; null removes the key. */
+    fun setString(key: String, value: String?) {
         if (value == null) {
-            remove(key);
+            remove(key)
         } else {
-            sp.edit().putString(key, value).apply();
+            sp.edit().putString(key, value).apply()
         }
     }
 
-    public void setBool(String key, boolean value) {
-        sp.edit().putBoolean(key, value).apply();
+    fun setBool(key: String, value: Boolean) {
+        sp.edit().putBoolean(key, value).apply()
     }
 
-    public void remove(String key) {
-        sp.edit().remove(key).apply();
+    fun remove(key: String) {
+        sp.edit().remove(key).apply()
     }
 
     /**
-     * Moves the value of {@code from} (any type) to {@code to}, unless {@code to} already has one; {@code from} is
-     * removed either way. For keys renamed since an earlier version.
+     * Moves the value of [from] (any type) to [to], unless [to] already has one; [from] is removed either way. For
+     * keys renamed since an earlier version.
      */
-    public void rename(String from, String to) {
-        SharedPreferences prefs = sp;
-        Object value = prefs.getAll().get(from);
-        if (value == null) {
-            return;
+    fun rename(from: String, to: String) {
+        val value = sp.all[from] ?: return
+        val editor = sp.edit().remove(from)
+        if (!sp.contains(to)) {
+            editor.putAny(to, value)
         }
-        SharedPreferences.Editor editor = prefs.edit().remove(from);
-        if (!prefs.contains(to)) {
-            if (value instanceof Boolean) {
-                editor.putBoolean(to, (Boolean) value);
-            } else if (value instanceof Long) {
-                editor.putLong(to, (Long) value);
-            } else if (value instanceof Integer) {
-                editor.putInt(to, (Integer) value);
-            } else if (value instanceof Float) {
-                editor.putFloat(to, (Float) value);
-            } else {
-                editor.putString(to, value.toString());
-            }
+        editor.apply()
+    }
+
+    private fun SharedPreferences.Editor.putAny(key: String, value: Any?) {
+        when (value) {
+            is Boolean -> putBoolean(key, value)
+            is Long -> putLong(key, value)
+            is Int -> putInt(key, value)
+            is Float -> putFloat(key, value)
+            is String -> putString(key, value)
         }
-        editor.apply();
+    }
+
+    companion object {
+        const val FILE_NAME = "laukpauk"
+
+        /** The file and key prefix of the app's first version, whose framework named them. */
+        const val OLD_FILE_NAME = "FlutterSharedPreferences"
+        const val OLD_KEY_PREFIX = "flutter."
     }
 }

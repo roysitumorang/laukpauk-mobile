@@ -1,224 +1,180 @@
-package id.laukpauk.data.local;
+package id.laukpauk.data.local
 
-import java.util.Map;
-
-import id.laukpauk.util.Json;
-import androidx.annotation.Nullable;
-
-
-import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeParseException;
-
-import id.laukpauk.BuildConfig;
-import id.laukpauk.data.model.delivery.DeliverySchedule;
+import id.laukpauk.BuildConfig
+import id.laukpauk.data.model.delivery.DeliverySchedule
+import id.laukpauk.util.Json
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 
 /**
  * The signed-in session and the values the app keeps between launches (auth token, user id, saved delivery
- * address/schedule, ...), stored through {@link Prefs}. Pure storage: no network calls (those live in the
- * repositories).
+ * address/schedule, ...), stored through [Prefs]. Pure storage: no network calls (those live in the repositories).
  */
-public final class SessionStore {
+class SessionStore(private val prefs: Prefs) {
 
-    private static final String KEY_EXPIRED_AT = "authTokenExpiredAt";
-    private static final String KEY_CURRENT_USER = "currentUser";
-    public static final String KEY_USER_ID = "userId";
-    public static final String KEY_SKIP_REGISTRATION_OTP = "skipRegistrationOtp";
-
-    // the buyer's delivery address and schedule (DeliveryRepository): the saved one, and the copy kept while the
-    // buyer changes it
-    public static final String KEY_DELIVERY_SET = "isDeliveryAddressAndScheduleSet";
-    public static final String KEY_SAVED_LATITUDE = "savedLatitude";
-    public static final String KEY_SAVED_LONGITUDE = "savedLongitude";
-    public static final String KEY_SAVED_ADDRESS = "savedAddress";
-    public static final String KEY_SAVED_SCHEDULE_CODE = "savedDeliveryScheduleCode";
-    public static final String KEY_SAVED_SCHEDULE = "savedDeliverySchedule";
-    public static final String KEY_COPIED_LATITUDE = "copiedLatitude";
-    public static final String KEY_COPIED_LONGITUDE = "copiedLongitude";
-    public static final String KEY_COPIED_ADDRESS = "copiedAddress";
-    public static final String KEY_COPIED_SCHEDULE_CODE = "copiedDeliveryScheduleCode";
-    public static final String KEY_COPIED_SCHEDULE = "copiedDeliverySchedule";
-
-    public SessionStore(Prefs prefs) {
-        this.prefs = prefs;
-        renameOldKeys();
+    init {
+        renameOldKeys()
     }
 
     /**
-     * Keys of older versions (Indonesian names) renamed in place, so an update keeps the
-     * session, the saved delivery selection and the skipped registration code; runs at every start, a no-op once
-     * done.
+     * Keys of older versions (Indonesian names) renamed in place, so an update keeps the session, the saved delivery
+     * selection and the skipped registration code; runs at every start, a no-op once done.
      */
-    private void renameOldKeys() {
-        prefs.rename("idUser", KEY_USER_ID);
-        prefs.rename("lewatiOTPRegistrasi", KEY_SKIP_REGISTRATION_OTP);
-        prefs.rename("isAlamatDeliveryDanJadwalDeliverySet", KEY_DELIVERY_SET);
-        prefs.rename("savedAlamat", KEY_SAVED_ADDRESS);
-        prefs.rename("savedJadwalDeliveryCode", KEY_SAVED_SCHEDULE_CODE);
-        prefs.rename("coppiedLatitude", KEY_COPIED_LATITUDE);
-        prefs.rename("coppiedLongitude", KEY_COPIED_LONGITUDE);
-        prefs.rename("coppiedAlamat", KEY_COPIED_ADDRESS);
-        prefs.rename("coppiedJadwalDeliveryCode", KEY_COPIED_SCHEDULE_CODE);
-        prefs.rename("historiPencarian", "searchHistory");
-        renameSchedule("savedJadwalDeliveryMap", KEY_SAVED_SCHEDULE);
-        renameSchedule("coppiedJadwalDeliveryMap", KEY_COPIED_SCHEDULE);
+    private fun renameOldKeys() {
+        prefs.rename("idUser", KEY_USER_ID)
+        prefs.rename("lewatiOTPRegistrasi", KEY_SKIP_REGISTRATION_OTP)
+        prefs.rename("isAlamatDeliveryDanJadwalDeliverySet", KEY_DELIVERY_SET)
+        prefs.rename("savedAlamat", KEY_SAVED_ADDRESS)
+        prefs.rename("savedJadwalDeliveryCode", KEY_SAVED_SCHEDULE_CODE)
+        prefs.rename("coppiedLatitude", KEY_COPIED_LATITUDE)
+        prefs.rename("coppiedLongitude", KEY_COPIED_LONGITUDE)
+        prefs.rename("coppiedAlamat", KEY_COPIED_ADDRESS)
+        prefs.rename("coppiedJadwalDeliveryCode", KEY_COPIED_SCHEDULE_CODE)
+        prefs.rename("historiPencarian", "searchHistory")
+        renameSchedule("savedJadwalDeliveryMap", KEY_SAVED_SCHEDULE)
+        renameSchedule("coppiedJadwalDeliveryMap", KEY_COPIED_SCHEDULE)
         // the anonymous cart code of older versions: the cart belongs to the signed-in buyer now
-        prefs.remove("cartCode");
+        prefs.remove("cartCode")
     }
 
-    /** A saved schedule (JSON) under its old key and with its old field names, moved to {@code to}. */
-    private void renameSchedule(String from, String to) {
-        String encoded = prefs.getString(from);
-        if (encoded == null) {
-            return;
-        }
-        prefs.remove(from);
-        Object parsed = Json.parse(encoded);
+    /** A saved schedule (JSON) under its old key and with its old field names, moved to [to]. */
+    private fun renameSchedule(from: String, to: String) {
+        val encoded = prefs.getString(from) ?: return
+        prefs.remove(from)
+        val parsed = Json.parse(encoded)
         if (!prefs.contains(to) && Json.isObject(parsed)) {
-            prefs.setString(to, Json.toJson(DeliverySchedule.renameOldFields(Json.obj(parsed))));
+            prefs.setString(to, Json.toJson(DeliverySchedule.renameOldFields(Json.obj(parsed))))
         }
     }
-    private final Prefs prefs;
 
-
-    public boolean isDeliveryAddressAndScheduleSet() {
-        return prefs.getBool(KEY_DELIVERY_SET, false);
-    }
+    val isDeliveryAddressAndScheduleSet: Boolean
+        get() = prefs.getBool(KEY_DELIVERY_SET, false)
 
     /** Latitude of the saved delivery address; null when none. */
-    @Nullable
-    public String getSavedLatitude() {
-        return prefs.getString(KEY_SAVED_LATITUDE);
-    }
+    val savedLatitude: String?
+        get() = prefs.getString(KEY_SAVED_LATITUDE)
 
     /** Longitude of the saved delivery address; null when none. */
-    @Nullable
-    public String getSavedLongitude() {
-        return prefs.getString(KEY_SAVED_LONGITUDE);
-    }
+    val savedLongitude: String?
+        get() = prefs.getString(KEY_SAVED_LONGITUDE)
 
     /** The session JWT; "" when signed out or when the token has passed its expiry. */
-    public String getAuthToken() {
-        Instant expiredAt = getAuthTokenExpiredAt();
-        if (expiredAt != null && !Instant.now().isBefore(expiredAt)) {
-            return "";
+    val authToken: String
+        get() {
+            val expiredAt = authTokenExpiredAt()
+            return if (expiredAt != null && Instant.now() >= expiredAt) "" else prefs.getString(KEY_AUTH_TOKEN, "")
         }
-        return prefs.getString("authToken", "");
+
+    /** When the session JWT expires (sign-in's `expired_at`); null when unknown. */
+    private fun authTokenExpiredAt(): Instant? = try {
+        prefs.getString(KEY_EXPIRED_AT)?.let { OffsetDateTime.parse(it).toInstant() }
+    } catch (e: DateTimeParseException) {
+        null
     }
 
-    /** When the session JWT expires (sign-in's {@code expired_at}); null when unknown. */
-    @Nullable
-    public Instant getAuthTokenExpiredAt() {
-        String text = prefs.getString(KEY_EXPIRED_AT);
-        if (text == null || text.isEmpty()) {
-            return null;
+    /** The signed-in user as sign-in answered it (`user`); null when signed out or unknown. */
+    private fun currentUser(): Map<String, Any?>? {
+        if (authToken.isEmpty()) {
+            return null
         }
-        try {
-            return OffsetDateTime.parse(text).toInstant();
-        } catch (DateTimeParseException e) {
-            return null;
-        }
+        val user = Json.parse(prefs.getString(KEY_CURRENT_USER))
+        return if (Json.isObject(user)) Json.obj(user) else null
     }
 
-    /** The signed-in user as sign-in answered it ({@code user}); null when signed out or unknown. */
-    @Nullable
-    public Map<String, Object> getCurrentUser() {
-        if (getAuthToken().isEmpty()) {
-            return null;
-        }
-        Object user = Json.parse(prefs.getString(KEY_CURRENT_USER));
-        return Json.isObject(user) ? Json.obj(user) : null;
-    }
-
-    /** True when the signed-in buyer's mobile phone is confirmed ({@code mobile_phone_confirmed_at} set). */
-    public boolean isMobilePhoneConfirmed() {
-        Map<String, Object> user = getCurrentUser();
-        return user != null && Json.get(user, "mobile_phone_confirmed_at") != null;
-    }
+    /** True when the signed-in buyer's mobile phone is confirmed (`mobile_phone_confirmed_at` set). */
+    val isMobilePhoneConfirmed: Boolean
+        get() = currentUser()?.get("mobile_phone_confirmed_at") != null
 
     /** Stores a sign-in: the JWT, its expiry (RFC 3339, may be null) and the current user. */
-    public synchronized void saveSignIn(String idToken, @Nullable String expiredAt, Map<String, Object> user) {
-        prefs.setString("authToken", idToken);
-        if (expiredAt == null || expiredAt.isEmpty()) {
-            prefs.remove(KEY_EXPIRED_AT);
-        } else {
-            prefs.setString(KEY_EXPIRED_AT, expiredAt);
-        }
-        prefs.setString(KEY_CURRENT_USER, Json.toJson(user));
-        prefs.setString(KEY_USER_ID, Json.str(user, "id", ""));
+    @Synchronized
+    fun saveSignIn(idToken: String, expiredAt: String?, user: Map<String, *>) {
+        prefs.setString(KEY_AUTH_TOKEN, idToken)
+        prefs.setString(KEY_EXPIRED_AT, expiredAt?.takeIf { it.isNotEmpty() })
+        prefs.setString(KEY_CURRENT_USER, Json.toJson(user))
+        prefs.setString(KEY_USER_ID, Json.str(user, "id"))
     }
 
     /** Replaces the stored current user (e.g. after the phone was confirmed); the JWT stays. */
-    public void updateCurrentUser(Map<String, Object> user) {
-        prefs.setString(KEY_CURRENT_USER, Json.toJson(user));
+    fun updateCurrentUser(user: Map<String, *>) {
+        prefs.setString(KEY_CURRENT_USER, Json.toJson(user))
     }
 
     /**
-     * The backend refused a request ({@code 401}: "missing or invalid API key", "JWT is expired", ...) that was sent
-     * with {@code sentToken} ("" when none was sent, e.g. the stored one had expired): forgets the stored session,
-     * unless it was replaced by a newer sign-in meanwhile. True when a session was forgotten, so only the first of
-     * several refused requests reports it.
+     * The backend refused a request (`401`: "missing or invalid API key", "JWT is expired", ...) that was sent with
+     * [sentToken] ("" when none was sent, e.g. the stored one had expired): forgets the stored session, unless it was
+     * replaced by a newer sign-in meanwhile. True when a session was forgotten, so only the first of several refused
+     * requests reports it.
      */
-    public synchronized boolean expireSignIn(String sentToken) {
-        String stored = prefs.getString("authToken", "");
-        if (stored.isEmpty() || (!sentToken.isEmpty() && !sentToken.equals(stored))) {
-            return false;
+    @Synchronized
+    fun expireSignIn(sentToken: String): Boolean {
+        val stored = prefs.getString(KEY_AUTH_TOKEN, "")
+        if (stored.isEmpty() || (sentToken.isNotEmpty() && sentToken != stored)) {
+            return false
         }
-        clearSignIn();
-        return true;
+        clearSignIn()
+        return true
     }
 
     /** Forgets the JWT, its expiry and the current user (sign-out, or a session that starts another way). */
-    public synchronized void clearSignIn() {
-        prefs.remove("authToken");
-        prefs.remove(KEY_EXPIRED_AT);
-        prefs.remove(KEY_CURRENT_USER);
+    @Synchronized
+    fun clearSignIn() {
+        prefs.remove(KEY_AUTH_TOKEN)
+        prefs.remove(KEY_EXPIRED_AT)
+        prefs.remove(KEY_CURRENT_USER)
     }
 
-    public String getCurrentUserID() {
-        return prefs.getString(KEY_USER_ID, "");
-    }
+    /** The user's ID; "" when unknown. A sign-up sets it before its first sign-in. */
+    var currentUserID: String
+        get() = prefs.getString(KEY_USER_ID, "")
+        set(value) = prefs.setString(KEY_USER_ID, value)
 
-    /** Remembers the user ID of a sign-up, before its first sign-in. */
-    public void setCurrentUserID(String userId) {
-        prefs.setString(KEY_USER_ID, userId);
-    }
+    /** The ID of the voucher chosen for the next order; null when none. */
+    var usedVoucher: String?
+        get() = prefs.getString(KEY_USED_VOUCHER)
+        set(value) = prefs.setString(KEY_USED_VOUCHER, value)
 
-    public String getUsedVoucher() {
-        return prefs.getString("usedVoucher");
+    fun clearUsedVoucher() {
+        prefs.remove(KEY_USED_VOUCHER)
     }
-
-    public void setUsedVoucher(String voucherId) {
-        prefs.setString("usedVoucher", voucherId);
-    }
-
-    public void clearUsedVoucher() {
-        prefs.remove("usedVoucher");
-    }
-
 
     /** The saved delivery schedule (JSON map) or null. */
-    public Map<String, Object> savedDeliveryScheduleMap() {
-        String encoded = prefs.getString(KEY_SAVED_SCHEDULE);
-        if (encoded != null) {
-            Object e = Json.parse(encoded);
-            if (Json.isObject(e)) {
-                return Json.obj(e);
-            }
-        }
-        return null;
+    fun savedDeliveryScheduleMap(): MutableMap<String, Any?>? {
+        val schedule = Json.parse(prefs.getString(KEY_SAVED_SCHEDULE))
+        return if (Json.isObject(schedule)) Json.obj(schedule) else null
     }
 
-    public void skipRegistrationOtp() {
-        prefs.setBool(KEY_SKIP_REGISTRATION_OTP, true);
+    fun skipRegistrationOtp() {
+        prefs.setBool(KEY_SKIP_REGISTRATION_OTP, true)
     }
 
-    public boolean isRegistrationOtpPassed() {
-        return prefs.getBool(KEY_SKIP_REGISTRATION_OTP, false);
-    }
+    val isRegistrationOtpPassed: Boolean
+        get() = prefs.getBool(KEY_SKIP_REGISTRATION_OTP, false)
 
     /** The app's versionCode as a string. */
-    public String getBuildNumber() {
-        return String.valueOf(BuildConfig.VERSION_CODE);
+    val buildNumber: String
+        get() = BuildConfig.VERSION_CODE.toString()
+
+    companion object {
+        private const val KEY_AUTH_TOKEN = "authToken"
+        private const val KEY_EXPIRED_AT = "authTokenExpiredAt"
+        private const val KEY_CURRENT_USER = "currentUser"
+        private const val KEY_USED_VOUCHER = "usedVoucher"
+        const val KEY_USER_ID = "userId"
+        const val KEY_SKIP_REGISTRATION_OTP = "skipRegistrationOtp"
+
+        // the buyer's delivery address and schedule (DeliveryRepository): the saved one, and the copy kept while the
+        // buyer changes it
+        const val KEY_DELIVERY_SET = "isDeliveryAddressAndScheduleSet"
+        const val KEY_SAVED_LATITUDE = "savedLatitude"
+        const val KEY_SAVED_LONGITUDE = "savedLongitude"
+        const val KEY_SAVED_ADDRESS = "savedAddress"
+        const val KEY_SAVED_SCHEDULE_CODE = "savedDeliveryScheduleCode"
+        const val KEY_SAVED_SCHEDULE = "savedDeliverySchedule"
+        const val KEY_COPIED_LATITUDE = "copiedLatitude"
+        const val KEY_COPIED_LONGITUDE = "copiedLongitude"
+        const val KEY_COPIED_ADDRESS = "copiedAddress"
+        const val KEY_COPIED_SCHEDULE_CODE = "copiedDeliveryScheduleCode"
+        const val KEY_COPIED_SCHEDULE = "copiedDeliverySchedule"
     }
 }
