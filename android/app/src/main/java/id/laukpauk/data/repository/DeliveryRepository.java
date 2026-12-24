@@ -91,11 +91,6 @@ public class DeliveryRepository extends BaseRepository {
 
     // ------------------------------------------------------------------ schedule / geocoding / places
 
-    /** True when the stored flag says an address + schedule were chosen. */
-    public boolean isSetNow() {
-        return session.isDeliveryAddressAndScheduleSet();
-    }
-
     /**
      * The schedules the (signed-in) buyer can choose from: the delivery times of the current delivery plan,
      * {@code GET buyer/delivery_plans/now}; empty when no plan covers now (404).
@@ -196,30 +191,6 @@ public class DeliveryRepository extends BaseRepository {
         }
         reload();
         callback.onResult(Resource.success(current().isSet));
-    }
-
-    // ------------------------------------------------------------------ expiry
-
-    /** The raw saved schedule text (savedDeliveryScheduleMap) or null; lets a watcher remember what it handled. */
-    @Nullable
-    public String savedScheduleText() {
-        return prefs.getString(SessionStore.KEY_SAVED_SCHEDULE);
-    }
-
-    /** True when the saved delivery schedule has expired (rules of MyIntentService / MainModel.isExpired). */
-    public boolean isExpired() {
-        String saved = savedScheduleText();
-        if (saved == null) {
-            return false;
-        }
-        try {
-            Map<String, Object> map = Json.parseObject(saved);
-            // a delivery plan option expires when its delivery time starts; a schedule saved by an older version is expired
-            return !map.containsKey(DeliverySchedule.KEY_DELIVERY_TIME)
-                    || DeliveryPlans.isPast(map.get(DeliverySchedule.KEY_DELIVERY_TIME), ZonedDateTime.now());
-        } catch (RuntimeException e) {
-            return true;
-        }
     }
 
     private void copy(String from, String to) {

@@ -113,15 +113,6 @@ public class CheckoutRepository extends BaseRepository {
         return nz(session.getSavedLongitude());
     }
 
-    /** Latitude of the saved delivery address ("" when none). */
-    public String latDelivery() {
-        return savedLatitude();
-    }
-
-    public String longDelivery() {
-        return savedLongitude();
-    }
-
     /**
      * Steps before checkout: the buyer's mobile phone is confirmed ({@code mobile_phone_confirmed_at} of the
      * signed-in user, set by {@code POST buyer/users/mobile_phone/confirm}), then the schedule is still open.
