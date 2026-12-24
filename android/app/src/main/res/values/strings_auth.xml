@@ -38,13 +38,12 @@
     <string name="auth_otp_note">Konfirmasi nomor HP anda dengan mengirim kode dari WhatsApp atau Telegram nomor tersebut.</string>
     <string name="auth_skip">Lewati</string>
     <string name="auth_otp_success">Nomor HP berhasil dikonfirmasi !</string>
-    <string name="auth_sign_in">Masuk</string>
 
 
     <string name="auth_otp_not_verified">OTP Belum Terverifikasi</string>
     <string name="auth_otp_reenter">Konfirmasi nomor HP anda dengan mengirim kode dari WhatsApp atau Telegram nomor tersebut.</string>
     <string name="auth_otp_verification">Verifikasi OTP</string>
-    <string name="auth_home">Home </string>
+    <string name="auth_home">Home</string>
 
 
     <string name="auth_unlock_note">Buka kunci dengan mengirim kode dari WhatsApp atau Telegram nomor HP akun anda.</string>

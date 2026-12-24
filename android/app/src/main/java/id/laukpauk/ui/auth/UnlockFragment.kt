@@ -1,109 +1,120 @@
-package id.laukpauk.ui.auth;
+package id.laukpauk.ui.auth
 
-import android.os.Bundle;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.Toast;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
-
-import id.laukpauk.R;
-import id.laukpauk.databinding.FragmentUnlockBinding;
-import id.laukpauk.di.AppContainer;
-import id.laukpauk.di.ViewModelFactory;
-import id.laukpauk.ui.common.Images;
-import id.laukpauk.ui.common.Messages;
-import id.laukpauk.ui.common.WhatsappCodePanel;
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Toast
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.fragment.findNavController
+import id.laukpauk.R
+import id.laukpauk.data.repository.AuthRepository
+import id.laukpauk.data.repository.WhatsappCode
+import id.laukpauk.di.AppContainer
+import id.laukpauk.di.ViewModelFactory
+import id.laukpauk.ui.common.CodePanel
+import id.laukpauk.ui.common.Messages
+import id.laukpauk.ui.common.collectWhileStarted
+import id.laukpauk.ui.common.composeScreen
+import id.laukpauk.ui.common.sendCode
+import id.laukpauk.ui.theme.LaukpaukTheme
+import okhttp3.OkHttpClient
 
 /**
- * Unlocks an account locked after too many failed sign-ins: "Minta Kode" asks {@code POST buyer/users/unlock/request}
- * for a code, which the user sends from the account's WhatsApp; the screen polls {@code POST buyer/users/unlock} until
- * it came, then goes back to the login screen. Opened from the login screen's locked alert with the number typed
- * there.
+ * Unlocks an account that is locked after too many failed sign-ins: `POST buyer/users/unlock/request` gives a code to
+ * send from the account's WhatsApp, and `POST buyer/users/unlock` is polled until it came. Argument: `login`.
  */
-public class UnlockFragment extends Fragment {
+class UnlockFragment : Fragment() {
 
-    private FragmentUnlockBinding binding;
-    private AuthViewModel viewModel;
-    private WhatsappCodePanel code;
-
-    @Nullable
-    @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
-        binding = FragmentUnlockBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    private val viewModel: UnlockViewModel by viewModels {
+        val c = AppContainer.from(requireContext())
+        ViewModelFactory.of { UnlockViewModel(c.authRepository, c.apiClient.okHttp()) }
     }
 
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        AppContainer c = AppContainer.from(requireContext());
-        viewModel = new ViewModelProvider(this,
-                ViewModelFactory.of(() -> new AuthViewModel(c.authRepository))).get(AuthViewModel.class);
-        Images.asset(binding.logo, "laukpauk.png");
-        viewModel.getBusy().observe(getViewLifecycleOwner(),
-                busy -> AuthFlow.setBusy(binding.unlockButton, binding.unlockSpinner, busy));
-        code = new WhatsappCodePanel(this, binding.whatsappCode);
-        String login = getArguments() == null ? "" : getArguments().getString("login", "");
-        if (savedInstanceState == null) {
-            binding.login.setText(login);
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        composeScreen {
+            val isBusy by viewModel.isBusy.collectAsStateWithLifecycle()
+            val code by viewModel.codes.code.collectAsStateWithLifecycle()
+            UnlockScreen(
+                arguments?.getString("login").orEmpty(), isBusy, code,
+                onRequest = viewModel::requestCode, onSend = ::sendCode,
+            )
         }
-        binding.login.requestFocus();
-        binding.unlockButton.setOnClickListener(v -> {
-            String typed = binding.login.getText().toString().trim();
-            if (viewModel.isBusy() || typed.isEmpty()) {
-                return;
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        viewModel.events.collectWhileStarted(viewLifecycleOwner) { event ->
+            when (event) {
+                AuthEvent.CodeExpired ->
+                    Messages.info(this, getString(R.string.auth_unlock_title), getString(R.string.whatsapp_code_expired), null)
+                is AuthEvent.Refused -> Messages.snack(this, event.message)
+                AuthEvent.Done -> {
+                    Toast.makeText(requireContext(), R.string.auth_unlock_success, Toast.LENGTH_LONG).show()
+                    findNavController().popBackStack()
+                }
+                else -> Messages.snack(this, getString(R.string.auth_failed_connection))
             }
-            viewModel.requestUnlock(typed, r -> {
-                if (binding == null) {
-                    return;
-                }
-                if (!r.isSuccess() || r.data == null) {
-                    Messages.snack(this, getString(R.string.auth_failed_connection));
-                    return;
-                }
-                showRequest(false);
-                code.show(r.data, cb -> viewModel.unlock(typed, r.data.challenge, cb),
-                        new WhatsappCodePanel.Listener<Boolean>() {
-                            @Override
-                            public void onDone(Boolean value) {
-                                Toast.makeText(requireContext(), R.string.auth_unlock_success, Toast.LENGTH_LONG).show();
-                                NavHostFragment.findNavController(UnlockFragment.this).popBackStack();
-                            }
-
-                            @Override
-                            public void onExpired() {
-                                showRequest(true);
-                                AuthFlow.alert(UnlockFragment.this, R.string.auth_unlock_title,
-                                        getString(R.string.whatsapp_code_expired), R.string.auth_ok, null, 0, null);
-                            }
-
-                            @Override
-                            public void onRefused(String message) {
-                                showRequest(true);
-                                Messages.snack(UnlockFragment.this, message);
-                            }
-                        });
-            });
-        });
-    }
-
-    /** Shows the number and "Minta Kode" (true) or hides them while the code is shown (false). */
-    private void showRequest(boolean shown) {
-        int visibility = shown ? View.VISIBLE : View.GONE;
-        binding.loginPill.setVisibility(visibility);
-        binding.requestGroup.setVisibility(visibility);
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        code.hide();
-        binding = null;
+        }
     }
 }
+
+class UnlockViewModel(private val repository: AuthRepository, client: OkHttpClient) : CodeViewModel(client) {
+
+    fun requestCode(login: String) = request({ repository.requestUnlock(login, it) }) { answer ->
+        val code = answer.data
+        if (!answer.isSuccess || code == null) {
+            tell(AuthEvent.ConnectionFailed)
+        } else {
+            codes.watch<Boolean>(code, { repository.unlock(login, code.challenge, it) }) { tell(it.toEvent()) }
+        }
+    }
+}
+
+/** The account's number and "Minta Kode", or the [code] to send. */
+@Composable
+private fun UnlockScreen(
+    login: String,
+    isBusy: Boolean,
+    code: WhatsappCode?,
+    onRequest: (String) -> Unit,
+    onSend: (WhatsappCode) -> Unit,
+) {
+    val phone = rememberTextFieldState(login)
+    AuthPage {
+        AuthTitle(R.string.auth_unlock_title, R.string.auth_unlock_note)
+        if (code != null) {
+            CodePanel(code, { onSend(code) }, Modifier.padding(top = 20.dp))
+        } else {
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(focus) { focus.requestFocus() }
+            AuthField(
+                phone, R.string.auth_hint_phone_number,
+                Modifier.padding(vertical = 20.dp).focusRequester(focus),
+                KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            BusyButton(
+                R.string.whatsapp_code_request,
+                isBusy,
+                { phone.text.toString().trim().takeIf { it.isNotEmpty() }?.let(onRequest) },
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, heightDp = 640)
+@Composable
+private fun UnlockScreenPreview() = LaukpaukTheme { UnlockScreen("0812", false, null, {}, {}) }
