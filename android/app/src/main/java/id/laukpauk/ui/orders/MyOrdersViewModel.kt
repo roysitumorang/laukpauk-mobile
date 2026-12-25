@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-/** The tabs of Pesanan, with the status each one shows (null: any). */
+/** The tabs of Transaksi, with the status each one shows (null: any). */
 enum class OrderTab(@StringRes val label: Int, val status: Int?) {
     ALL(R.string.orders_tab_all, null),
     UNPAID(R.string.orders_tab_unpaid, BuyerTransaction.STATUS_PENDING),
@@ -42,7 +42,7 @@ data class OrderFilter(
 )
 
 /**
- * State of Pesanan (`GET buyer/transactions`): the filter and the list, which grows page by page
+ * State of Transaksi (`GET buyer/transactions`): the filter and the list, which grows page by page
  * (`data.links.next`).
  */
 class MyOrdersViewModel(private val repository: TransactionRepository, initial: OrderFilter) : ViewModel() {

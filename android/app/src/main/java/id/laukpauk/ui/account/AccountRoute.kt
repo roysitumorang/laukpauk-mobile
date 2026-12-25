@@ -10,7 +10,7 @@ import id.laukpauk.ui.nav.OnSignedIn
 import id.laukpauk.ui.nav.Screen
 import id.laukpauk.ui.nav.ScreenHost
 
-/** "Diproses" of Pesanan Saya. */
+/** "Diproses" of Transaksi. */
 private const val TAB_PROCESSED = 3
 
 /** The "Akun" bottom-navigation tab. */

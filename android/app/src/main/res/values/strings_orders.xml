@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Pesanan Saya -->
+    <!-- Transaksi -->
     <string name="orders_search_hint">Cari Transaksi di sini</string>
     <string name="orders_tab_all">Semua</string>
     <string name="orders_tab_unpaid">Belum Bayar</string>
