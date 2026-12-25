@@ -27,9 +27,10 @@ class SearchScreenTest : ScreenTest() {
         )
         open(Screen.Search)
         val texts = texts()
-        for (text in listOf("Produk", "Lihat semua", "Ayam", "Bebek", "Terlaris", "Tahu", "Info", "Diskon akhir tahun untuk semua.. read more")) {
+        for (text in listOf("Cari Produk di sini", "Produk", "Lihat semua", "Ayam", "Bebek", "Terlaris", "Tahu", "Info", "Diskon akhir tahun untuk semua.. read more")) {
             assertTrue("$text in $texts", text in texts)
         }
+        assertFalse("Keranjang" in texts || "Notifikasi" in texts)
         tap("Tahu")
         assertEquals("ProductDetail", screen)
         assertEquals("x", argument("id"))
@@ -60,7 +61,7 @@ class SearchScreenTest : ScreenTest() {
         type("zzz")
         assertTrue("Produk \"zzz\" tidak ditemukan. Coba cari lagi ya .." in texts())
         type(" ")
-        assertTrue(texts().toString(), texts().any { it.startsWith("Yuk, cari produk yang ingin kamu beli disini ..") })
+        assertTrue("browses again", "Lihat semua" in texts())
         type("tahu")
         rotate()
         assertTrue("Tahu Putih" in texts())

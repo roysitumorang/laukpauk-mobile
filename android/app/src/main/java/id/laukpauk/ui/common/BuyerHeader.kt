@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,6 +62,7 @@ internal const val ADDRESS_MAX = 30
 fun BuyerHeader(
     host: ScreenHost,
     modifier: Modifier = Modifier,
+    hasButtons: Boolean = true,
     search: @Composable (Modifier) -> Unit = { HeaderSearchButton({ host.open(Screen.Search) }, it) },
 ) {
     val container = host.container
@@ -79,11 +81,15 @@ fun BuyerHeader(
         onCart = { host.open(Screen.Cart) },
         onNotifications = { host.open(Screen.Notifications) },
         modifier = modifier,
+        hasButtons = hasButtons,
         search = search,
     )
 }
 
-/** Delivery [address] (null: none chosen yet, no row), the [search] box, and cart and bell buttons with counters. */
+/**
+ * Delivery [address] (null: none chosen yet, no row), the [search] box, and with [hasButtons] the cart and bell buttons
+ * with their counters.
+ */
 @Composable
 fun BuyerHeader(
     address: String?,
@@ -93,6 +99,7 @@ fun BuyerHeader(
     onCart: () -> Unit,
     onNotifications: () -> Unit,
     modifier: Modifier = Modifier,
+    hasButtons: Boolean = true,
     search: @Composable (Modifier) -> Unit = { HeaderSearchButton({}, it) },
 ) {
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
@@ -121,17 +128,21 @@ fun BuyerHeader(
             }
         }
         Row(
-            Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+            Modifier
+                .padding(start = 16.dp, top = 12.dp, end = if (hasButtons) 8.dp else 16.dp, bottom = 12.dp)
+                .heightIn(min = 44.dp), // as high as the buttons, also without them
             verticalAlignment = Alignment.CenterVertically,
         ) {
             search(Modifier.weight(1f))
-            BadgedButton(
-                R.drawable.ic_top_cart, stringResource(R.string.home_header_cart), cartCount, onCart,
-                Modifier.padding(start = 4.dp),
-            )
-            BadgedButton(
-                R.drawable.ic_top_bell, stringResource(R.string.home_header_notification), unreadCount, onNotifications,
-            )
+            if (hasButtons) {
+                BadgedButton(
+                    R.drawable.ic_top_cart, stringResource(R.string.home_header_cart), cartCount, onCart,
+                    Modifier.padding(start = 4.dp),
+                )
+                BadgedButton(
+                    R.drawable.ic_top_bell, stringResource(R.string.home_header_notification), unreadCount, onNotifications,
+                )
+            }
         }
         HorizontalDivider()
     }
