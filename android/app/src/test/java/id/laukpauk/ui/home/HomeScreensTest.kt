@@ -90,10 +90,16 @@ class HomeScreensTest : ScreenTest() {
         tap("Sayur")
         assertEquals("ProductList", screen)
         assertTexts("Sayur", "Bayam", "Sawi", "Rp. 5.000", "Beli")
+        // searches the category's own products: "Kangkung" is another category's, and nothing is asked of the backend
+        val requests = backend.lines.size
+        type("kangkung")
+        imeAction()
+        assertTexts("Tidak ada produk. Yuk mak, cari - cari lagi produk lainnya dan dapatkan produk yang mamak cari!")
         type("SAW")
         imeAction()
         assertTexts("SAW", "Sawi")
         assertNoTexts("Bayam")
+        assertEquals(requests, backend.lines.size)
         rotate()
         assertNoTexts("Bayam")
         type("x")
