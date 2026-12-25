@@ -38,7 +38,6 @@ import id.laukpauk.ui.common.OnScrolledToEnd
 import id.laukpauk.ui.common.RefreshBox
 import id.laukpauk.ui.common.cardRows
 import id.laukpauk.ui.home.ProductTile
-import id.laukpauk.ui.theme.LaukpaukColors
 import id.laukpauk.ui.theme.LaukpaukTheme
 
 /** Every product: the [header] with the search field, a title, the order, and an endless grid; all but the header scroll away. */
@@ -51,7 +50,7 @@ fun AllProductsScreen(
     onLoadMore: () -> Unit,
     header: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(LaukpaukColors.Background)) {
+    Column(Modifier.fillMaxSize()) {
         header()
         RefreshBox(isLoading = false, state.isRefreshing, onRefresh, Modifier.weight(1f)) {
             val list = rememberLazyListState()
