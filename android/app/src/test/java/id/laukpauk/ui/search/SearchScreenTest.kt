@@ -27,9 +27,10 @@ class SearchScreenTest : ScreenTest() {
         )
         open(Screen.Search)
         val texts = texts()
-        for (text in listOf("Cari Produk di sini", "Keranjang", "Notifikasi", "Produk", "Lihat semua", "Ayam", "Bebek", "Terlaris", "Tahu", "Info", "Diskon akhir tahun untuk semua.. read more")) {
+        for (text in listOf("Cari Produk di sini", "Produk", "Lihat semua", "Ayam", "Bebek", "Terlaris", "Tahu", "Info", "Diskon akhir tahun untuk semua.. read more")) {
             assertTrue("$text in $texts", text in texts)
         }
+        assertFalse("Keranjang" in texts || "Notifikasi" in texts)
         tap("Tahu")
         assertEquals("ProductDetail", screen)
         assertEquals("x", argument("id"))

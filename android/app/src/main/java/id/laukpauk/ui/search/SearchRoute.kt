@@ -46,7 +46,7 @@ fun ScreenHost.SearchRoute() {
         onRemoveHistory = viewModel::removeHistory,
         onClearHistory = viewModel::clearHistory,
         header = {
-            BuyerHeader(this) {
+            BuyerHeader(this, hasButtons = false) {
                 HeaderSearchField(term, stringResource(R.string.home_header_search_hint), viewModel::addHistory, it)
             }
         },
