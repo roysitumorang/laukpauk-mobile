@@ -42,10 +42,10 @@ class HomeScreensTest : ScreenTest() {
         open(Screen.Home)
         assertTexts(
             "Selamat datang", "Belanja hemat", "Dompet", "Voucher", "Poin", "Kode", "Referal", "Sayur", "Buah", "Produk",
-            "Lihat semua", "Bayam", "Mulai Rp. 5.000", "Beli", "Kangkung", "Tidak ada daftar harga", "Terlaris", "Lihat Semua", "Tahu", "Info",
+            "Lihat semua", "Bayam", "Mulai Rp. 5.000", "Kangkung", "Tidak ada daftar harga", "Terlaris", "Lihat Semua", "Tahu", "Info",
             "Resep baru", "Kosong",
         )
-        assertNoTexts("Segar", "Hidden", "Beli lagi", "Untuk Anda", "Terakhir dilihat", "Mengambil data ...")
+        assertNoTexts("Beli", "Segar", "Hidden", "Beli lagi", "Untuk Anda", "Terakhir dilihat", "Mengambil data ...")
         tap("Resep baru")
         assertEquals("RecipeDetail", screen)
         assertEquals("r9", argument("id"))
@@ -89,7 +89,8 @@ class HomeScreensTest : ScreenTest() {
         assertTexts("Kategori Produk Tidak Ada")
         tap("Sayur")
         assertEquals("ProductList", screen)
-        assertTexts("Cari di Sayur", "Sayur", "Bayam", "Sawi", "Mulai Rp. 5.000", "Beli")
+        assertTexts("Cari di Sayur", "Sayur", "Bayam", "Sawi", "Mulai Rp. 5.000")
+        assertNoTexts("Beli")
         // searches the category's own products: "Kangkung" is another category's, and nothing is asked of the backend
         val requests = backend.lines.size
         type("kangkung")

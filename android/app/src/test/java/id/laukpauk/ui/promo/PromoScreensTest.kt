@@ -28,9 +28,8 @@ class PromoScreensTest : ScreenTest() {
         )) {
             assertTrue("$text in $texts", text in texts)
         }
-        assertFalse("Segar" in texts) // the note is on the item's own screen
+        assertFalse("Segar" in texts || "Beli" in texts) // both are on the item's own screen
         assertEquals(1, texts.count { it.startsWith("Hemat") })
-        assertEquals(2, texts.count { it == "Beli" })
 
         type("TEL ")
         imeAction()
@@ -45,15 +44,6 @@ class PromoScreensTest : ScreenTest() {
         assertEquals("PromotionItem", screen)
         assertTrue("TELUR" in texts())
         assertEquals(1, backend.lines.count { it == "GET buyer/promotions" })
-    }
-
-    @Test
-    fun `Beli asks for the product's units`() {
-        backend.answer("GET buyer/promotions", """{"data":[$promotion]}""")
-        open(Screen.Promotions)
-        tap("Beli")
-        assertTrue(backend.lines.toString(), "GET buyer/products/a" in backend.lines)
-        assertEquals("Promotions", screen)
     }
 
     @Test

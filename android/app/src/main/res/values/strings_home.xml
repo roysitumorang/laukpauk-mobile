@@ -31,7 +31,6 @@
     <string name="home_content_long_note">%1$s.. read more</string>
 
     <!-- Product tiles -->
-    <string name="home_buy">Beli</string>
     <string name="home_saving">Hemat %1$s</string>
     <string name="home_promo">Promo</string>
     <string name="home_without_price">Tidak ada daftar harga</string>

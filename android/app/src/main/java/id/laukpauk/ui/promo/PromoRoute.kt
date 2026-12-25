@@ -11,7 +11,6 @@ import id.laukpauk.ui.common.BuyerHeader
 import id.laukpauk.ui.common.HeaderSearchField
 import id.laukpauk.ui.nav.Screen
 import id.laukpauk.ui.nav.ScreenHost
-import id.laukpauk.ui.product.buyProduct
 
 /** The Promo tab: the items of the product promotions running now (`GET buyer/promotions`). */
 @Composable
@@ -22,7 +21,6 @@ fun ScreenHost.PromoRoute() {
     PromoScreen(
         state,
         onOpen = { open(Screen.PromotionItem(it.promotionId.orEmpty(), it.id)) },
-        onBuy = { buyProduct(it.productId) },
         onRefresh = viewModel::refresh,
         header = {
             BuyerHeader(this) {

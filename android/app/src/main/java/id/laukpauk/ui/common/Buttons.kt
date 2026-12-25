@@ -58,7 +58,7 @@ private fun padding(isSmall: Boolean) = if (isSmall) PaddingValues(horizontal = 
 private fun Label(text: String, isSmall: Boolean) =
     Text(text, style = with(MaterialTheme.typography) { if (isSmall) labelMedium else labelLarge })
 
-/** A small green pill, for "Beli" on a product card. */
+/** A small green pill, for "Beli" on the unit sheet. */
 @Composable
 fun SmallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     // no empty space around it to reach Material's 48dp: there is none on a card

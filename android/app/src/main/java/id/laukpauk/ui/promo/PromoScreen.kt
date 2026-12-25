@@ -1,17 +1,14 @@
 package id.laukpauk.ui.promo
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -37,7 +34,6 @@ import id.laukpauk.ui.common.AssetImage
 import id.laukpauk.ui.common.LoadState
 import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.RefreshBox
-import id.laukpauk.ui.common.SmallButton
 import id.laukpauk.ui.common.cardRows
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Currency
@@ -48,7 +44,6 @@ import java.util.Locale
 fun PromoScreen(
     state: PromoUiState,
     onOpen: (BuyerPromotionItem) -> Unit,
-    onBuy: (BuyerPromotionItem) -> Unit,
     onRefresh: () -> Unit,
     header: @Composable () -> Unit,
 ) {
@@ -66,7 +61,7 @@ fun PromoScreen(
             } else {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 10.dp, top = 10.dp, end = 10.dp)) {
                     cardRows(state.visible, columns = 3) { item, modifier ->
-                        PromoCard(item, { onOpen(item) }, { onBuy(item) }, modifier)
+                        PromoCard(item, { onOpen(item) }, modifier)
                     }
                 }
             }
@@ -74,9 +69,9 @@ fun PromoScreen(
     }
 }
 
-/** A product at its promo price, with "Beli" at the bottom of the card. */
+/** A product at its promo price; it opens the item, which has "Beli". */
 @Composable
-private fun PromoCard(item: BuyerPromotionItem, onOpen: () -> Unit, onBuy: () -> Unit, modifier: Modifier) {
+private fun PromoCard(item: BuyerPromotionItem, onOpen: () -> Unit, modifier: Modifier) {
     val small = MaterialTheme.typography.labelSmall
     Card(
         onOpen,
@@ -125,11 +120,6 @@ private fun PromoCard(item: BuyerPromotionItem, onOpen: () -> Unit, onBuy: () ->
                 fontWeight = FontWeight.Bold,
                 textDecoration = TextDecoration.LineThrough,
             )
-            Spacer(Modifier.weight(1f))
-            SmallButton(
-                stringResource(R.string.promo_buy), onBuy,
-                Modifier.padding(start = 10.dp, top = 5.dp, end = 10.dp).fillMaxWidth(),
-            )
         }
     }
 }
@@ -168,5 +158,5 @@ internal fun previewPromotionItem() = BuyerPromotionItem().apply {
 @Composable
 private fun PromoScreenPreview() = LaukpaukTheme {
     val items = List(4) { previewPromotionItem() }
-    PromoScreen(PromoUiState(LoadState(Resource.success(items), isLoading = false), items), {}, {}, {}) {}
+    PromoScreen(PromoUiState(LoadState(Resource.success(items), isLoading = false), items), {}, {}) {}
 }

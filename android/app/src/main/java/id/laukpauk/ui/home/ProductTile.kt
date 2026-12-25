@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,15 +16,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.laukpauk.R
@@ -63,8 +58,7 @@ internal fun rememberLowestPrice(productId: String?, prices: PriceSource): Resou
 }
 
 /**
- * A product with its lowest price, in a row ([ProductRow]) or a grid. "Beli" opens the product too: its unit is chosen
- * there.
+ * A product with its lowest price, in a row ([ProductRow]) or a grid. It opens the product, which has "Beli".
  */
 @Composable
 fun ProductTile(product: HomeProduct, prices: PriceSource, onOpen: () -> Unit, modifier: Modifier = Modifier) {
@@ -76,7 +70,7 @@ fun ProductTile(product: HomeProduct, prices: PriceSource, onOpen: () -> Unit, m
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Box(Modifier.weight(1f).background(LaukpaukColors.BrandTint)) {
+        Box(Modifier.weight(1.3f).background(LaukpaukColors.BrandTint)) {
             NetworkImage(
                 Images.product(product.photo), null, Modifier.fillMaxSize(),
                 small = true, contentScale = ContentScale.FillBounds,
@@ -104,7 +98,7 @@ fun ProductTile(product: HomeProduct, prices: PriceSource, onOpen: () -> Unit, m
             if (price == null) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center).size(30.dp), strokeWidth = 3.dp)
             } else {
-                Details(product, price.data, onOpen)
+                Details(product, price.data)
             }
         }
     }
@@ -123,10 +117,10 @@ private fun Tag(text: String, modifier: Modifier, isImportant: Boolean = false) 
 }
 
 @Composable
-private fun Details(product: HomeProduct, price: LowestPrice?, onBuy: () -> Unit) {
+private fun Details(product: HomeProduct, price: LowestPrice?) {
     val small = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 8.dp, top = 6.dp, end = 8.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 8.dp, top = 6.dp, end = 8.dp, bottom = 6.dp)) {
         Text(
             product.name.orEmpty(),
             style = MaterialTheme.typography.bodySmall,
@@ -150,23 +144,7 @@ private fun Details(product: HomeProduct, price: LowestPrice?, onBuy: () -> Unit
                 }
             }
         }
-        if (product.isStockAvailable && price != null) {
-            // no empty space around it to reach Material's 48dp: there is none on a tile
-            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-                Button(
-                    onBuy,
-                    Modifier.padding(vertical = 8.dp).fillMaxWidth().height(32.dp),
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 23.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.home_buy),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-        } else {
+        if (!product.isStockAvailable || price == null) {
             Text(
                 stringResource(if (product.isStockAvailable) R.string.home_without_price else R.string.home_out_of_stock),
                 Modifier.padding(top = 2.dp),
@@ -195,5 +173,5 @@ internal fun previewHomeProduct(name: String = "Ayam Kampung") = HomeProduct().a
 @Preview(showBackground = true)
 @Composable
 private fun ProductTilePreview() = LaukpaukTheme {
-    ProductTile(previewHomeProduct(), PreviewPrices, {}, Modifier.width(131.dp).height(275.dp))
+    ProductTile(previewHomeProduct(), PreviewPrices, {}, Modifier.width(131.dp).height(245.dp))
 }
