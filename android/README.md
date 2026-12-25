@@ -6,7 +6,7 @@ file at the first start).
 
 ## Build
 
-Requirements: JDK 17, Android SDK platform 37 and build-tools 36.0.0.
+Requirements: JDK 17, Android SDK platform 37.2 and build-tools 36.0.0.
 
 ```bash
 cp laukpauk.properties.example laukpauk.properties   # fill in the backend URL and keys (git-ignored)
