@@ -81,8 +81,9 @@ fun AllProductsScreen(
     }
 }
 
+/** The orders of a product list to choose from. */
 @Composable
-private fun SortChips(selected: ProductSort, onSort: (ProductSort) -> Unit) {
+internal fun SortChips(selected: ProductSort, onSort: (ProductSort) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 1.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
         ProductSort.entries.forEach { ChoiceChip(stringResource(it.label), it == selected, { onSort(it) }) }
     }

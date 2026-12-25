@@ -33,7 +33,7 @@ internal fun ScreenHost.openCategory(category: ProductCategory) {
         val products = result.data
         when {
             !isShown -> Unit
-            !products.isNullOrEmpty() -> openProductList(category.name.orEmpty(), products)
+            !products.isNullOrEmpty() -> openProductList(category.name.orEmpty(), products, category.id)
             result.isSuccess -> snack(getString(R.string.home_category_empty))
             else -> snack(getString(R.string.home_category_failed))
         }
@@ -52,8 +52,8 @@ internal fun ScreenHost.openSection(section: Content) {
     }
 }
 
-private fun ScreenHost.openProductList(title: String, products: List<HomeProduct>) =
-    nav.openWith(container.apiClient.toJson(products, PRODUCTS), Screen.ProductList(title))
+private fun ScreenHost.openProductList(title: String, products: List<HomeProduct>, categoryId: String? = null) =
+    nav.openWith(container.apiClient.toJson(products, PRODUCTS), Screen.ProductList(title, categoryId))
 
 /** A banner tap: the section's route with the banner's target as its ID. */
 internal fun ScreenHost.openBanner(section: Content, banner: ContentItem) {
