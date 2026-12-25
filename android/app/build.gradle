@@ -54,8 +54,8 @@ android {
         applicationId = 'id.laukpauk'
         minSdk = 24
         targetSdk = 37
-        versionCode = 60100
-        versionName = '6.1.0'
+        versionCode = 60200
+        versionName = '6.2.0'
 
         buildConfigField 'String', 'API_BASE_URL', q(cfg('API_BASE_URL', 'https://CHANGE-ME.invalid/api'))
         buildConfigField 'String', 'ENVIRONMENT', q(cfg('ENVIRONMENT', 'production'))
