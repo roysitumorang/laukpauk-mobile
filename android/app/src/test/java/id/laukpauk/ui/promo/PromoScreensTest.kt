@@ -23,36 +23,27 @@ class PromoScreensTest : ScreenTest() {
         open(Screen.Promotions)
         var texts = texts()
         for (text in listOf(
-            "Cari Produk Promo Di Sini", "Hemat 25.0 %", "Maks. 2 per pembeli", "Ayam Kampung · ekor", "Segar", "Rp. 60.000",
+            "Cari Promo di sini", "Hemat 25.0 %", "Maks. 2 per pembeli", "Ayam Kampung · ekor", "Rp. 60.000",
             "Rp. 80.000", "Sudah dibeli", "Telur",
         )) {
             assertTrue("$text in $texts", text in texts)
         }
+        assertFalse("Segar" in texts || "Beli" in texts) // both are on the item's own screen
         assertEquals(1, texts.count { it.startsWith("Hemat") })
-        assertEquals(2, texts.count { it == "Beli" })
 
-        type("TEL")
+        type("TEL ")
         imeAction()
         texts = texts()
         assertTrue("Telur" in texts)
         assertFalse("Ayam Kampung · ekor" in texts)
         rotate()
         assertFalse("Ayam Kampung · ekor" in texts())
-        assertTrue("TEL" in texts())
+        assertTrue("TEL " in texts())
 
         tap("Telur")
         assertEquals("PromotionItem", screen)
         assertTrue("TELUR" in texts())
         assertEquals(1, backend.lines.count { it == "GET buyer/promotions" })
-    }
-
-    @Test
-    fun `Beli asks for the product's units`() {
-        backend.answer("GET buyer/promotions", """{"data":[$promotion]}""")
-        open(Screen.Promotions)
-        tap("Beli")
-        assertTrue(backend.lines.toString(), "GET buyer/products/a" in backend.lines)
-        assertEquals("Promotions", screen)
     }
 
     @Test
@@ -62,7 +53,7 @@ class PromoScreensTest : ScreenTest() {
         val expected = listOf(
             "AYAM KAMPUNG", "UNGGAS", "Beli", "Akhir Tahun", "Rp. 60.000", "Khusus ekor · Maks. 2 per pembeli",
             "Keterangan Promo", "Selama persediaan ada", "Yuhuuu…", "Akan kami hubungi jika ada selisih timbangan ya…",
-            "Deskripsi Produk", "Tidak ada deskripsi produk", "Catatan Promo Produk", "Segar",
+            "Catatan Promo Produk", "Segar",
         )
         assertEquals(expected, texts().filter { it in expected })
         tap("Beli")

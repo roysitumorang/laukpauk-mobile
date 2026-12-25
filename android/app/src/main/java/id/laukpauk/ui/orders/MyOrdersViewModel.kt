@@ -21,10 +21,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-/** The tabs of Riwayat Transaksi, with the status each one shows (null: any). */
+/** The tabs of Transaksi, with the status each one shows (null: any). */
 enum class OrderTab(@StringRes val label: Int, val status: Int?) {
-    /** Created today, filtered by [OrderFilter.todayStatus]. */
-    TODAY(R.string.orders_tab_today, null),
     ALL(R.string.orders_tab_all, null),
     UNPAID(R.string.orders_tab_unpaid, BuyerTransaction.STATUS_PENDING),
     PAID(R.string.orders_tab_paid, BuyerTransaction.STATUS_PAID),
@@ -35,21 +33,21 @@ enum class OrderTab(@StringRes val label: Int, val status: Int?) {
 }
 
 data class OrderFilter(
-    val tab: OrderTab = OrderTab.TODAY,
-    /** The status chosen under "Hari Ini"; null = all. */
-    val todayStatus: Int? = null,
-    /** The creation dates of the other tabs. */
+    val tab: OrderTab = OrderTab.ALL,
+    /** A part of the invoice number; "" = all. */
+    val query: String = "",
+    /** The creation dates. */
     val start: LocalDate? = null,
     val end: LocalDate? = null,
 )
 
 /**
- * State of Riwayat Transaksi (`GET buyer/transactions`): the filter and the list, which grows page by page
+ * State of Transaksi (`GET buyer/transactions`): the filter and the list, which grows page by page
  * (`data.links.next`).
  */
-class MyOrdersViewModel(private val repository: TransactionRepository, initialTab: OrderTab) : ViewModel() {
+class MyOrdersViewModel(private val repository: TransactionRepository, initial: OrderFilter) : ViewModel() {
 
-    private val _filter = MutableStateFlow(OrderFilter(initialTab))
+    private val _filter = MutableStateFlow(initial)
     val filter: StateFlow<OrderFilter> = _filter.asStateFlow()
 
     val orders = PagedReloader(viewModelScope) { next -> page(filter.value, next) }
@@ -66,14 +64,14 @@ class MyOrdersViewModel(private val repository: TransactionRepository, initialTa
         }
     }
 
-    private suspend fun page(filter: OrderFilter, next: String?): Resource<Paged<BuyerTransaction>> = when {
-        next != null -> repository.getBuyerTransactionsPage(next)
-        filter.tab == OrderTab.TODAY -> {
-            val today = LocalDate.now()
-            repository.getBuyerTransactions(filter.todayStatus, dayStart(today), dayEnd(today))
+    fun search(query: String) = filter(filter.value.copy(query = query.trim()))
+
+    private suspend fun page(filter: OrderFilter, next: String?): Resource<Paged<BuyerTransaction>> =
+        if (next != null) {
+            repository.getBuyerTransactionsPage(next)
+        } else {
+            repository.getBuyerTransactions(filter.tab.status, dayStart(filter.start), dayEnd(filter.end), filter.query)
         }
-        else -> repository.getBuyerTransactions(filter.tab.status, dayStart(filter.start), dayEnd(filter.end))
-    }
 
     /** The next page, when there is one and none is loading. */
     fun loadMore() = orders.loadMore()

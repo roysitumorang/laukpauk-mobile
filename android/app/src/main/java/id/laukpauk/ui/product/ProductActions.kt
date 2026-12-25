@@ -6,7 +6,7 @@ import kotlinx.coroutines.launch
 /** Guards against opening two sheets while a request is running. */
 private var isBusy = false
 
-/** "Beli" of a product list: the "Pilihan Satuan" sheet of the product, loaded with `GET buyer/products/:id`. */
+/** "Beli" of a promo item: the "Pilihan Satuan" sheet of the product, loaded with `GET buyer/products/:id`. */
 internal fun ScreenHost.buyProduct(productId: String?) {
     if (isBusy) {
         return

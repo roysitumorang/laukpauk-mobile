@@ -1,14 +1,19 @@
 package id.laukpauk.ui.orders
 
 import android.app.DatePickerDialog
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.laukpauk.R
 import id.laukpauk.data.model.event.TransactionEvent
 import id.laukpauk.data.repository.EventRepository
+import id.laukpauk.ui.common.BuyerHeader
+import id.laukpauk.ui.common.HeaderSearchField
 import id.laukpauk.ui.nav.OnEach
 import id.laukpauk.ui.nav.RequireSignIn
 import id.laukpauk.ui.nav.Screen
@@ -20,17 +25,17 @@ import java.time.ZoneId
 @Composable
 fun ScreenHost.MyOrdersRoute(screen: Screen.Orders) {
     val viewModel = viewModel {
-        val tab = OrderTab.entries.getOrElse(screen.tab) { OrderTab.TODAY }
-        MyOrdersViewModel(container.transactionRepository, tab)
+        val tab = OrderTab.entries.getOrElse(screen.tab) { OrderTab.ALL }
+        val day = if (screen.isToday) LocalDate.now() else null
+        MyOrdersViewModel(container.transactionRepository, OrderFilter(tab, start = day, end = day))
     }
-    val isRoot = nav.previousBackStackEntry == null
     val filter by viewModel.filter.collectAsStateWithLifecycle()
+    val search = rememberTextFieldState(filter.query)
     val orders by viewModel.orders.state.collectAsStateWithLifecycle()
     MyOrdersScreen(
         filter,
         orders,
         OrderActions(
-            onBack = (this::back).takeUnless { isRoot },
             onFilter = viewModel::filter,
             onPickDate = { pickDate(it, viewModel) },
             onOpen = { open(Screen.OrderDetail(it.id.orEmpty())) },
@@ -39,6 +44,11 @@ fun ScreenHost.MyOrdersRoute(screen: Screen.Orders) {
             onRefresh = viewModel.orders::refresh,
             onLoadMore = viewModel::loadMore,
         ),
+        header = {
+            BuyerHeader(this) {
+                HeaderSearchField(search, stringResource(R.string.orders_search_hint), viewModel::search, it)
+            }
+        },
     )
     OnEach(viewModel.messages) { snack(getString(it)) }
     // the buyer's event stream says when an order changes: the list reloads

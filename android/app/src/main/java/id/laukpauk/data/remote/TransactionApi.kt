@@ -16,7 +16,7 @@ interface TransactionApi {
 
     /**
      * The buyer's transactions, newest first; page-based (`data.links.next`). `status` 0..8 (null = all),
-     * `created_at_start` / `created_at_end` RFC 3339 (null = no bound).
+     * `created_at_start` / `created_at_end` RFC 3339 (null = no bound), `q` any part of the invoice number (null = all).
      */
     @GET("buyer/transactions")
     suspend fun buyerTransactions(
@@ -24,6 +24,7 @@ interface TransactionApi {
         @Query("status") status: Int?,
         @Query("created_at_start") createdAtStart: String?,
         @Query("created_at_end") createdAtEnd: String?,
+        @Query("q") q: String?,
     ): Response<BuyerTransactionResponses.Page>
 
     /** A next page: `data.links.next`, a full URL. */

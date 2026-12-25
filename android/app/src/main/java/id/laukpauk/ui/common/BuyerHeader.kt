@@ -8,11 +8,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -27,10 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -44,9 +54,17 @@ import id.laukpauk.ui.theme.LaukpaukTheme
 /** Longer delivery addresses are cut in the header. */
 internal const val ADDRESS_MAX = 30
 
-/** The header of a tab screen, with the app's delivery address and counters. */
+/**
+ * The header of a tab screen, with the app's delivery address and counters. [search] is its search box: one that opens
+ * the product search, or the screen's own [HeaderSearchField].
+ */
 @Composable
-fun BuyerHeader(host: ScreenHost, modifier: Modifier = Modifier) {
+fun BuyerHeader(
+    host: ScreenHost,
+    modifier: Modifier = Modifier,
+    hasButtons: Boolean = true,
+    search: @Composable (Modifier) -> Unit = { HeaderSearchButton({ host.open(Screen.Search) }, it) },
+) {
     val container = host.container
     val selection by container.deliveryRepository.selection().observeAsState()
     val cartCount by container.cartRepository.cartCount().observeAsState(0)
@@ -60,24 +78,29 @@ fun BuyerHeader(host: ScreenHost, modifier: Modifier = Modifier) {
         cartCount = cartCount,
         unreadCount = unreadCount,
         onAddress = { host.changeDelivery() },
-        onSearch = { host.open(Screen.Search) },
         onCart = { host.open(Screen.Cart) },
         onNotifications = { host.open(Screen.Notifications) },
         modifier = modifier,
+        hasButtons = hasButtons,
+        search = search,
     )
 }
 
-/** Delivery [address] (null: none chosen yet, no row), a search field, and cart and bell buttons with counters. */
+/**
+ * Delivery [address] (null: none chosen yet, no row), the [search] box, and with [hasButtons] the cart and bell buttons
+ * with their counters.
+ */
 @Composable
 fun BuyerHeader(
     address: String?,
     cartCount: Int,
     unreadCount: Int,
     onAddress: () -> Unit,
-    onSearch: () -> Unit,
     onCart: () -> Unit,
     onNotifications: () -> Unit,
     modifier: Modifier = Modifier,
+    hasButtons: Boolean = true,
+    search: @Composable (Modifier) -> Unit = { HeaderSearchButton({}, it) },
 ) {
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
         if (address != null) {
@@ -105,45 +128,101 @@ fun BuyerHeader(
             }
         }
         Row(
-            Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+            Modifier
+                .padding(start = 16.dp, top = 12.dp, end = if (hasButtons) 8.dp else 16.dp, bottom = 12.dp)
+                .heightIn(min = 44.dp), // as high as the buttons, also without them
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                Modifier
-                    .weight(1f)
-                    .height(40.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
-                    .clickable(role = Role.Button, onClick = onSearch)
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_top_search),
-                    null,
-                    Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            search(Modifier.weight(1f))
+            if (hasButtons) {
+                BadgedButton(
+                    R.drawable.ic_top_cart, stringResource(R.string.home_header_cart), cartCount, onCart,
+                    Modifier.padding(start = 4.dp),
                 )
-                Text(
-                    stringResource(R.string.home_header_search_hint),
-                    Modifier.padding(start = 8.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                BadgedButton(
+                    R.drawable.ic_top_bell, stringResource(R.string.home_header_notification), unreadCount, onNotifications,
                 )
             }
-            BadgedButton(
-                R.drawable.ic_top_cart, stringResource(R.string.home_header_cart), cartCount, onCart,
-                Modifier.padding(start = 4.dp),
-            )
-            BadgedButton(
-                R.drawable.ic_top_bell, stringResource(R.string.home_header_notification), unreadCount, onNotifications,
-            )
         }
         HorizontalDivider()
     }
 }
+
+/** Looks like a search field and opens the product search. */
+@Composable
+internal fun HeaderSearchButton(onClick: () -> Unit, modifier: Modifier) {
+    val shape = MaterialTheme.shapes.medium
+    Row(
+        modifier.height(40.dp).clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HeaderSearchIcon(null)
+        HeaderSearchHint(stringResource(R.string.home_header_search_hint))
+    }
+}
+
+/**
+ * A search field that looks the same, for a screen that searches its own list. The keyboard's search key and the icon
+ * close the keyboard and call [onSearch]; the clear button calls it with "".
+ */
+@Composable
+fun HeaderSearchField(state: TextFieldState, hint: String, onSearch: (String) -> Unit, modifier: Modifier = Modifier) {
+    val shape = MaterialTheme.shapes.medium
+    val focus = LocalFocusManager.current
+    val search = {
+        focus.clearFocus()
+        onSearch(state.text.toString())
+    }
+    BasicTextField(
+        state,
+        modifier,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        onKeyboardAction = { search() },
+        lineLimits = TextFieldLineLimits.SingleLine,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        decorator = { field ->
+            Row(
+                Modifier.height(40.dp).clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HeaderSearchIcon(stringResource(R.string.search), Modifier.clickable(role = Role.Button, onClick = search))
+                Box(Modifier.weight(1f).padding(end = 12.dp), Alignment.CenterStart) {
+                    if (state.text.isEmpty()) {
+                        HeaderSearchHint(hint)
+                    }
+                    field()
+                }
+                if (state.text.isNotEmpty()) {
+                    IconButton({ state.clearText(); onSearch("") }, Modifier.size(40.dp)) {
+                        Icon(
+                            painterResource(R.drawable.ic_close), stringResource(R.string.search_clear), Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun HeaderSearchIcon(label: String?, modifier: Modifier = Modifier) = Icon(
+    painterResource(R.drawable.ic_top_search),
+    label,
+    modifier.fillMaxHeight().padding(start = 12.dp, end = 8.dp).size(18.dp),
+    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+@Composable
+private fun HeaderSearchHint(text: String) = Text(
+    text,
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+)
 
 /** An icon with a red counter in its corner; none when there is nothing to count. */
 @Composable
@@ -183,5 +262,5 @@ private fun BadgedButton(
 @Preview(showBackground = true)
 @Composable
 private fun BuyerHeaderPreview() = LaukpaukTheme {
-    BuyerHeader("Jl. Kebon Jeruk Raya No. 27, Jakarta Barat", 3, 12, {}, {}, {}, {})
+    BuyerHeader("Jl. Kebon Jeruk Raya No. 27, Jakarta Barat", 3, 12, {}, {}, {})
 }

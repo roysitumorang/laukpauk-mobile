@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Laukpauk</string>
     <string name="nav_home">Beranda</string>
-    <string name="nav_order">Pesanan</string>
+    <string name="nav_order">Transaksi</string>
     <string name="nav_recipe">Resep</string>
     <string name="nav_promo">Promo</string>
     <string name="nav_account">Akun</string>

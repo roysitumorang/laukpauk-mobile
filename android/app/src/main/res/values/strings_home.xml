@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Header -->
-    <string name="home_header_deliver_to">Diantarin ke mana ?</string>
+    <string name="home_header_deliver_to">Di antar ke mana ?</string>
     <string name="home_header_search_hint">Cari Produk di sini</string>
     <string name="home_header_cart">Keranjang</string>
     <string name="home_header_notification">Notifikasi</string>
@@ -31,20 +31,18 @@
     <string name="home_content_long_note">%1$s.. read more</string>
 
     <!-- Product tiles -->
-    <string name="home_buy">Beli</string>
     <string name="home_saving">Hemat %1$s</string>
     <string name="home_promo">Promo</string>
     <string name="home_without_price">Tidak ada daftar harga</string>
     <string name="home_out_of_stock">Stok tidak tersedia</string>
-    <string name="home_product_without_price">Produk ini tidak memiliki daftar harga</string>
-    <string name="home_discount_chip">-%1$s</string>
 
     <string name="home_all_categories_title">Semua Kategori Produk</string>
     <string name="home_search_category_hint">Cari Kategori Produk di sini ..</string>
     <string name="home_category_empty">Kategori Produk Tidak Ada</string>
     <string name="home_category_failed">Produk kategori ini gagal dimuat. Silahkan ulangi lagi!</string>
-    <string name="home_list_title">Daftar Produk</string>
-    <string name="home_search_product_hint">Cari Produk dengan Nama</string>
+    <!-- %1$s: the name of the category or section -->
+    <string name="home_list_search_hint">Cari di %1$s</string>
+    <string name="home_sort_failed">Gagal mengurutkan produk. Silahkan coba lagi!</string>
     <string name="home_list_empty">Tidak ada produk. Yuk mak, cari - cari lagi produk lainnya dan dapatkan produk yang mamak cari!</string>
     <string name="home_gift_alert_title">Hadiah untukmu</string>
     <string name="home_gift_alert_title_many">%1$d hadiah untukmu</string>

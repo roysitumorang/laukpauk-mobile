@@ -19,7 +19,6 @@
     <string name="product_sort_cheapest">Termurah</string>
     <string name="product_sort_newest">Terbaru</string>
     <!-- orders_30_days of a product: the completed orders of the last 30 days holding it -->
-    <string name="product_sold_recently">%1$s pesanan dalam 30 hari</string>
     <string name="product_other_products_empty">Maaf mak, tidak ada produk serupa…</string>
     <string name="product_discount">Diskon %1$s %%</string>
     <!-- product detail variants: a fixed-amount discount, and the quantity it starts from -->

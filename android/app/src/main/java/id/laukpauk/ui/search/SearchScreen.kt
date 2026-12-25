@@ -2,15 +2,12 @@ package id.laukpauk.ui.search
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,11 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -35,21 +28,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -82,14 +71,14 @@ data class SearchBrowse(
     val sections: List<Content> = emptyList(),
 )
 
-/** The search field above either [browse] or, once the field is focused or has text, what was found. */
+/** The [header] with the search field of [term], above [browse] or, once something is typed, what was found. */
 @Composable
 fun SearchScreen(
+    term: TextFieldState,
     state: SearchState,
     browse: SearchBrowse,
     prices: PriceSource,
     onTerm: (String) -> Unit,
-    onSubmit: (String) -> Unit,
     onLoadMore: () -> Unit,
     onOpenResult: (String?) -> Unit,
     onOpenProduct: (String?) -> Unit,
@@ -97,22 +86,23 @@ fun SearchScreen(
     onBanner: (Content, ContentItem) -> Unit,
     onRemoveHistory: (SearchHistory) -> Unit,
     onClearHistory: () -> Unit,
-    onBack: () -> Unit,
+    header: @Composable () -> Unit,
 ) {
-    val term = rememberTextFieldState()
-    val interactions = remember { MutableInteractionSource() }
-    val isFocused by interactions.collectIsFocusedAsState()
-    val isSearching = isFocused || term.text.isNotEmpty()
+    val focus = LocalFocusManager.current
     LaunchedEffect(term) { snapshotFlow { term.text.toString() }.collect { onTerm(it) } }
 
     Column(Modifier.fillMaxSize()) {
-        Field(term, interactions, isSearching, onSubmit, onBack)
-        if (isSearching) {
+        header()
+        if (term.text.isNotBlank()) {
             Results(state, onOpenResult, onLoadMore)
         } else {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 15.dp, end = 15.dp, bottom = 15.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(15.dp)) {
                 if (browse.history.isNotEmpty()) {
-                    History(browse.history, term::setTextAndPlaceCursorAtEnd, onRemoveHistory, onClearHistory)
+                    val searchAgain = { search: String ->
+                        focus.clearFocus() // the keyboard would cover what is found
+                        term.setTextAndPlaceCursorAtEnd(search)
+                    }
+                    History(browse.history, searchAgain, onRemoveHistory, onClearHistory)
                 }
                 ProductSection(browse.products, prices, { onOpenProduct(it.id) }, onAllProducts)
                 browse.sections.forEach { Section(it, onOpenResult, onBanner) }
@@ -122,59 +112,9 @@ fun SearchScreen(
 }
 
 @Composable
-private fun Field(
-    term: TextFieldState,
-    interactions: MutableInteractionSource,
-    isSearching: Boolean,
-    onSubmit: (String) -> Unit,
-    onBack: () -> Unit,
-) {
-    val focus = LocalFocusManager.current
-    val grey = colorResource(R.color.grey)
-    val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp)
-    Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onBack, Modifier.size(56.dp)) {
-            Icon(painterResource(R.drawable.ic_arrow_back_ios), stringResource(R.string.search_back), Modifier.size(20.dp), grey)
-        }
-        BasicTextField(
-            term,
-            Modifier.weight(1f),
-            textStyle = style.copy(color = MaterialTheme.colorScheme.onSurface),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            onKeyboardAction = {
-                focus.clearFocus()
-                onSubmit(term.text.toString())
-            },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            interactionSource = interactions,
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            decorator = { field ->
-                Box {
-                    if (term.text.isEmpty()) {
-                        Text(stringResource(R.string.search_field_hint), style = style, color = grey, maxLines = 1)
-                    }
-                    field()
-                }
-            },
-        )
-        if (isSearching) {
-            IconButton({
-                term.clearText()
-                focus.clearFocus()
-            }) {
-                Icon(
-                    painterResource(R.drawable.ic_cancel), stringResource(R.string.search_delete),
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun Results(state: SearchState, onOpen: (String?) -> Unit, onLoadMore: () -> Unit) {
     when (state) {
-        SearchState.Prompt -> Message("product.png", stringResource(R.string.search_prompt))
+        SearchState.Prompt -> Unit // for a moment: the first letter was just typed
         is SearchState.Empty -> Message("empty.png", stringResource(R.string.search_not_found, state.term))
         SearchState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
             CircularProgressIndicator(Modifier.size(30.dp), strokeWidth = 3.dp)
@@ -329,7 +269,7 @@ private fun ProductLine(product: HomeProduct, onOpen: () -> Unit) {
 @Composable
 private fun SearchScreenPreview() = LaukpaukTheme {
     val browse = SearchBrowse(listOf(SearchHistory("tempe", "10:01:00 24/12/2026")), listOf(previewHomeProduct()))
-    SearchScreen(SearchState.Prompt, browse, PreviewPrices, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
+    SearchScreen(rememberTextFieldState(), SearchState.Prompt, browse, PreviewPrices, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}) {}
 }
 
 @Preview(showBackground = true)

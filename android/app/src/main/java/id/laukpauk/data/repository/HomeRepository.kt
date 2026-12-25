@@ -123,13 +123,16 @@ class HomeRepository(deps: RepositoryDeps, private val vouchers: VoucherReposito
     }
 
     /**
-     * Every product of a category: the pages of `GET buyer/products?product_category_id=`, followed to the last. Their
-     * `lowest_selling_price` goes into the price cache, so the tiles need no price request.
+     * Every product of a category, ordered by [sortBy] (`sort_by`, null = relevance): the pages of
+     * `GET buyer/products?product_category_id=`, followed to the last. Their `lowest_selling_price` goes into the price cache, so the tiles need no price request.
      */
-    suspend fun getProductInThisCategory(productCategoryId: String?): Resource<List<HomeProduct>> = allPages { next ->
+    suspend fun getProductInThisCategory(
+        productCategoryId: String?,
+        sortBy: String? = null,
+    ): Resource<List<HomeProduct>> = allPages { next ->
         load({
             if (next == null) {
-                productApi.buyerProductsInCategory(ALL_LIMIT, productCategoryId.orEmpty())
+                productApi.buyerProductsInCategory(ALL_LIMIT, productCategoryId.orEmpty(), sortBy)
             } else {
                 productApi.buyerProductsPage(next)
             }

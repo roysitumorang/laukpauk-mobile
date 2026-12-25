@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,7 +50,7 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier, link: String? = n
 /** Product tiles beside each other. */
 @Composable
 fun ProductRow(products: List<HomeProduct>, prices: PriceSource, onOpen: (HomeProduct) -> Unit) {
-    LazyRow(Modifier.fillMaxWidth().height(275.dp)) {
+    LazyRow(Modifier.fillMaxWidth().height(235.dp)) {
         items(products) { ProductTile(it, prices, { onOpen(it) }, Modifier.width(131.dp)) }
     }
 }

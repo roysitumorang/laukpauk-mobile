@@ -46,14 +46,16 @@ android {
     }
 
     namespace = 'id.laukpauk'
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = 'id.laukpauk'
         minSdk = 24
         targetSdk = 37
-        versionCode = 60100
-        versionName = '6.1.0'
+        versionCode = 60200
+        versionName = '6.2.0'
 
         buildConfigField 'String', 'API_BASE_URL', q(cfg('API_BASE_URL', 'https://CHANGE-ME.invalid/api'))
         buildConfigField 'String', 'ENVIRONMENT', q(cfg('ENVIRONMENT', 'production'))
@@ -91,8 +93,10 @@ android {
             versionNameSuffix = '-debug'
         }
         release {
-            minifyEnabled = false
-            shrinkResources = false
+            // R8: leaves out unused code and resources and shortens names (keep mapping.txt to read crash reports)
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.release
             }
@@ -135,9 +139,8 @@ dependencies {
 
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 
-    // Jetpack Compose: the BOM sets the versions of all androidx.compose libraries. The next one (2026.11.01), and
-    // Coil 3.7.0, need compileSdk 37.1.
-    def composeBom = platform('androidx.compose:compose-bom:2026.09.00')
+    // Jetpack Compose: the BOM sets the versions of all androidx.compose libraries
+    def composeBom = platform('androidx.compose:compose-bom:2026.12.00')
     implementation composeBom
     testImplementation composeBom
     implementation 'androidx.compose.ui:ui'
@@ -147,8 +150,8 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.13.1'
     implementation 'androidx.compose.runtime:runtime-livedata'
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.11.1'
-    implementation 'io.coil-kt.coil3:coil-compose:3.6.3'
-    implementation 'io.coil-kt.coil3:coil-network-okhttp:3.6.3'
+    implementation 'io.coil-kt.coil3:coil-compose:3.7.0'
+    implementation 'io.coil-kt.coil3:coil-network-okhttp:3.7.0'
 
     implementation 'androidx.activity:activity:1.13.1'
     implementation 'androidx.core:core:1.20.0'
@@ -161,7 +164,7 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1'
     implementation 'androidx.navigation:navigation-compose:2.10.2'
     // the screens' routes (ui/nav/Screen)
-    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-core:1.13.0'
 
     // Networking / JSON / images
     implementation 'com.squareup.okhttp3:okhttp:5.5.1'

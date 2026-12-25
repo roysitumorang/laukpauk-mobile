@@ -28,11 +28,12 @@ interface ProductApi {
         @Query("sort_by") sortBy: String?,
     ): Response<ProductResponses.BuyerProducts>
 
-    /** The first page of one category's products (`limit` per page). */
+    /** The first page of one category's products (`limit` per page), ordered by `sort_by` (null = relevance). */
     @GET("buyer/products")
     suspend fun buyerProductsInCategory(
         @Query("limit") limit: Int,
         @Query("product_category_id") productCategoryId: String,
+        @Query("sort_by") sortBy: String?,
     ): Response<ProductResponses.BuyerProducts>
 
     /** One product with its variants; 404 when it does not exist or is not active. */

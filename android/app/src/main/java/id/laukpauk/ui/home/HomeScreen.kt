@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -277,8 +279,8 @@ private fun Categories(categories: List<ProductCategory>, onOpen: (ProductCatego
 private fun ForYou(products: List<HomeProduct>, prices: PriceSource, onOpen: (HomeProduct) -> Unit) = Block {
     SectionTitle(stringResource(R.string.home_for_you_title))
     products.chunked(2).forEach { pair ->
-        Row(Modifier.height(260.dp)) {
-            pair.forEach { ProductTile(it, prices, { onOpen(it) }, Modifier.weight(1f)) }
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            pair.forEach { ProductTile(it, prices, { onOpen(it) }, Modifier.weight(1f).fillMaxHeight()) }
             if (pair.size == 1) {
                 Box(Modifier.weight(1f))
             }

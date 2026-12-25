@@ -1,5 +1,8 @@
 package id.laukpauk.ui.search
 
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasSetTextAction
 import id.laukpauk.ScreenTest
 import id.laukpauk.ui.nav.Screen
 import org.junit.Assert.assertEquals
@@ -27,9 +30,10 @@ class SearchScreenTest : ScreenTest() {
         )
         open(Screen.Search)
         val texts = texts()
-        for (text in listOf("Produk", "Lihat semua", "Ayam", "Bebek", "Terlaris", "Tahu", "Info", "Diskon akhir tahun untuk semua.. read more")) {
+        for (text in listOf("Cari Produk di sini", "Produk", "Lihat semua", "Ayam", "Bebek", "Terlaris", "Tahu", "Info", "Diskon akhir tahun untuk semua.. read more")) {
             assertTrue("$text in $texts", text in texts)
         }
+        assertFalse("Keranjang" in texts || "Notifikasi" in texts)
         tap("Tahu")
         assertEquals("ProductDetail", screen)
         assertEquals("x", argument("id"))
@@ -60,7 +64,7 @@ class SearchScreenTest : ScreenTest() {
         type("zzz")
         assertTrue("Produk \"zzz\" tidak ditemukan. Coba cari lagi ya .." in texts())
         type(" ")
-        assertTrue(texts().toString(), texts().any { it.startsWith("Yuk, cari produk yang ingin kamu beli disini ..") })
+        assertTrue("browses again", "Lihat semua" in texts())
         type("tahu")
         rotate()
         assertTrue("Tahu Putih" in texts())
@@ -69,6 +73,18 @@ class SearchScreenTest : ScreenTest() {
         assertEquals("Tahu Putih", argument("id"))
         back()
         assertEquals("Home", screen)
+    }
+
+    @Test
+    fun `the field is ready for typing when the search opens, not when coming back to it`() {
+        backend.answer("GET buyer/products?limit=10", products("Ayam"))
+        open(Screen.Search)
+        compose.onNode(hasSetTextAction()).assertIsFocused()
+        tap("Ayam")
+        assertEquals("ProductDetail", screen)
+        back()
+        assertEquals("Search", screen)
+        compose.onNode(hasSetTextAction()).assertIsNotFocused()
     }
 
     @Test
@@ -89,6 +105,7 @@ class SearchScreenTest : ScreenTest() {
         tap("Hapus pencarian")
         assertTrue(texts().toString(), texts().containsAll(listOf("Histori Pencarian", "tempe")))
         tap("tempe")
+        compose.onNode(hasSetTextAction()).assertIsNotFocused()
         assertTrue(search + "tempe" in backend.lines)
         tap("Hapus pencarian")
         tap("Hapus pencarian ini")

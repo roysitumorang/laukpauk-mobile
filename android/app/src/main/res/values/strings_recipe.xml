@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="recipe_search_hint">Cari Resep dengan Nama</string>
+    <string name="recipe_search_hint">Cari Resep di sini</string>
     <string name="recipe_empty">Tidak Ada Resep</string>
     <string name="recipe_error_title">Exception Occured</string>
     <string name="recipe_read_more">%1$s .. read more</string>
