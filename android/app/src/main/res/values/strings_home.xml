@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Header -->
-    <string name="home_header_deliver_to">Diantarin ke mana ?</string>
+    <string name="home_header_deliver_to">Di antar ke mana ?</string>
     <string name="home_header_search_hint">Cari Produk di sini</string>
     <string name="home_header_cart">Keranjang</string>
     <string name="home_header_notification">Notifikasi</string>

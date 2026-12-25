@@ -131,7 +131,7 @@ private fun Price(price: LowestPrice) {
         }
     }
     Text(
-        Currency.formatRupiah(price.netPrice, 0),
+        stringResource(R.string.product_price_from, Currency.formatRupiah(price.netPrice, 0)),
         Modifier.padding(top = 5.dp),
         style = MaterialTheme.typography.bodySmall,
         fontWeight = FontWeight.Bold,

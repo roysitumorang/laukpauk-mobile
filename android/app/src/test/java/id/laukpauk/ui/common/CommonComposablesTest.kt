@@ -52,7 +52,7 @@ class CommonComposablesTest {
     @Test
     fun `no address row without an address, and no counters at zero`() {
         header(null, 0, 0)
-        compose.onNodeWithText("Diantarin ke mana ?").assertDoesNotExist()
+        compose.onNodeWithText("Di antar ke mana ?").assertDoesNotExist()
         compose.onNodeWithText("0").assertDoesNotExist()
     }
 
