@@ -90,9 +90,9 @@ sealed interface Screen {
     @Serializable
     data object OrderSuccess : Screen
 
-    /** [tab]: the number of the first `OrderTab`. */
+    /** [tab]: the number of the first `OrderTab`; [isToday]: starts with the orders of today only. */
     @Serializable
-    data class Orders(val tab: Int = 0) : Screen
+    data class Orders(val tab: Int = 0, val isToday: Boolean = false) : Screen
 
     @Serializable
     data class OrderDetail(val id: String) : Screen

@@ -23,7 +23,7 @@ class PromoScreensTest : ScreenTest() {
         open(Screen.Promotions)
         var texts = texts()
         for (text in listOf(
-            "Cari Produk Promo Di Sini", "Hemat 25.0 %", "Maks. 2 per pembeli", "Ayam Kampung · ekor", "Segar", "Rp. 60.000",
+            "Cari Promo di sini", "Hemat 25.0 %", "Maks. 2 per pembeli", "Ayam Kampung · ekor", "Segar", "Rp. 60.000",
             "Rp. 80.000", "Sudah dibeli", "Telur",
         )) {
             assertTrue("$text in $texts", text in texts)
@@ -31,14 +31,14 @@ class PromoScreensTest : ScreenTest() {
         assertEquals(1, texts.count { it.startsWith("Hemat") })
         assertEquals(2, texts.count { it == "Beli" })
 
-        type("TEL")
+        type("TEL ")
         imeAction()
         texts = texts()
         assertTrue("Telur" in texts)
         assertFalse("Ayam Kampung · ekor" in texts)
         rotate()
         assertFalse("Ayam Kampung · ekor" in texts())
-        assertTrue("TEL" in texts())
+        assertTrue("TEL " in texts())
 
         tap("Telur")
         assertEquals("PromotionItem", screen)

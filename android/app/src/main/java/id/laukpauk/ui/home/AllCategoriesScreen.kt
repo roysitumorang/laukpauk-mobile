@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,8 +32,10 @@ import id.laukpauk.ui.common.LoadState
 import id.laukpauk.ui.common.Loading
 import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.RefreshBox
+import id.laukpauk.ui.common.SearchField
 import id.laukpauk.ui.common.TopBar
 import id.laukpauk.ui.theme.LaukpaukTheme
+import java.util.Locale
 
 /** Every product category whose name contains [query], three beside each other. */
 @Composable
@@ -63,6 +67,23 @@ fun AllCategoriesScreen(
             }
         }
     }
+}
+
+/** A search field that turns what is searched for into lower case. */
+@Composable
+private fun LowercaseSearchField(query: String, onSearch: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+    val text = rememberTextFieldState(query)
+    SearchField(
+        text,
+        {
+            val lower = it.lowercase(Locale.getDefault())
+            text.setTextAndPlaceCursorAtEnd(lower)
+            onSearch(lower)
+        },
+        modifier,
+        hint,
+        onClear = { onSearch("") },
+    )
 }
 
 @Composable

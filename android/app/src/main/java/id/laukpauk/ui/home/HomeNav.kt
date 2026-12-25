@@ -33,7 +33,7 @@ internal fun ScreenHost.openCategory(category: ProductCategory) {
         val products = result.data
         when {
             !isShown -> Unit
-            !products.isNullOrEmpty() -> openProductList(getString(R.string.home_list_title), products)
+            !products.isNullOrEmpty() -> openProductList(category.name.orEmpty(), products)
             result.isSuccess -> snack(getString(R.string.home_category_empty))
             else -> snack(getString(R.string.home_category_failed))
         }

@@ -14,10 +14,15 @@ class TransactionRepository(deps: RepositoryDeps) : BaseRepository(deps) {
 
     /**
      * `GET buyer/transactions`: the first page. [status] 0..8 or null (all); [start] / [end] the creation dates
-     * (RFC 3339) or null.
+     * (RFC 3339) or null; [query] a part of the invoice number, "" for all.
      */
-    suspend fun getBuyerTransactions(status: Int?, start: String?, end: String?): Resource<Paged<BuyerTransaction>> =
-        load({ api.buyerTransactions(PAGE_LIMIT, status, start, end) }) { page(it) }
+    suspend fun getBuyerTransactions(
+        status: Int?,
+        start: String?,
+        end: String?,
+        query: String = "",
+    ): Resource<Paged<BuyerTransaction>> =
+        load({ api.buyerTransactions(PAGE_LIMIT, status, start, end, query.ifEmpty { null }) }) { page(it) }
 
     /** The page at [next] (`data.links.next` of the previous page). */
     suspend fun getBuyerTransactionsPage(next: String): Resource<Paged<BuyerTransaction>> =

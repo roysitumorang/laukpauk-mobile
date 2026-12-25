@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -40,18 +39,15 @@ import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.OnScrolledToEnd
 import id.laukpauk.ui.common.RefreshBox
 import id.laukpauk.ui.common.RefreshableEmptyState
-import id.laukpauk.ui.common.SearchField
 import id.laukpauk.ui.theme.LaukpaukTheme
 import java.util.Locale
 
 private const val DESCRIPTION_MAX = 30
 
-/** The Resep tab: [header], search by name and the recipe cards. */
+/** The Resep tab: the [header] with the search field, and the recipe cards. */
 @Composable
 fun RecipeScreen(
     state: LoadState<List<BuyerRecipe>>,
-    query: String,
-    onSearch: (String) -> Unit,
     onOpen: (BuyerRecipe) -> Unit,
     onLink: (String?) -> Unit,
     onRefresh: () -> Unit,
@@ -60,13 +56,6 @@ fun RecipeScreen(
 ) {
     Column(Modifier.fillMaxSize()) {
         header()
-        SearchField(
-            rememberTextFieldState(query),
-            onSearch,
-            Modifier.padding(horizontal = 5.dp, vertical = 10.dp),
-            hint = stringResource(R.string.recipe_search_hint),
-            onClear = { onSearch("") },
-        )
         RefreshBox(state.isLoading, state.isRefreshing, onRefresh, Modifier.weight(1f)) {
             val recipes = state.data.orEmpty()
             if (state.result != null && !state.isLoading && recipes.isEmpty()) {
@@ -74,7 +63,7 @@ fun RecipeScreen(
             } else {
                 val list = rememberLazyListState()
                 OnScrolledToEnd(list, onLoadMore)
-                LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(horizontal = 10.dp)) {
+                LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(start = 10.dp, top = 10.dp, end = 10.dp)) {
                     items(recipes) { RecipeCard(it, { onOpen(it) }, onLink) }
                 }
             }
@@ -142,6 +131,6 @@ internal fun previewRecipe() = BuyerRecipe().apply {
 @Composable
 private fun RecipeScreenPreview() = LaukpaukTheme {
     RecipeScreen(
-        LoadState(Resource.success(List(2) { previewRecipe() }), isLoading = false), "", {}, {}, {}, {}, {},
+        LoadState(Resource.success(List(2) { previewRecipe() }), isLoading = false), {}, {}, {}, {},
     ) {}
 }

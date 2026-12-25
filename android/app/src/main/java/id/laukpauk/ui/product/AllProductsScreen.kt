@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,14 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,57 +45,41 @@ import id.laukpauk.ui.common.Images
 import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.OnScrolledToEnd
 import id.laukpauk.ui.common.RefreshBox
-import id.laukpauk.ui.common.SearchField
 import id.laukpauk.ui.common.SecondaryButton
+import id.laukpauk.ui.common.cardRows
 import id.laukpauk.ui.theme.LaukpaukColors
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Currency
 
-/** Every product: [header], a title, search, the order, and an endless grid; all but the header scroll away. */
+/** Every product: the [header] with the search field, a title, the order, and an endless grid; all but the header scroll away. */
 @Composable
 fun AllProductsScreen(
     state: AllProductsUiState,
-    onSearch: (String) -> Unit,
-    onClearSearch: () -> Unit,
     onSort: (ProductSort) -> Unit,
     onOpen: (BuyerProduct) -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     header: @Composable () -> Unit,
 ) {
-    val search = rememberTextFieldState()
-    val focus = LocalFocusManager.current
     Column(Modifier.fillMaxSize().background(LaukpaukColors.Background)) {
         header()
         RefreshBox(isLoading = false, state.isRefreshing, onRefresh, Modifier.weight(1f)) {
-            val grid = rememberLazyGridState()
-            OnScrolledToEnd(grid, onLoadMore)
-            LazyVerticalGrid(
-                GridCells.Fixed(3), Modifier.fillMaxSize(), grid, PaddingValues(horizontal = 9.dp),
-            ) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+            val list = rememberLazyListState()
+            OnScrolledToEnd(list, onLoadMore)
+            LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(horizontal = 9.dp)) {
+                item {
                     Column {
                         Text(
                             stringResource(R.string.product_list_title),
-                            Modifier.padding(start = 3.dp, top = 12.dp, end = 3.dp, bottom = 4.dp),
+                            Modifier.padding(start = 3.dp, top = 12.dp, end = 3.dp, bottom = 8.dp),
                             style = MaterialTheme.typography.titleMedium,
-                        )
-                        SearchField(
-                            search,
-                            {
-                                focus.clearFocus()
-                                onSearch(it)
-                            },
-                            Modifier.padding(start = 1.dp, top = 5.dp, end = 1.dp, bottom = 10.dp),
-                            hint = stringResource(R.string.product_list_search_product_here),
-                            onClear = onClearSearch,
                         )
                         SortChips(state.sort, onSort)
                     }
                 }
-                items(state.products) { ProductCard(it, { onOpen(it) }) }
+                cardRows(state.products, columns = 3) { product, modifier -> ProductCard(product, { onOpen(product) }, modifier) }
                 if (state.products.isEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) { NoProducts(state) }
+                    item { NoProducts(state) }
                 }
             }
             if (state.isLoadingMore) {
@@ -119,22 +98,21 @@ private fun SortChips(selected: ProductSort, onSort: (ProductSort) -> Unit) {
 
 /** A product: photo, name, lowest price, how often it was ordered lately, and "Beli" or why it can't be bought. */
 @Composable
-private fun ProductCard(product: BuyerProduct, onOpen: () -> Unit) {
+private fun ProductCard(product: BuyerProduct, onOpen: () -> Unit, modifier: Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val small = MaterialTheme.typography.labelSmall
     Card(
         onOpen,
-        Modifier.aspectRatio(0.45f).padding(horizontal = 2.5.dp, vertical = 5.dp),
+        modifier.padding(horizontal = 2.5.dp, vertical = 5.dp),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface),
     ) {
         NetworkImage(
-            Images.product(product.photo), null, Modifier.weight(1f).fillMaxWidth().background(LaukpaukColors.BrandTint),
+            Images.product(product.photo), null, Modifier.fillMaxWidth().aspectRatio(0.9f).background(LaukpaukColors.BrandTint),
             small = true, contentScale = ContentScale.FillBounds,
         )
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState())
-                .padding(start = 10.dp, top = 8.dp, end = 10.dp, bottom = 10.dp),
+            Modifier.weight(1f).padding(start = 10.dp, top = 8.dp, end = 10.dp, bottom = 10.dp),
         ) {
             Text(product.name.orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!product.description.isNullOrEmpty()) {
@@ -145,18 +123,17 @@ private fun ProductCard(product: BuyerProduct, onOpen: () -> Unit) {
             }
             val hasPrice = product.lowestSellingPrice > 0
             if (hasPrice) {
-                Text(
-                    stringResource(R.string.product_price_from, Currency.formatRupiah(product.lowestSellingPrice, 0)),
-                    Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                // two lines: a card is too narrow for both beside each other
+                Text(stringResource(R.string.product_price_from_label), Modifier.padding(top = 4.dp), style = small, color = muted)
+                Text(Currency.formatRupiah(product.lowestSellingPrice, 0), style = MaterialTheme.typography.titleSmall)
             }
             if (product.orders30Days > 0) {
                 Text(
                     stringResource(R.string.product_sold_recently, Currency.formatUnit(product.orders30Days)),
-                    Modifier.padding(top = 2.dp), style = small, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Modifier.padding(top = 2.dp), style = small, color = muted,
                 )
             }
+            Spacer(Modifier.weight(1f))
             when {
                 !product.readyStock -> OutOfStock()
                 // the unit is chosen on the detail, which also adds it to the cart
@@ -245,6 +222,6 @@ private fun LoadingMore() {
 private fun AllProductsScreenPreview() = LaukpaukTheme {
     val soldOut = previewProduct().apply { readyStock = false }
     AllProductsScreen(
-        AllProductsUiState(listOf(previewProduct(), soldOut), isLoaded = true), {}, {}, {}, {}, {}, {},
+        AllProductsUiState(listOf(previewProduct(), soldOut), isLoaded = true), {}, {}, {}, {},
     ) {}
 }

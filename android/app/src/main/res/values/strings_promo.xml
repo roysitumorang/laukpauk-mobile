@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="promo_search_hint">Cari Produk Promo Di Sini</string>
+    <string name="promo_search_hint">Cari Promo di sini</string>
     <string name="promo_saving">Hemat %1$s %%</string>
     <string name="promo_max">Maks. %1$s per pembeli</string>
     <string name="promo_bought">Sudah dibeli</string>

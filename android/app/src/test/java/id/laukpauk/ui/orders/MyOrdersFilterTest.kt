@@ -23,7 +23,7 @@ class MyOrdersFilterTest {
 
     @Test
     fun `tabs filter by status`() {
-        assertEquals(listOf(null, null, 0, 1, 3, 4, 7, 8), OrderTab.entries.map { it.status })
+        assertEquals(listOf(null, 0, 1, 3, 4, 7, 8), OrderTab.entries.map { it.status })
     }
 
     @Test

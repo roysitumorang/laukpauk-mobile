@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,14 +41,12 @@ import androidx.compose.ui.unit.sp
 import id.laukpauk.R
 import id.laukpauk.data.Resource
 import id.laukpauk.data.model.orders.BuyerTransaction
-import id.laukpauk.ui.common.ChoiceChip
 import id.laukpauk.ui.common.LoadState
 import id.laukpauk.ui.common.OnScrolledToEnd
 import id.laukpauk.ui.common.PrimaryButton
 import id.laukpauk.ui.common.RefreshBox
 import id.laukpauk.ui.common.RefreshableEmptyState
 import id.laukpauk.ui.common.SecondaryButton
-import id.laukpauk.ui.common.TopBar
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Currency
 import id.laukpauk.util.Dates
@@ -58,8 +54,6 @@ import java.time.LocalDate
 import java.util.Locale
 
 class OrderActions(
-    /** Null: the first screen. */
-    val onBack: (() -> Unit)? = null,
     val onFilter: (OrderFilter) -> Unit = {},
     /** True for the first day, false for the last. */
     val onPickDate: (Boolean) -> Unit = {},
@@ -71,12 +65,17 @@ class OrderActions(
     val onLoadMore: () -> Unit = {},
 )
 
-/** Status tabs with the status chips (Hari Ini) or a date range, then the orders as cards. */
+/** The [header] with the search field, status tabs and a date range, then the orders as cards. */
 @Composable
-fun MyOrdersScreen(filter: OrderFilter, orders: LoadState<List<BuyerTransaction>>, actions: OrderActions) {
+fun MyOrdersScreen(
+    filter: OrderFilter,
+    orders: LoadState<List<BuyerTransaction>>,
+    actions: OrderActions,
+    header: @Composable () -> Unit,
+) {
     var receiving by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
-        TopBar(stringResource(R.string.orders_transaction_records), actions.onBack)
+        header()
         Filter(filter, actions)
         RefreshBox(orders.isLoading && orders.result == null, orders.isRefreshing, actions.onRefresh, Modifier.weight(1f)) {
             val rows = orders.data.orEmpty()
@@ -119,22 +118,7 @@ private fun Filter(filter: OrderFilter, actions: OrderActions) {
                 )
             }
         }
-        if (filter.tab == OrderTab.TODAY) {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, top = 8.dp, end = 16.dp),
-                Arrangement.spacedBy(8.dp),
-            ) {
-                for (status in listOf(null) + BuyerTransaction.STATUSES.toList()) {
-                    ChoiceChip(
-                        if (status == null) stringResource(R.string.orders_status_all) else statusLabel(status),
-                        status == filter.todayStatus,
-                        { actions.onFilter(filter.copy(todayStatus = status)) },
-                    )
-                }
-            }
-        } else {
-            DateRange(filter, actions)
-        }
+        DateRange(filter, actions)
     }
 }
 
@@ -258,5 +242,5 @@ internal fun previewOrder(status: Int = BuyerTransaction.STATUS_SHIPPED) = Buyer
 @Composable
 private fun MyOrdersScreenPreview() = LaukpaukTheme {
     val orders = listOf(previewOrder(), previewOrder(BuyerTransaction.STATUS_CANCELLED))
-    MyOrdersScreen(OrderFilter(), LoadState(Resource.success(orders), isLoading = false), OrderActions())
+    MyOrdersScreen(OrderFilter(), LoadState(Resource.success(orders), isLoading = false), OrderActions()) {}
 }

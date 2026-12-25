@@ -13,6 +13,6 @@ class ProductListViewModel(val products: List<HomeProduct>) : ViewModel() {
     val query: StateFlow<String> = _query.asStateFlow()
 
     fun search(text: String) {
-        _query.value = text
+        _query.value = text.trim()
     }
 }

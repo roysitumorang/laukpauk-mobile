@@ -166,7 +166,7 @@ class StartupTest : ScreenTest() {
 
     @Test
     fun `the bottom navigation`() {
-        for (tab in listOf("Orders" to "Pesanan", "Recipes" to "Resep", "Promotions" to "Promo", "Home" to "Beranda")) {
+        for (tab in listOf("Orders" to "Transaksi", "Recipes" to "Resep", "Promotions" to "Promo", "Home" to "Beranda")) {
             if (tab.first == "Orders") signIn()
             tap(tab.second)
             assertEquals(tab.first, screen)

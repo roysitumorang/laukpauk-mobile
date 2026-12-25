@@ -6,19 +6,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,37 +36,18 @@ import id.laukpauk.data.model.home.LowestPrice
 import id.laukpauk.ui.common.EmptyState
 import id.laukpauk.ui.common.Images
 import id.laukpauk.ui.common.NetworkImage
-import id.laukpauk.ui.common.SearchField
 import id.laukpauk.ui.common.SmallButton
+import id.laukpauk.ui.common.cardRows
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Currency
-import java.util.Locale
 
-/** A search field that turns what is searched for into lower case. */
-@Composable
-internal fun LowercaseSearchField(query: String, onSearch: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
-    val text = rememberTextFieldState(query)
-    SearchField(
-        text,
-        {
-            val lower = it.lowercase(Locale.getDefault())
-            text.setTextAndPlaceCursorAtEnd(lower)
-            onSearch(lower)
-        },
-        modifier,
-        hint,
-        onClear = { onSearch("") },
-    )
-}
-
-/** The [products] whose name contains [query], two beside each other. */
+/** The [products] whose name contains [query], two beside each other; the [header] has the search field. */
 @Composable
 fun ProductListScreen(
     title: String,
     products: List<HomeProduct>,
     query: String,
     prices: PriceSource,
-    onSearch: (String) -> Unit,
     onOpen: (HomeProduct) -> Unit,
     header: @Composable () -> Unit,
 ) {
@@ -79,40 +55,36 @@ fun ProductListScreen(
         header()
         Text(
             title,
-            Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp, bottom = 2.5.dp),
-            style = MaterialTheme.typography.bodyLarge,
-            fontSize = 15.sp,
-        )
-        LowercaseSearchField(
-            query, onSearch, stringResource(R.string.home_search_product_hint),
-            Modifier.padding(horizontal = 15.dp, vertical = 10.dp),
+            Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp, bottom = 10.dp),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
         )
         val found = products.filter { it.name.orEmpty().contains(query, ignoreCase = true) }
         if (found.isEmpty()) {
             EmptyState(stringResource(R.string.home_list_empty), Modifier.padding(horizontal = 32.dp))
         } else {
-            LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 15.dp)) {
-                items(found) { ProductCard(it, prices, { onOpen(it) }) }
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 15.dp)) {
+                cardRows(found, columns = 2) { product, modifier -> ProductCard(product, prices, { onOpen(product) }, modifier) }
             }
         }
     }
 }
 
 @Composable
-private fun ProductCard(product: HomeProduct, prices: PriceSource, onOpen: () -> Unit) {
+private fun ProductCard(product: HomeProduct, prices: PriceSource, onOpen: () -> Unit, modifier: Modifier) {
     val price = rememberLowestPrice(product.id, prices)
     Card(
         onOpen,
-        Modifier.padding(start = 2.5.dp, end = 2.5.dp, bottom = 10.dp).aspectRatio(3f / 5),
+        modifier.padding(start = 2.5.dp, end = 2.5.dp, bottom = 10.dp),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(1.dp),
     ) {
         NetworkImage(
-            Images.product(product.photo), null, Modifier.weight(1f).fillMaxWidth().padding(bottom = 15.dp), small = true,
+            Images.product(product.photo), null, Modifier.fillMaxWidth().aspectRatio(1.2f).padding(bottom = 15.dp), small = true,
         )
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 15.dp),
+            Modifier.weight(1f).fillMaxWidth().padding(start = 15.dp, end = 15.dp, bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -131,6 +103,7 @@ private fun ProductCard(product: HomeProduct, prices: PriceSource, onOpen: () ->
                 )
                 else -> {
                     Price(lowest)
+                    Spacer(Modifier.weight(1f))
                     SmallButton(stringResource(R.string.home_buy), onOpen, Modifier.padding(10.dp).fillMaxWidth())
                 }
             }
@@ -169,5 +142,5 @@ private fun Price(price: LowestPrice) {
 @Preview(showBackground = true, heightDp = 640)
 @Composable
 private fun ProductListScreenPreview() = LaukpaukTheme {
-    ProductListScreen("Daftar Produk", listOf(previewHomeProduct(), previewHomeProduct("Bebek")), "", PreviewPrices, {}, {}) {}
+    ProductListScreen("Ayam", listOf(previewHomeProduct(), previewHomeProduct("Bebek")), "", PreviewPrices, {}) {}
 }
