@@ -33,7 +33,7 @@ fun ScreenHost.ProductListRoute(screen: Screen.ProductList) {
         onOpen = { open(Screen.ProductDetail(it.id.orEmpty())) },
         header = {
             BuyerHeader(this) {
-                HeaderSearchField(search, stringResource(R.string.home_header_search_hint), viewModel::search, it)
+                HeaderSearchField(search, stringResource(R.string.home_list_search_hint, screen.title), viewModel::search, it)
             }
         },
     )
