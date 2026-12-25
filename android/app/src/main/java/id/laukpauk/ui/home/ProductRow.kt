@@ -50,7 +50,7 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier, link: String? = n
 /** Product tiles beside each other. */
 @Composable
 fun ProductRow(products: List<HomeProduct>, prices: PriceSource, onOpen: (HomeProduct) -> Unit) {
-    LazyRow(Modifier.fillMaxWidth().height(245.dp)) {
+    LazyRow(Modifier.fillMaxWidth().height(235.dp)) {
         items(products) { ProductTile(it, prices, { onOpen(it) }, Modifier.width(131.dp)) }
     }
 }

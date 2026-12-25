@@ -109,6 +109,34 @@ class HomeScreensTest : ScreenTest() {
     }
 
     @Test
+    fun `a category's products in another order`() {
+        fun url(sort: String) = "GET buyer/products?limit=100&product_category_id=k1$sort"
+        answerHome()
+        backend.answer(url(""), page(product("Bayam"), product("Sawi"), product("Selada")))
+        backend.answer(url("&sort_by=lowest_selling_price%3Aasc"), page(product("Selada"), product("Sawi"), product("Bayam")))
+        open(Screen.Home)
+        tap("Sayur")
+        assertTexts("Rekomendasi", "Terlaris", "Termurah", "Terbaru")
+        type("s")
+        imeAction()
+        fun shown() = texts().filter { it in listOf("Bayam", "Sawi", "Selada") }
+        assertEquals(listOf("Sawi", "Selada"), shown())
+        tap("Termurah")
+        assertEquals("the search stays", listOf("Selada", "Sawi"), shown())
+        rotate()
+        assertEquals(listOf("Selada", "Sawi"), shown())
+
+        backend.offline(url("&sort_by=id%3Adesc"))
+        tap("Terbaru")
+        assertTexts("Gagal mengurutkan produk. Silahkan coba lagi!")
+        assertEquals(listOf("Selada", "Sawi"), shown())
+        val requests = backend.lines.size
+        tap("Rekomendasi")
+        assertEquals(listOf("Sawi", "Selada"), shown())
+        assertEquals(requests, backend.lines.size)
+    }
+
+    @Test
     fun `a section's products`() {
         answerHome()
         backend.answer("GET buyer/contents/c1", """{"data":{"id":"c1","title":"Terlaris","content_type":0,"items":[{"product":${product("Tempe")}}]}}""")
@@ -116,6 +144,7 @@ class HomeScreensTest : ScreenTest() {
         tap("Lihat Semua")
         assertEquals("ProductList", screen)
         assertTexts("TERLARIS", "Tempe")
+        assertNoTexts("Termurah")
         tap("Tempe")
         assertEquals("Tempe", argument("id"))
     }

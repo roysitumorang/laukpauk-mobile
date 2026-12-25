@@ -1,16 +1,12 @@
 package id.laukpauk.ui.product
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,8 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,22 +27,19 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import id.laukpauk.R
+import id.laukpauk.data.Resource
 import id.laukpauk.data.model.product.BuyerProduct
 import id.laukpauk.ui.common.AssetImage
 import id.laukpauk.ui.common.ChoiceChip
-import id.laukpauk.ui.common.Images
-import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.OnScrolledToEnd
 import id.laukpauk.ui.common.RefreshBox
 import id.laukpauk.ui.common.cardRows
+import id.laukpauk.ui.home.ProductTile
 import id.laukpauk.ui.theme.LaukpaukColors
 import id.laukpauk.ui.theme.LaukpaukTheme
-import id.laukpauk.util.Currency
 
 /** Every product: the [header] with the search field, a title, the order, and an endless grid; all but the header scroll away. */
 @Composable
@@ -76,7 +67,9 @@ fun AllProductsScreen(
                         SortChips(state.sort, onSort)
                     }
                 }
-                cardRows(state.products, columns = 3) { product, modifier -> ProductCard(product, { onOpen(product) }, modifier) }
+                cardRows(state.products, columns = 2) { product, modifier ->
+                    ProductTile(product.toHomeProduct(), Resource.success(product.tilePrice()), { onOpen(product) }, modifier)
+                }
                 if (state.products.isEmpty()) {
                     item { NoProducts(state) }
                 }
@@ -88,72 +81,11 @@ fun AllProductsScreen(
     }
 }
 
+/** The orders of a product list to choose from. */
 @Composable
-private fun SortChips(selected: ProductSort, onSort: (ProductSort) -> Unit) {
+internal fun SortChips(selected: ProductSort, onSort: (ProductSort) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 1.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
         ProductSort.entries.forEach { ChoiceChip(stringResource(it.label), it == selected, { onSort(it) }) }
-    }
-}
-
-/** A product: photo, name, lowest price, how often it was ordered lately, or why it can't be bought. */
-@Composable
-private fun ProductCard(product: BuyerProduct, onOpen: () -> Unit, modifier: Modifier) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val small = MaterialTheme.typography.labelSmall
-    Card(
-        onOpen,
-        modifier.padding(horizontal = 2.5.dp, vertical = 5.dp),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface),
-    ) {
-        NetworkImage(
-            Images.product(product.photo), null, Modifier.fillMaxWidth().aspectRatio(0.9f).background(LaukpaukColors.BrandTint),
-            small = true, contentScale = ContentScale.FillBounds,
-        )
-        Column(
-            Modifier.weight(1f).padding(start = 10.dp, top = 8.dp, end = 10.dp, bottom = 10.dp),
-        ) {
-            Text(product.name.orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val hasPrice = product.lowestSellingPrice > 0
-            if (hasPrice) {
-                // two lines: a card is too narrow for both beside each other
-                Text(stringResource(R.string.product_price_from_label), Modifier.padding(top = 4.dp), style = small, color = muted)
-                Text(Currency.formatRupiah(product.lowestSellingPrice, 0), style = MaterialTheme.typography.titleSmall)
-            }
-            if (product.orders30Days > 0) {
-                Text(
-                    stringResource(R.string.product_sold_recently, Currency.formatUnit(product.orders30Days)),
-                    Modifier.padding(top = 2.dp), style = small, color = muted,
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            when {
-                !product.readyStock -> OutOfStock()
-                !hasPrice -> Text(
-                    stringResource(R.string.product_list_no_price), Modifier.padding(top = 4.dp),
-                    style = small, fontSize = 10.sp, color = muted,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun OutOfStock() {
-    val shape = MaterialTheme.shapes.small
-    Box(
-        Modifier.padding(top = 8.dp).fillMaxWidth()
-            .background(LaukpaukColors.Background, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .padding(vertical = 8.dp),
-        Alignment.Center,
-    ) {
-        Text(
-            stringResource(R.string.product_list_out_of_stock),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 

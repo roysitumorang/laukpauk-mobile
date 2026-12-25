@@ -46,9 +46,9 @@ sealed interface Screen {
     @Serializable
     data object Categories : Screen
 
-    /** Opened [openWith] the products. */
+    /** Opened [openWith] the products; those of a category ([categoryId]) can be sorted. */
     @Serializable
-    data class ProductList(val title: String) : Screen
+    data class ProductList(val title: String, val categoryId: String? = null) : Screen
 
     @Serializable
     data object Search : Screen
