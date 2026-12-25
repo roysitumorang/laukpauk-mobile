@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -57,12 +59,17 @@ internal fun rememberLowestPrice(productId: String?, prices: PriceSource): Resou
     return price
 }
 
+/** A product with its lowest price from [prices]. */
+@Composable
+fun ProductTile(product: HomeProduct, prices: PriceSource, onOpen: () -> Unit, modifier: Modifier = Modifier) =
+    ProductTile(product, rememberLowestPrice(product.id, prices), onOpen, modifier)
+
 /**
- * A product with its lowest price, in a row ([ProductRow]) or a grid. It opens the product, which has "Beli".
+ * The card of a product wherever products are listed, in a row ([ProductRow]) or a grid (`cardRows`): photo, name and
+ * [price] (null while it loads). It opens the product, which has "Beli".
  */
 @Composable
-fun ProductTile(product: HomeProduct, prices: PriceSource, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val price = rememberLowestPrice(product.id, prices)
+fun ProductTile(product: HomeProduct, price: Resource<LowestPrice>?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     Card(
         onOpen,
         modifier.padding(horizontal = 2.5.dp, vertical = 5.dp),
@@ -70,7 +77,7 @@ fun ProductTile(product: HomeProduct, prices: PriceSource, onOpen: () -> Unit, m
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Box(Modifier.weight(1.3f).background(LaukpaukColors.BrandTint)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(0.95f).background(LaukpaukColors.BrandTint)) {
             NetworkImage(
                 Images.product(product.photo), null, Modifier.fillMaxSize(),
                 small = true, contentScale = ContentScale.FillBounds,
@@ -120,7 +127,7 @@ private fun Tag(text: String, modifier: Modifier, isImportant: Boolean = false) 
 private fun Details(product: HomeProduct, price: LowestPrice?) {
     val small = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 8.dp, top = 6.dp, end = 8.dp, bottom = 6.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 8.dp, top = 6.dp, end = 8.dp, bottom = 8.dp)) {
         Text(
             product.name.orEmpty(),
             style = MaterialTheme.typography.bodySmall,
@@ -131,8 +138,11 @@ private fun Details(product: HomeProduct, price: LowestPrice?) {
             Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.product_price_from, Currency.formatRupiah(price.netPrice, 0)),
+                    // on one line: this size fits a price below a million in the narrowest tile, a higher one is smaller
+                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.5.sp, stepSize = 0.5.sp),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
                 )
                 if (price.discountPercentage() > 0) {
                     Text(
@@ -173,5 +183,5 @@ internal fun previewHomeProduct(name: String = "Ayam Kampung") = HomeProduct().a
 @Preview(showBackground = true)
 @Composable
 private fun ProductTilePreview() = LaukpaukTheme {
-    ProductTile(previewHomeProduct(), PreviewPrices, {}, Modifier.width(131.dp).height(245.dp))
+    ProductTile(previewHomeProduct(), PreviewPrices, {}, Modifier.width(131.dp).height(235.dp))
 }

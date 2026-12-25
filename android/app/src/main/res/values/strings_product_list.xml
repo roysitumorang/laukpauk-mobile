@@ -6,6 +6,4 @@
     <string name="product_list_no_product_yet">Maaf Mak...Belum ada produk</string>
     <string name="product_list_processing">Sedang Mem-proses</string>
     <string name="product_list_please_wait">Tunggu sebentar ya...</string>
-    <string name="product_list_no_price">Tidak ada daftar harga</string>
-    <string name="product_list_out_of_stock">Stok tidak tersedia</string>
 </resources>

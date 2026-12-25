@@ -35,8 +35,6 @@
     <string name="home_promo">Promo</string>
     <string name="home_without_price">Tidak ada daftar harga</string>
     <string name="home_out_of_stock">Stok tidak tersedia</string>
-    <string name="home_product_without_price">Produk ini tidak memiliki daftar harga</string>
-    <string name="home_discount_chip">-%1$s</string>
 
     <string name="home_all_categories_title">Semua Kategori Produk</string>
     <string name="home_search_category_hint">Cari Kategori Produk di sini ..</string>
