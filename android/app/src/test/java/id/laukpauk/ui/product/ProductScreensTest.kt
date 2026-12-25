@@ -34,9 +34,10 @@ class ProductScreensTest : ScreenTest() {
         backend.answer("$list&q=egg&sort_by=lowest_selling_price%3Aasc", page(product("Egg")))
         open(Screen.AllProducts)
         assertTexts(
-            "Semua Produk", "Rekomendasi", "Terlaris", "Termurah", "Terbaru", "Ayam", "Segar Ayam", "Mulai", "Rp. 5.000",
+            "Semua Produk", "Rekomendasi", "Terlaris", "Termurah", "Terbaru", "Ayam", "Mulai", "Rp. 5.000",
             "1.200 pesanan dalam 30 hari", "Beli", "Tidak ada daftar harga", "Stok tidak tersedia",
         )
+        assertFalse("Segar Ayam" in texts()) // only the product's own screen describes it
         tap("Termurah")
         assertTexts("Daun")
         assertFalse("Ayam" in texts())

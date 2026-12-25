@@ -50,7 +50,6 @@ class BuyerProduct {
         p.name = name
         p.photo = photo
         p.productCategoryName = categoryName
-        p.shortDescription = description
         p.stockAvailable = readyStock
         return p
     }

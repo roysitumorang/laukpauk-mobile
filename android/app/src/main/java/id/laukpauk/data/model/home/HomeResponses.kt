@@ -75,7 +75,6 @@ object HomeResponses {
                 item.name = p.name
                 item.photo = p.photo
                 item.productCategoryName = p.productCategoryName
-                item.shortDescription = p.shortDescription
                 item.stockAvailable = p.stockAvailable
             } else if (photo != null) {
                 item.id = id

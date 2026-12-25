@@ -115,12 +115,6 @@ private fun ProductCard(product: BuyerProduct, onOpen: () -> Unit, modifier: Mod
             Modifier.weight(1f).padding(start = 10.dp, top = 8.dp, end = 10.dp, bottom = 10.dp),
         ) {
             Text(product.name.orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (!product.description.isNullOrEmpty()) {
-                Text(
-                    product.description.orEmpty(), Modifier.padding(top = 2.dp),
-                    style = small, fontSize = 10.sp, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
             val hasPrice = product.lowestSellingPrice > 0
             if (hasPrice) {
                 // two lines: a card is too narrow for both beside each other

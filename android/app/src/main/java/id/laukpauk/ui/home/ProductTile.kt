@@ -104,7 +104,7 @@ fun ProductTile(product: HomeProduct, prices: PriceSource, onOpen: () -> Unit, m
             if (price == null) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center).size(30.dp), strokeWidth = 3.dp)
             } else {
-                Description(product, price.data, onOpen)
+                Details(product, price.data, onOpen)
             }
         }
     }
@@ -123,7 +123,7 @@ private fun Tag(text: String, modifier: Modifier, isImportant: Boolean = false) 
 }
 
 @Composable
-private fun Description(product: HomeProduct, price: LowestPrice?, onBuy: () -> Unit) {
+private fun Details(product: HomeProduct, price: LowestPrice?, onBuy: () -> Unit) {
     val small = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 8.dp, top = 6.dp, end = 8.dp)) {
@@ -133,16 +133,6 @@ private fun Description(product: HomeProduct, price: LowestPrice?, onBuy: () -> 
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        if (!product.shortDescription.isNullOrEmpty()) {
-            Text(
-                product.shortDescription.orEmpty(),
-                Modifier.padding(top = 2.dp),
-                style = small,
-                color = muted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
         if (price != null) {
             Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
                 Text(
@@ -200,7 +190,6 @@ internal val PreviewPrices = PriceSource {
 internal fun previewHomeProduct(name: String = "Ayam Kampung") = HomeProduct().apply {
     id = name
     this.name = name
-    shortDescription = "Dipotong pagi ini"
 }
 
 @Preview(showBackground = true)

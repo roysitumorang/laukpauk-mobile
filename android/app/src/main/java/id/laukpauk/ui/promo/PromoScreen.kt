@@ -109,15 +109,6 @@ private fun PromoCard(item: BuyerPromotionItem, onOpen: () -> Unit, onBuy: () ->
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
-            if (!item.description.isNullOrEmpty()) {
-                Text(
-                    item.description.orEmpty(),
-                    Modifier.padding(start = 5.dp, top = 5.dp, end = 5.dp).horizontalScroll(rememberScrollState()),
-                    style = small,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                )
-            }
             Text(
                 Currency.formatRupiah(item.promoPrice, 0),
                 Modifier.padding(top = 7.5.dp),
@@ -171,7 +162,6 @@ internal fun previewPromotionItem() = BuyerPromotionItem().apply {
     sellingPrice = 80000
     promoPrice = 60000
     maxQuantityPerBuyer = 2
-    description = "Dipotong pagi ini"
 }
 
 @Preview(showBackground = true, heightDp = 480)

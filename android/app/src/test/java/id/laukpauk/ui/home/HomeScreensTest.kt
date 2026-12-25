@@ -10,7 +10,7 @@ import org.junit.Test
 class HomeScreensTest : ScreenTest() {
 
     private fun product(name: String, price: Int = 5000) =
-        """{"id":"$name","name":"$name","lowest_selling_price":$price,"ready_stock":true}"""
+        """{"id":"$name","name":"$name","description":"Segar","lowest_selling_price":$price,"ready_stock":true}"""
 
     private fun page(vararg rows: String) = """{"data":{"next":null,"rows":[${rows.joinToString(",")}]}}"""
 
@@ -45,7 +45,7 @@ class HomeScreensTest : ScreenTest() {
             "Lihat semua", "Bayam", "Mulai Rp. 5.000", "Beli", "Kangkung", "Tidak ada daftar harga", "Terlaris", "Lihat Semua", "Tahu", "Info",
             "Resep baru", "Kosong",
         )
-        assertNoTexts("Hidden", "Beli lagi", "Untuk Anda", "Terakhir dilihat", "Mengambil data ...")
+        assertNoTexts("Segar", "Hidden", "Beli lagi", "Untuk Anda", "Terakhir dilihat", "Mengambil data ...")
         tap("Resep baru")
         assertEquals("RecipeDetail", screen)
         assertEquals("r9", argument("id"))
