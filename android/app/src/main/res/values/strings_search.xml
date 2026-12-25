@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="search_field_hint">Cari Produk di sini</string>
-    <string name="search_back">Kembali</string>
-    <string name="search_delete">Hapus pencarian</string>
-    <string name="search_prompt">Yuk, cari produk yang ingin kamu beli disini .. </string>
     <string name="search_not_found">Produk \"%1$s\" tidak ditemukan. Coba cari lagi ya ..</string>
     <!-- the tag of a search result -->
     <string name="search_type_product">Produk</string>
