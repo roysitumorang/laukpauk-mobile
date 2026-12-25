@@ -93,8 +93,10 @@ android {
             versionNameSuffix = '-debug'
         }
         release {
-            minifyEnabled = false
-            shrinkResources = false
+            // R8: leaves out unused code and resources and shortens names (keep mapping.txt to read crash reports)
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.release
             }
