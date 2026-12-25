@@ -23,13 +23,13 @@ class PromoScreensTest : ScreenTest() {
         open(Screen.Promotions)
         var texts = texts()
         for (text in listOf(
-            "Cari Promo di sini", "Hemat 25.0 %", "Maks. 2 per pembeli", "Ayam Kampung · ekor", "Segar", "Rp. 60.000",
+            "Cari Promo di sini", "Hemat 25.0 %", "Maks. 2 per pembeli", "Ayam Kampung · ekor", "Rp. 60.000",
             "Rp. 80.000", "Sudah dibeli", "Telur",
         )) {
             assertTrue("$text in $texts", text in texts)
         }
+        assertFalse("Segar" in texts || "Beli" in texts) // both are on the item's own screen
         assertEquals(1, texts.count { it.startsWith("Hemat") })
-        assertEquals(2, texts.count { it == "Beli" })
 
         type("TEL ")
         imeAction()
@@ -47,22 +47,13 @@ class PromoScreensTest : ScreenTest() {
     }
 
     @Test
-    fun `Beli asks for the product's units`() {
-        backend.answer("GET buyer/promotions", """{"data":[$promotion]}""")
-        open(Screen.Promotions)
-        tap("Beli")
-        assertTrue(backend.lines.toString(), "GET buyer/products/a" in backend.lines)
-        assertEquals("Promotions", screen)
-    }
-
-    @Test
     fun `the detail of the first item when none is asked for`() {
         backend.answer("GET buyer/promotions/p1", """{"data":$promotion}""")
         open(Screen.PromotionItem("p1"))
         val expected = listOf(
             "AYAM KAMPUNG", "UNGGAS", "Beli", "Akhir Tahun", "Rp. 60.000", "Khusus ekor · Maks. 2 per pembeli",
             "Keterangan Promo", "Selama persediaan ada", "Yuhuuu…", "Akan kami hubungi jika ada selisih timbangan ya…",
-            "Deskripsi Produk", "Tidak ada deskripsi produk", "Catatan Promo Produk", "Segar",
+            "Catatan Promo Produk", "Segar",
         )
         assertEquals(expected, texts().filter { it in expected })
         tap("Beli")

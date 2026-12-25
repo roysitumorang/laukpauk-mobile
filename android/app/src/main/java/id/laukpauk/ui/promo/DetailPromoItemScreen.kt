@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -89,8 +88,9 @@ private fun Content(promotion: BuyerPromotion, item: BuyerPromotionItem, onBuy: 
             }
             PromotionBox(promotion, item, Modifier.padding(top = 15.dp))
             WeightNotice(Modifier.padding(top = 15.dp))
-            Note(R.string.promo_product_description, "", Modifier.padding(top = 15.dp)) // the promotion doesn't send it
-            Note(R.string.promo_promo_note, item.description.orEmpty(), Modifier.padding(top = 10.dp))
+            if (!item.description.isNullOrBlank()) {
+                Note(R.string.promo_promo_note, item.description.orEmpty(), Modifier.padding(top = 15.dp))
+            }
         }
     }
 }
@@ -131,7 +131,7 @@ private fun PromotionBox(promotion: BuyerPromotion, item: BuyerPromotionItem, mo
     }
 }
 
-/** A label above a text, or above an italic "Tidak ada deskripsi produk". */
+/** A label above a text. */
 @Composable
 private fun Note(label: Int, text: String, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -140,10 +140,9 @@ private fun Note(label: Int, text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = muted,
     )
     Text(
-        text.ifEmpty { stringResource(R.string.promo_no_description) },
+        text,
         Modifier.padding(top = 5.dp),
         style = MaterialTheme.typography.labelSmall,
-        fontStyle = if (text.isEmpty()) FontStyle.Italic else FontStyle.Normal,
         color = muted,
     )
 }

@@ -45,7 +45,6 @@ import id.laukpauk.ui.common.Images
 import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.OnScrolledToEnd
 import id.laukpauk.ui.common.RefreshBox
-import id.laukpauk.ui.common.SecondaryButton
 import id.laukpauk.ui.common.cardRows
 import id.laukpauk.ui.theme.LaukpaukColors
 import id.laukpauk.ui.theme.LaukpaukTheme
@@ -96,7 +95,7 @@ private fun SortChips(selected: ProductSort, onSort: (ProductSort) -> Unit) {
     }
 }
 
-/** A product: photo, name, lowest price, how often it was ordered lately, and "Beli" or why it can't be bought. */
+/** A product: photo, name, lowest price, how often it was ordered lately, or why it can't be bought. */
 @Composable
 private fun ProductCard(product: BuyerProduct, onOpen: () -> Unit, modifier: Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -115,12 +114,6 @@ private fun ProductCard(product: BuyerProduct, onOpen: () -> Unit, modifier: Mod
             Modifier.weight(1f).padding(start = 10.dp, top = 8.dp, end = 10.dp, bottom = 10.dp),
         ) {
             Text(product.name.orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (!product.description.isNullOrEmpty()) {
-                Text(
-                    product.description.orEmpty(), Modifier.padding(top = 2.dp),
-                    style = small, fontSize = 10.sp, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
             val hasPrice = product.lowestSellingPrice > 0
             if (hasPrice) {
                 // two lines: a card is too narrow for both beside each other
@@ -136,12 +129,7 @@ private fun ProductCard(product: BuyerProduct, onOpen: () -> Unit, modifier: Mod
             Spacer(Modifier.weight(1f))
             when {
                 !product.readyStock -> OutOfStock()
-                // the unit is chosen on the detail, which also adds it to the cart
-                hasPrice -> SecondaryButton(
-                    stringResource(R.string.product_buy), onOpen, Modifier.padding(top = 8.dp).fillMaxWidth(),
-                    shape = MaterialTheme.shapes.small, isSmall = true,
-                )
-                else -> Text(
+                !hasPrice -> Text(
                     stringResource(R.string.product_list_no_price), Modifier.padding(top = 4.dp),
                     style = small, fontSize = 10.sp, color = muted,
                 )

@@ -12,7 +12,6 @@ open class HomeProduct {
     var name: String? = null
     var photo: String? = null
     var productCategoryName: String? = null
-    var shortDescription: String? = null
     /** Missing = available. */
     var stockAvailable: Boolean? = null
     /** Active promos; only "is there any" matters (dynamic: array, or false/"" when none). */

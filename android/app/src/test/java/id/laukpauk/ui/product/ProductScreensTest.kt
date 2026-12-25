@@ -34,9 +34,10 @@ class ProductScreensTest : ScreenTest() {
         backend.answer("$list&q=egg&sort_by=lowest_selling_price%3Aasc", page(product("Egg")))
         open(Screen.AllProducts)
         assertTexts(
-            "Semua Produk", "Rekomendasi", "Terlaris", "Termurah", "Terbaru", "Ayam", "Segar Ayam", "Mulai", "Rp. 5.000",
-            "1.200 pesanan dalam 30 hari", "Beli", "Tidak ada daftar harga", "Stok tidak tersedia",
+            "Semua Produk", "Rekomendasi", "Terlaris", "Termurah", "Terbaru", "Ayam", "Mulai", "Rp. 5.000",
+            "1.200 pesanan dalam 30 hari", "Tidak ada daftar harga", "Stok tidak tersedia",
         )
+        assertFalse("Segar Ayam" in texts() || "Beli" in texts()) // both are on the product's own screen
         tap("Termurah")
         assertTexts("Daun")
         assertFalse("Ayam" in texts())
@@ -125,9 +126,9 @@ class ProductScreensTest : ScreenTest() {
     }
 
     private fun openSheet(product: String) {
-        backend.answer("GET buyer/promotions", """{"data":[{"id":"p","promotion_type":1,"items":[{"id":"i","product_id":"p1","product_name":"Ayam"}]}]}""")
+        backend.answer("GET buyer/promotions/p", """{"data":{"id":"p","promotion_type":1,"items":[{"id":"i","product_id":"p1","product_name":"Ayam"}]}}""")
         backend.answer("GET buyer/products/p1", product)
-        open(Screen.Promotions)
+        open(Screen.PromotionItem("p"))
         tap("Beli")
     }
 

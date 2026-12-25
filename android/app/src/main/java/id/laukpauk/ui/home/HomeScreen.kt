@@ -277,7 +277,7 @@ private fun Categories(categories: List<ProductCategory>, onOpen: (ProductCatego
 private fun ForYou(products: List<HomeProduct>, prices: PriceSource, onOpen: (HomeProduct) -> Unit) = Block {
     SectionTitle(stringResource(R.string.home_for_you_title))
     products.chunked(2).forEach { pair ->
-        Row(Modifier.height(260.dp)) {
+        Row(Modifier.height(235.dp)) {
             pair.forEach { ProductTile(it, prices, { onOpen(it) }, Modifier.weight(1f)) }
             if (pair.size == 1) {
                 Box(Modifier.weight(1f))

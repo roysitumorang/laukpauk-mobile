@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +35,6 @@ import id.laukpauk.data.model.home.LowestPrice
 import id.laukpauk.ui.common.EmptyState
 import id.laukpauk.ui.common.Images
 import id.laukpauk.ui.common.NetworkImage
-import id.laukpauk.ui.common.SmallButton
 import id.laukpauk.ui.common.cardRows
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Currency
@@ -101,11 +99,7 @@ private fun ProductCard(product: HomeProduct, prices: PriceSource, onOpen: () ->
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                else -> {
-                    Price(lowest)
-                    Spacer(Modifier.weight(1f))
-                    SmallButton(stringResource(R.string.home_buy), onOpen, Modifier.padding(10.dp).fillMaxWidth())
-                }
+                else -> Price(lowest)
             }
         }
     }
@@ -131,7 +125,7 @@ private fun Price(price: LowestPrice) {
         }
     }
     Text(
-        Currency.formatRupiah(price.netPrice, 0),
+        stringResource(R.string.product_price_from, Currency.formatRupiah(price.netPrice, 0)),
         Modifier.padding(top = 5.dp),
         style = MaterialTheme.typography.bodySmall,
         fontWeight = FontWeight.Bold,
