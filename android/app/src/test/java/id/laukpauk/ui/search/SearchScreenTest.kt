@@ -1,5 +1,8 @@
 package id.laukpauk.ui.search
 
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasSetTextAction
 import id.laukpauk.ScreenTest
 import id.laukpauk.ui.nav.Screen
 import org.junit.Assert.assertEquals
@@ -73,6 +76,18 @@ class SearchScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `the field is ready for typing when the search opens, not when coming back to it`() {
+        backend.answer("GET buyer/products?limit=10", products("Ayam"))
+        open(Screen.Search)
+        compose.onNode(hasSetTextAction()).assertIsFocused()
+        tap("Ayam")
+        assertEquals("ProductDetail", screen)
+        back()
+        assertEquals("Search", screen)
+        compose.onNode(hasSetTextAction()).assertIsNotFocused()
+    }
+
+    @Test
     fun `clearing the field goes back to browsing`() {
         open(Screen.Search)
         type("tahu")
@@ -90,6 +105,7 @@ class SearchScreenTest : ScreenTest() {
         tap("Hapus pencarian")
         assertTrue(texts().toString(), texts().containsAll(listOf("Histori Pencarian", "tempe")))
         tap("tempe")
+        compose.onNode(hasSetTextAction()).assertIsNotFocused()
         assertTrue(search + "tempe" in backend.lines)
         tap("Hapus pencarian")
         tap("Hapus pencarian ini")

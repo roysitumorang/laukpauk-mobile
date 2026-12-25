@@ -4,6 +4,12 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +38,8 @@ fun ScreenHost.SearchRoute() {
     val product by products.products.state.collectAsStateWithLifecycle()
     val content by sections.content.state.collectAsStateWithLifecycle()
     val term = rememberTextFieldState()
+    val field = remember { FocusRequester() }
+    var isOpened by rememberSaveable { mutableStateOf(false) }
     SearchScreen(
         term,
         state,
@@ -47,11 +55,19 @@ fun ScreenHost.SearchRoute() {
         onClearHistory = viewModel::clearHistory,
         header = {
             BuyerHeader(this, hasButtons = false) {
-                HeaderSearchField(term, stringResource(R.string.home_header_search_hint), viewModel::addHistory, it)
+                HeaderSearchField(
+                    term, stringResource(R.string.home_header_search_hint), viewModel::addHistory, it.focusRequester(field),
+                )
             }
         },
     )
     LaunchedEffect(Unit) { sections.content.start() }
+    LaunchedEffect(Unit) {
+        if (!isOpened) { // the keyboard opens with the screen, but not when coming back to it from a product
+            isOpened = true
+            field.requestFocus()
+        }
+    }
     LifecycleResumeEffect(Unit) {
         viewModel.loadHistory() // signed in or out since: the server's or the phone's history
         onPauseOrDispose {}

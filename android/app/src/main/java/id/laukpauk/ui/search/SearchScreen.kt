@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -87,6 +88,7 @@ fun SearchScreen(
     onClearHistory: () -> Unit,
     header: @Composable () -> Unit,
 ) {
+    val focus = LocalFocusManager.current
     LaunchedEffect(term) { snapshotFlow { term.text.toString() }.collect { onTerm(it) } }
 
     Column(Modifier.fillMaxSize()) {
@@ -96,7 +98,11 @@ fun SearchScreen(
         } else {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(15.dp)) {
                 if (browse.history.isNotEmpty()) {
-                    History(browse.history, term::setTextAndPlaceCursorAtEnd, onRemoveHistory, onClearHistory)
+                    val searchAgain = { search: String ->
+                        focus.clearFocus() // the keyboard would cover what is found
+                        term.setTextAndPlaceCursorAtEnd(search)
+                    }
+                    History(browse.history, searchAgain, onRemoveHistory, onClearHistory)
                 }
                 ProductSection(browse.products, prices, { onOpenProduct(it.id) }, onAllProducts)
                 browse.sections.forEach { Section(it, onOpenResult, onBanner) }
