@@ -26,12 +26,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.laukpauk.R
@@ -161,34 +164,40 @@ private fun Ingredients(
         }
     }
     Column(Modifier.padding(start = 15.dp, top = 19.dp, end = 15.dp)) {
+        val measurer = rememberTextMeasurer()
+        val style = itemStyle()
+        val widest = rows.maxOfOrNull { measurer.measure("${it.index}.", style).size.width } ?: 0
+        val numberWidth = with(LocalDensity.current) { widest.toDp() } + 5.dp // every name starts at the same place
         rows.forEach { row ->
-            Ingredient(row, { onPickVariant(row, it) }, { onPickQuantity(row, it) }, { onToggle(row) })
+            Ingredient(row, numberWidth, { onPickVariant(row, it) }, { onPickQuantity(row, it) }, { onToggle(row) })
         }
     }
 }
+
+/** An ingredient's number and name. */
+@Composable
+private fun itemStyle() = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
 
 /** What the recipe needs, then the unit, quantity and cart button; a green box with its price once it is picked. */
 @Composable
 private fun Ingredient(
     row: IngredientRow,
+    numberWidth: Dp,
     onPickVariant: (BuyerProductVariant) -> Unit,
     onPickQuantity: (Long) -> Unit,
     onToggle: () -> Unit,
 ) {
     val small = MaterialTheme.typography.labelSmall
     val picked = Modifier.background(colorResource(R.color.recipe_item_selected), MaterialTheme.shapes.medium).padding(10.dp)
-    Row(Modifier.padding(bottom = 10.dp).then(if (row.isSelected) picked else Modifier)) {
-        Text("${row.index}.", Modifier.padding(end = 5.dp), style = MaterialTheme.typography.titleSmall)
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    row.item.productName.orEmpty().uppercase(Locale.ROOT),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Controls(row, onPickVariant, onPickQuantity, onToggle)
+    Column(Modifier.padding(bottom = 10.dp).then(if (row.isSelected) picked else Modifier)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f)) {
+                Text("${row.index}.", Modifier.width(numberWidth), style = itemStyle())
+                Text(row.item.productName.orEmpty().uppercase(Locale.ROOT), style = itemStyle())
             }
+            Controls(row, onPickVariant, onPickQuantity, onToggle)
+        }
+        Column(Modifier.padding(start = numberWidth)) {
             Text(required(row.item), style = small)
             if (row.isSelected) {
                 val unitPrice = "x ${row.selectedVariant?.stockUnit.orEmpty()} @ ${Currency.formatRupiah(row.price, 0)}"
