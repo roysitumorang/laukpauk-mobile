@@ -10,6 +10,7 @@ import androidx.core.content.getSystemService
 import androidx.core.view.children
 import id.laukpauk.ScreenTest
 import id.laukpauk.ui.nav.Screen
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -50,24 +51,44 @@ class OrderScreensTest : ScreenTest() {
     // ------------------------------------------------------------------ list
 
     @Test
-    fun `today's orders by status`() {
+    fun `all orders, and a search in the top bar`() {
         signIn()
         backend.answer("GET buyer/transactions?*", page(order("1", 4), order("2", 8)))
         open(Screen.Orders())
         assertTexts(
-            "Riwayat Transaksi", "LP-1", "QRIS", "KAMIS, ETA jam 07:00", "25 November 2026 10:01",
-            "Status Pesanan : Dalam Perjalanan", "Rp. 60.000", "Status Pesanan : Dibatalkan",
+            "Cari Transaksi di sini", "Keranjang", "Notifikasi", "LP-1", "QRIS", "KAMIS, ETA jam 07:00",
+            "25 November 2026 10:01", "Status Pesanan : Dalam Perjalanan", "Rp. 60.000", "Status Pesanan : Dibatalkan",
         )
-        assertTrue("created_at_start=" in lastList() && "created_at_end=" in lastList() && "&status=" !in lastList())
-        backend.answer("GET buyer/transactions?*", page())
-        tap("Sudah Dibayar")
-        assertTrue(lastList(), "status=1" in lastList())
-        assertTexts("Riwayat Transaksi tidak Ditemukan")
+        assertNoTexts("Riwayat Transaksi", "Hari Ini")
+        assertEquals("GET buyer/transactions?limit=25", lastList())
+
+        backend.answer("GET buyer/transactions?limit=25&q=LP-2", page(order("2", 8)))
+        type(" LP-2 ")
+        imeAction()
+        assertTexts("LP-2")
         assertNoTexts("LP-1")
         rotate()
+        assertNoTexts("LP-1")
+
+        backend.answer("GET buyer/transactions?*", page())
+        tap("Dibatalkan") // the search stays with another tab
+        assertEquals("GET buyer/transactions?limit=25&status=8&q=LP-2", lastList())
         assertTexts("Riwayat Transaksi tidak Ditemukan")
-        tap("Semua", 1)
-        assertFalse("&status=" in lastList())
+        tap("Hapus pencarian")
+        assertEquals("GET buyer/transactions?limit=25&status=8", lastList())
+        assertTexts("Cari Transaksi di sini")
+    }
+
+    @Test
+    fun `today's orders`() {
+        signIn()
+        backend.answer("GET buyer/transactions?*", page(order("1", 4)))
+        open(Screen.Orders(isToday = true))
+        val today = LocalDate.now().toString()
+        assertEquals(2, texts().count { it == today })
+        assertTrue(lastList(), "created_at_start=" in lastList() && "created_at_end=" in lastList())
+        tap("Hapus tanggal")
+        assertEquals("GET buyer/transactions?limit=25", lastList())
     }
 
     @Test
@@ -78,7 +99,6 @@ class OrderScreensTest : ScreenTest() {
         open(Screen.Orders())
         tap("Selesai")
         assertTexts("LP-1", "Pesan Lagi", "Tanggal Awal", "Tanggal Akhir")
-        assertNoTexts("Sudah Dibayar")
         tap("Tanggal Awal")
         (ShadowDialog.getLatestDialog() as DatePickerDialog).run {
             updateDate(2026, 10, 25)

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="product_list_title">Semua Produk</string>
-    <string name="product_list_search_product_here">Cari Produk di Sini</string>
     <string name="product_list_please_wait_mak">Tunggu sebentar ya mak...</string>
     <string name="product_product_list_not_found">Maaf Mak...Produk yang dicari belum ada</string>
     <string name="product_list_no_product_yet">Maaf Mak...Belum ada produk</string>

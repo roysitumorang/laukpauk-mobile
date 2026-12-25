@@ -30,9 +30,9 @@ class CommonComposablesTest {
             BuyerHeader(
                 address, cart, unread,
                 onAddress = { calls += "address" },
-                onSearch = { calls += "search" },
                 onCart = { calls += "cart" },
                 onNotifications = { calls += "notifications" },
+                search = { HeaderSearchButton({ calls += "search" }, it) },
             )
         }
     }

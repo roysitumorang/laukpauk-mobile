@@ -331,7 +331,7 @@ Push notifications say the same thing when the app is closed.
 | Order again ("Pesan Lagi") | `RepeatOrderRoute` / `RepeatOrderViewModel` | `ui/orders/` |
 
 **What the buyer sees and does**
-- **My orders:** "Hari Ini" (today's orders, with status chips: Semua, Belum Dibayar, …) and history with a date range. Both use `GET buyer/transactions` with `status`, `created_at_start` and `created_at_end`.
+- **My orders:** tabs by status with a date range and a search (any part of the invoice number) in the top bar: `GET buyer/transactions` with `status`, `created_at_start`, `created_at_end` and `q`. "Belanjaan Hari Ini" on Akun opens it with today's dates.
 - **Order detail:** `GET buyer/transactions/{id}` shows the status with its times, items, delivery, payment and totals. Revised quantities and refunds show here.
 - **Invoice:** `GET buyer/transactions/{id}/invoice`, an HTML page.
 - **Order again:** puts a past order's items in the cart (`POST buyer/cart`).

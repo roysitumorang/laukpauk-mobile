@@ -51,7 +51,7 @@ enum class AccountItem {
     LOGIN, REGISTER, WALLET, VOUCHERS, POINTS, REFERRAL, TODAYS_ORDERS, ORDERS, PROFILE, PRIVACY, CONTACT
 }
 
-/** The Akun tab: [header], the user with wallet, vouchers and points, and what can be opened; or "Masuk" / "Daftar". */
+/** The Akun tab: the user with wallet, vouchers and points, and what can be opened; or "Masuk" / "Daftar". */
 @Composable
 fun AccountScreen(
     isSignedIn: Boolean,
@@ -60,10 +60,8 @@ fun AccountScreen(
     setting: LoadState<BuyerSetting>,
     onOpen: (AccountItem) -> Unit,
     onRefresh: () -> Unit,
-    header: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
-        header()
         if (!isSignedIn) {
             SignedOut(onOpen)
             return@Column
@@ -256,5 +254,5 @@ internal fun previewUser() = UserDetail().apply {
 @Preview(showBackground = true, heightDp = 640)
 @Composable
 private fun AccountScreenPreview() = LaukpaukTheme {
-    AccountScreen(true, LoadState(Resource.success(previewUser()), isLoading = false), LoadState(), LoadState(), {}, {}) {}
+    AccountScreen(true, LoadState(Resource.success(previewUser()), isLoading = false), LoadState(), LoadState(), {}, {})
 }

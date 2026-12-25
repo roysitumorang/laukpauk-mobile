@@ -43,8 +43,6 @@
     <string name="home_search_category_hint">Cari Kategori Produk di sini ..</string>
     <string name="home_category_empty">Kategori Produk Tidak Ada</string>
     <string name="home_category_failed">Produk kategori ini gagal dimuat. Silahkan ulangi lagi!</string>
-    <string name="home_list_title">Daftar Produk</string>
-    <string name="home_search_product_hint">Cari Produk dengan Nama</string>
     <string name="home_list_empty">Tidak ada produk. Yuk mak, cari - cari lagi produk lainnya dan dapatkan produk yang mamak cari!</string>
     <string name="home_gift_alert_title">Hadiah untukmu</string>
     <string name="home_gift_alert_title_many">%1$d hadiah untukmu</string>

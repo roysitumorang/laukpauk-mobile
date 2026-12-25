@@ -5,19 +5,15 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -41,18 +37,16 @@ import id.laukpauk.ui.common.AssetImage
 import id.laukpauk.ui.common.LoadState
 import id.laukpauk.ui.common.NetworkImage
 import id.laukpauk.ui.common.RefreshBox
-import id.laukpauk.ui.common.SearchField
 import id.laukpauk.ui.common.SmallButton
+import id.laukpauk.ui.common.cardRows
 import id.laukpauk.ui.theme.LaukpaukTheme
 import id.laukpauk.util.Currency
 import java.util.Locale
 
-/** The Promo tab: [header], a search field and the promotion items in a grid. */
+/** The Promo tab: the [header] with the search field, and the promotion items in a grid. */
 @Composable
 fun PromoScreen(
     state: PromoUiState,
-    query: String,
-    onSearch: (String) -> Unit,
     onOpen: (BuyerPromotionItem) -> Unit,
     onBuy: (BuyerPromotionItem) -> Unit,
     onRefresh: () -> Unit,
@@ -60,13 +54,6 @@ fun PromoScreen(
 ) {
     Column(Modifier.fillMaxSize()) {
         header()
-        SearchField(
-            rememberTextFieldState(query),
-            onSearch,
-            Modifier.padding(start = 10.dp, top = 10.dp, end = 10.dp),
-            hint = stringResource(R.string.promo_search_hint),
-            onClear = { onSearch("") },
-        )
         RefreshBox(state.load.isLoading, state.load.isRefreshing, onRefresh, Modifier.weight(1f)) {
             if (state.load.result != null && state.visible.isEmpty()) {
                 LazyColumn(Modifier.fillMaxSize()) {
@@ -77,30 +64,28 @@ fun PromoScreen(
                     }
                 }
             } else {
-                LazyVerticalGrid(
-                    GridCells.Fixed(3),
-                    Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 10.dp, top = 10.dp, end = 10.dp),
-                ) {
-                    items(state.visible) { item -> PromoCard(item, { onOpen(item) }, { onBuy(item) }) }
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 10.dp, top = 10.dp, end = 10.dp)) {
+                    cardRows(state.visible, columns = 3) { item, modifier ->
+                        PromoCard(item, { onOpen(item) }, { onBuy(item) }, modifier)
+                    }
                 }
             }
         }
     }
 }
 
-/** A product at its promo price. The text below the picture scrolls when it is longer than the card. */
+/** A product at its promo price, with "Beli" at the bottom of the card. */
 @Composable
-private fun PromoCard(item: BuyerPromotionItem, onOpen: () -> Unit, onBuy: () -> Unit) {
+private fun PromoCard(item: BuyerPromotionItem, onOpen: () -> Unit, onBuy: () -> Unit, modifier: Modifier) {
     val small = MaterialTheme.typography.labelSmall
     Card(
         onOpen,
-        Modifier.padding(start = 1.5.dp, end = 1.5.dp, bottom = 10.dp).aspectRatio(9f / 20),
+        modifier.padding(start = 1.5.dp, end = 1.5.dp, bottom = 10.dp),
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(1.dp),
     ) {
-        Box(Modifier.weight(1f)) {
+        Box(Modifier.aspectRatio(0.9f)) {
             NetworkImage(
                 item.productPhoto, null, Modifier.fillMaxSize().padding(bottom = 10.dp),
                 small = true, contentScale = ContentScale.Fit,
@@ -115,8 +100,7 @@ private fun PromoCard(item: BuyerPromotionItem, onOpen: () -> Unit, onBuy: () ->
             Badge(limitText(item), Modifier.align(Alignment.BottomStart).padding(start = 5.dp, bottom = 20.dp))
         }
         Column(
-            Modifier.weight(1f).fillMaxWidth().padding(bottom = 10.dp).verticalScroll(rememberScrollState())
-                .padding(horizontal = 5.dp),
+            Modifier.weight(1f).fillMaxWidth().padding(start = 5.dp, end = 5.dp, bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -150,6 +134,7 @@ private fun PromoCard(item: BuyerPromotionItem, onOpen: () -> Unit, onBuy: () ->
                 fontWeight = FontWeight.Bold,
                 textDecoration = TextDecoration.LineThrough,
             )
+            Spacer(Modifier.weight(1f))
             SmallButton(
                 stringResource(R.string.promo_buy), onBuy,
                 Modifier.padding(start = 10.dp, top = 5.dp, end = 10.dp).fillMaxWidth(),
@@ -193,5 +178,5 @@ internal fun previewPromotionItem() = BuyerPromotionItem().apply {
 @Composable
 private fun PromoScreenPreview() = LaukpaukTheme {
     val items = List(4) { previewPromotionItem() }
-    PromoScreen(PromoUiState(LoadState(Resource.success(items), isLoading = false), items), "", {}, {}, {}, {}) {}
+    PromoScreen(PromoUiState(LoadState(Resource.success(items), isLoading = false), items), {}, {}, {}) {}
 }

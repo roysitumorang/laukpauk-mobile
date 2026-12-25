@@ -5,14 +5,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import id.laukpauk.ui.common.BuyerHeader
 import id.laukpauk.ui.nav.OnEach
 import id.laukpauk.ui.nav.OnSignedIn
 import id.laukpauk.ui.nav.Screen
 import id.laukpauk.ui.nav.ScreenHost
 
 /** "Diproses" of Pesanan Saya. */
-private const val TAB_PROCESSED = 4
+private const val TAB_PROCESSED = 3
 
 /** The "Akun" bottom-navigation tab. */
 @Composable
@@ -23,7 +22,7 @@ fun ScreenHost.AccountRoute() {
     val vouchers by viewModel.vouchers.state.collectAsStateWithLifecycle()
     val setting by viewModel.setting.state.collectAsStateWithLifecycle()
     AccountScreen(
-        hasAccount, user, vouchers, setting, { open(it, viewModel) }, viewModel::refresh, header = { BuyerHeader(this) },
+        hasAccount, user, vouchers, setting, { open(it, viewModel) }, viewModel::refresh,
     )
     OnEach(viewModel.privacyPolicies) { openUrlOrTell(it) }
     OnSignedIn { viewModel.enter(isSignedIn) }
@@ -38,7 +37,7 @@ private fun ScreenHost.open(item: AccountItem, viewModel: UserAndDashboardViewMo
         AccountItem.VOUCHERS -> open(Screen.Vouchers())
         AccountItem.POINTS -> open(Screen.PointsHistory)
         AccountItem.REFERRAL -> open(Screen.ReferralCode)
-        AccountItem.TODAYS_ORDERS -> open(Screen.Orders())
+        AccountItem.TODAYS_ORDERS -> open(Screen.Orders(isToday = true))
         AccountItem.ORDERS -> open(Screen.Orders(TAB_PROCESSED))
         AccountItem.PROFILE -> open(Screen.Profile)
         AccountItem.PRIVACY -> viewModel.openPrivacyPolicy()

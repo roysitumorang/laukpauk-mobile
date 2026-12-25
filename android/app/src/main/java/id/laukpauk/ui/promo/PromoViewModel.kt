@@ -37,7 +37,7 @@ class PromoViewModel(repository: PromoRepository) : ViewModel() {
     }
 
     fun search(text: String) {
-        _query.value = text
+        _query.value = text.trim()
     }
 
     fun refresh() = items.refresh()

@@ -128,7 +128,7 @@ private fun NotificationScreenPreview() = LaukpaukTheme {
     NotificationScreen(
         NotificationUiState(listOf(previewNotification("1", false), previewNotification("2", true)), isLoading = false),
         {}, {}, {}, {},
-    ) { BuyerHeader("Jl. Kebon Jeruk Raya No. 27", 3, 1, {}, {}, {}, {}) }
+    ) { BuyerHeader("Jl. Kebon Jeruk Raya No. 27", 3, 1, {}, {}, {}) }
 }
 
 @Preview(showBackground = true, heightDp = 480)
