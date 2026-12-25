@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -29,7 +30,7 @@ import kotlinx.coroutines.flow.filterNotNull
 fun ScreenHost.SplashRoute(screen: Screen.Splash) {
     val viewModel = viewModel { SplashViewModel(container.startupRepository, container.cartRepository, screen.forgetsSession) }
     SplashScreen()
-    OnEach(viewModel.destination.filterNotNull()) { destination ->
+    OnEach(remember(viewModel) { viewModel.destination.filterNotNull() }) { destination ->
         replaceWith(
             when (destination) {
                 StartupRepository.GO_INTRO -> Screen.Intro

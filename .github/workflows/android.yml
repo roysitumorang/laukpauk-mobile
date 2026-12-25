@@ -27,7 +27,7 @@ jobs:
       run:
         working-directory: android
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # di/AppContainer is generated from data/repository; fail when someone added a repository and forgot to
       # re-run the generator (or edited the file by hand).
@@ -40,17 +40,19 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic # the open source one, as before v6
 
-      - name: Install Android SDK platform 37
+      - name: Install Android SDK platform 37.2
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0"
 
       # Real configuration comes from the repository secret LAUKPAUK_PROPERTIES (the full text of
       # laukpauk.properties, see android/laukpauk.properties.example). Without it, app/build.gradle falls back
@@ -130,7 +132,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: laukpauk-debug-apk

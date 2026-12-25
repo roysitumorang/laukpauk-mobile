@@ -140,7 +140,7 @@ private fun Profile(user: UserDetail, vouchers: LoadState<Long>, onOpen: (Accoun
                     R.string.account_wallet_voucher,
                     when {
                         vouchers.result == null -> stringResource(R.string.account_fetching_data)
-                        count >= 1 -> Currency.formatUnit(count.toLong(), "Voucher")
+                        count >= 1 -> Currency.formatUnit(count, "Voucher")
                         else -> stringResource(R.string.account_no_voucher_yet)
                     },
                     { onOpen(AccountItem.VOUCHERS) },
